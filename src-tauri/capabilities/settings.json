@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "settings",
+  "description": "设置窗口可读取字体家族、管理签名更新及关闭自身。",
+  "windows": ["settings"],
+  "permissions": [
+    "allow-installed-font-families",
+    "allow-updater-configured",
+    "updater:allow-check",
+    "updater:allow-download-and-install",
+    "process:allow-restart",
+    "core:window:allow-close",
+    "core:resources:allow-close"
+  ]
+}

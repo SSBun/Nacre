@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title description">
+  <title id="title">Nacre</title>
+  <desc id="description">原生 macOS 本地文档阅读器。Markdown、JSON、HTML、PDF 和图片。</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#111826"/>
+      <stop offset="1" stop-color="#1a1730"/>
+    </linearGradient>
+    <radialGradient id="violet">
+      <stop stop-color="#aa8cda" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#aa8cda" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="teal">
+      <stop stop-color="#63d6d2" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#63d6d2" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#background)"/>
+  <ellipse cx="255" cy="230" rx="410" ry="380" fill="url(#violet)"/>
+  <ellipse cx="1060" cy="600" rx="530" ry="360" fill="url(#teal)"/>
+  <rect x="32" y="32" width="1216" height="576" rx="28" fill="none" stroke="#ffffff" stroke-opacity=".08"/>
+  <image x="92" y="122" width="384" height="384" xlink:href="logo.png"/>
+  <g font-family="PingFang SC, Arial Unicode MS, sans-serif">
+    <text x="548" y="260" fill="#f4f1fa" font-family="Arial, sans-serif" font-size="88" font-weight="700" letter-spacing="-3">Nacre</text>
+    <text x="552" y="326" fill="#ddd5ee" font-size="32" font-weight="500">原生 macOS 本地文档阅读器</text>
+    <text x="554" y="380" fill="#aeb6c5" font-size="21">Markdown · JSON · HTML · PDF · 图片</text>
+    <rect x="552" y="420" width="333" height="44" rx="22" fill="#ffffff" fill-opacity=".065" stroke="#ffffff" stroke-opacity=".12"/>
+    <text x="575" y="448" fill="#c6dedd" font-size="18">本地只读 · 多标签 · 原生设置</text>
+  </g>
+</svg>

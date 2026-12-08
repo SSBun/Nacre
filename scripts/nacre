@@ -1,0 +1,18 @@
+#!/bin/sh
+
+if [ "$#" -ne 1 ] || [ -z "$1" ]; then
+    printf '用法：nacre <文件或目录路径>\n' >&2
+    exit 2
+fi
+
+case "$1" in
+    /*) path=$1 ;;
+    *) path=$PWD/$1 ;;
+esac
+
+if [ ! -f "$path" ] && [ ! -d "$path" ]; then
+    printf 'nacre：文件或目录不存在：%s\n' "$1" >&2
+    exit 1
+fi
+
+exec /usr/bin/open -a /Applications/Nacre.app -- "$path"

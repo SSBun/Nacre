@@ -1,0 +1,20 @@
+#!/bin/sh
+
+if [ "$#" -ne 1 ] || [ -z "$1" ]; then
+    printf '用法：filio <文件或目录路径>\n' >&2
+    exit 2
+fi
+
+case "$1" in
+    /*) path=$1 ;;
+    *) path=$PWD/$1 ;;
+esac
+
+if [ ! -f "$path" ] && [ ! -d "$path" ]; then
+    printf 'filio：文件或目录不存在：%s\n' "$1" >&2
+    exit 1
+fi
+
+app=/Applications/Nacre.app
+if [ ! -d "$app" ]; then app=/Applications/Folio.app; fi
+exec /usr/bin/open -a "$app" -- "$path"
