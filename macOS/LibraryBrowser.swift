@@ -1,0 +1,547 @@
+import AppKit
+import QuartzCore
+
+struct LibrarySection {
+    let title: String
+    let documents: [LibraryDocument]
+}
+
+extension LibraryDocument {
+    var symbol: String {
+        switch kind {
+        case "folder": return "folder"
+        case "pdf": return "doc.richtext"
+        case "image": return "photo"
+        case "json": return "curlybraces"
+        case "html": return "globe"
+        default: return "doc.plaintext"
+        }
+    }
+}
+
+enum LibraryInk {
+    static let accent = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.49, green: 0.86, blue: 0.83, alpha: 1)
+            : NSColor(srgbRed: 0.04, green: 0.39, blue: 0.40, alpha: 1)
+    }
+
+    static func image(_ symbol: String) -> NSImage? { NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
+}
+
+@MainActor
+final class LibraryBrowser: NSViewController {
+    var onOpen: ((LibraryDocument) -> Void)?
+    var onMenu: ((LibraryDocument) -> NSMenu)?
+    var onImport: (() -> Void)?
+    var onHeadingPlacementChange: (() -> Void)?
+    var loadPreview: ((LibraryDocument) async -> String)?
+    private(set) var showsCompactHeading = false
+
+    var libraryHeading: (title: String, subtitle: String) {
+        (compactTitle.stringValue, compactCount.stringValue)
+    }
+
+    private let compactTitle = NSTextField(labelWithString: "")
+    private let compactCount = NSTextField(labelWithString: "")
+    private lazy var compactHeading = NSStackView(views: [compactTitle, compactCount, NSView()])
+    private let notice = NSTextField(wrappingLabelWithString: "")
+    private let emptyTitle = NSTextField(labelWithString: "")
+    private let emptyDetail = NSTextField(wrappingLabelWithString: "")
+    private let importButton = NSButton(title: String(localized: "Add a Folder"), target: nil, action: nil)
+    private let collection = DocumentCollectionView()
+    private let table = DocumentTableView()
+    private let gridScroll = LibraryScrollView()
+    private let listScroll = LibraryScrollView()
+    private let empty = NSStackView()
+    private var groups: [LibrarySection] = []
+    private var rows: [ListEntry] = []
+    private var gallery = true
+    private var preferredItem: LibraryItem?
+    private var layoutWidth: CGFloat = 0
+    private var restoringSelection = false
+
+    private enum ListEntry {
+        case section(String)
+        case document(LibraryDocument)
+    }
+
+    override func loadView() {
+        view = NSView()
+        compactTitle.font = .systemFont(ofSize: 13, weight: .semibold)
+        compactTitle.lineBreakMode = .byTruncatingTail
+        compactTitle.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+        compactTitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        compactCount.font = .systemFont(ofSize: 11)
+        compactCount.textColor = .secondaryLabelColor
+        compactCount.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+        compactHeading.alignment = .firstBaseline
+        compactHeading.spacing = 8
+        compactHeading.isHidden = true
+        notice.font = .systemFont(ofSize: 11)
+        notice.textColor = .secondaryLabelColor
+        let messages = NSStackView(views: [compactHeading, notice])
+        messages.orientation = .vertical
+        messages.alignment = .width
+        for child in [messages, gridScroll, listScroll, empty] {
+            child.translatesAutoresizingMaskIntoConstraints = false
+            view.addSubview(child)
+        }
+        NSLayoutConstraint.activate([
+            messages.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 26),
+            messages.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -26),
+            messages.topAnchor.constraint(equalTo: view.topAnchor, constant: 8),
+            empty.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            empty.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            empty.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, multiplier: 0.78)
+        ])
+        for scroll in [gridScroll, listScroll] {
+            scroll.borderType = .noBorder
+            scroll.drawsBackground = false
+            scroll.hasVerticalScroller = true
+            scroll.autohidesScrollers = true
+            NSLayoutConstraint.activate([
+                scroll.topAnchor.constraint(equalTo: messages.bottomAnchor, constant: 4),
+                scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor), scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+            ])
+        }
+        configureGrid()
+        configureList()
+        configureEmpty()
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        let compact = view.bounds.width < 410
+        if compact != showsCompactHeading {
+            showsCompactHeading = compact
+            compactHeading.isHidden = !compact
+            onHeadingPlacementChange?()
+        }
+        let width = gridScroll.contentSize.width
+        guard width > 0, width != layoutWidth else { return }
+        layoutWidth = width
+        collection.collectionViewLayout?.invalidateLayout()
+    }
+
+    private func configureGrid() {
+        let layout = NSCollectionViewFlowLayout()
+        layout.sectionInset = NSEdgeInsets(top: 7, left: 25, bottom: 16, right: 25)
+        layout.minimumInteritemSpacing = 13
+        layout.minimumLineSpacing = 12
+        collection.collectionViewLayout = layout
+        collection.isSelectable = true
+        collection.backgroundColors = [.clear]
+        collection.register(DocumentCard.self, forItemWithIdentifier: DocumentCard.identifier)
+        collection.register(SectionLabel.self, forSupplementaryViewOfKind: NSCollectionView.elementKindSectionHeader,
+                            withIdentifier: SectionLabel.identifier)
+        collection.dataSource = self
+        collection.delegate = self
+        collection.setAccessibilityLabel(String(localized: "Document Gallery"))
+        collection.onOpen = { [weak self] index in
+            guard let self, let index, let document = self.document(at: index) else { return }
+            self.onOpen?(document)
+        }
+        collection.onMenu = { [weak self] index in
+            guard let self, let doc = self.document(at: index) else { return nil }
+            return self.onMenu?(doc)
+        }
+        gridScroll.documentView = collection
+    }
+
+    private func configureList() {
+        for (id, text, width) in [("title", "Document", 280.0), ("format", "Format", 85.0), ("date", "Modified", 140.0)] {
+            let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(id))
+            column.title = NSLocalizedString(text, comment: "Document table column")
+            column.width = width
+            column.minWidth = id == "title" ? 150 : 60
+            column.resizingMask = id == "title" ? [.autoresizingMask, .userResizingMask] : [.userResizingMask]
+            table.addTableColumn(column)
+        }
+        table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
+        table.style = .inset
+        table.usesAlternatingRowBackgroundColors = true
+        table.rowHeight = 30
+        table.dataSource = self
+        table.delegate = self
+        table.target = self
+        table.doubleAction = #selector(openTableRow)
+        table.onReturn = { [weak self] in self?.openTableRow() }
+        table.onMenu = { [weak self] row in
+            guard let self, let doc = self.document(at: row) else { return nil }
+            return self.onMenu?(doc)
+        }
+        table.setAccessibilityLabel(String(localized: "Document List"))
+        listScroll.documentView = table
+    }
+
+    private func configureEmpty() {
+        let icon = NSImageView(image: LibraryInk.image("books.vertical") ?? NSImage())
+        icon.symbolConfiguration = .init(pointSize: 25, weight: .regular)
+        icon.contentTintColor = LibraryInk.accent
+        emptyTitle.font = .systemFont(ofSize: 19, weight: .semibold)
+        emptyDetail.alignment = .center
+        emptyDetail.textColor = .secondaryLabelColor
+        importButton.target = self
+        importButton.action = #selector(importFolder)
+        for child in [icon, emptyTitle, emptyDetail, importButton] { empty.addArrangedSubview(child) }
+        empty.orientation = .vertical
+        empty.alignment = .centerX
+        empty.spacing = 8
+    }
+
+    func present(title: String, sections: [LibrarySection], gallery: Bool, query: String,
+                 busy: Bool, notice: String?, allowsImport: Bool) {
+        _ = view
+        let previous = selectedItem
+        let resetScroll = self.gallery != gallery || compactTitle.stringValue != title
+        groups = sections
+        rows = sections.flatMap { section in
+            let items = section.documents.map(ListEntry.document)
+            return section.title.isEmpty ? items : [.section(section.title)] + items
+        }
+        self.gallery = gallery
+        compactTitle.stringValue = title
+        let count = sections.reduce(0) { $0 + $1.documents.count }
+        compactCount.stringValue = busy ? String(localized: "SCANNING FOLDERS")
+            : count == 1 ? String(localized: "1 DOCUMENT") : String(localized: "\(count) DOCUMENTS")
+        self.notice.stringValue = notice ?? ""
+        self.notice.isHidden = notice?.isEmpty != false
+        emptyTitle.stringValue = busy ? String(localized: "Reading folders…") : query.isEmpty
+            ? String(localized: "No documents here") : String(localized: "No matching documents")
+        emptyDetail.stringValue = query.isEmpty ? String(localized: "Add a folder or open a document to begin reading.")
+            : String(localized: "Try a different filename or change the folder selection.")
+        emptyDetail.isHidden = busy
+        importButton.isHidden = !allowsImport || busy || !query.isEmpty
+        empty.isHidden = count > 0
+        gridScroll.isHidden = count == 0 || !gallery
+        listScroll.isHidden = count == 0 || gallery
+        restoringSelection = true
+        collection.reloadData()
+        table.reloadData()
+        restoreSelection(previous ?? preferredItem)
+        restoringSelection = false
+        if resetScroll {
+            gridScroll.contentView.scroll(to: .zero)
+            let listClip = listScroll.contentView
+            listClip.scroll(to: NSPoint(x: 0, y: -listClip.contentInsets.top))
+            listScroll.reflectScrolledClipView(listClip)
+        }
+    }
+
+    func focusDocuments() { view.window?.makeFirstResponder(gallery ? collection : table) }
+
+    func prefer(_ item: LibraryItem) {
+        preferredItem = item
+        restoreSelection(item)
+    }
+
+    private var selectedItem: LibraryItem? {
+        if gallery { return collection.selectionIndexPaths.first.flatMap { document(at: $0)?.item } }
+        return document(at: table.selectedRow)?.item
+    }
+
+    private func restoreSelection(_ item: LibraryItem?) {
+        table.deselectAll(nil)
+        collection.selectionIndexPaths = []
+        guard let item else { return }
+        if gallery {
+            for (section, group) in groups.enumerated() {
+                if let index = group.documents.firstIndex(where: { $0.item == item }) {
+                    collection.selectionIndexPaths = [IndexPath(item: index, section: section)]
+                    return
+                }
+            }
+        } else if let index = rows.indices.first(where: { document(at: $0)?.item == item }) {
+            table.selectRowIndexes(IndexSet(integer: index), byExtendingSelection: false)
+        }
+    }
+
+    private func document(at path: IndexPath) -> LibraryDocument? {
+        guard groups.indices.contains(path.section), groups[path.section].documents.indices.contains(path.item) else { return nil }
+        return groups[path.section].documents[path.item]
+    }
+
+    private func document(at row: Int) -> LibraryDocument? {
+        guard rows.indices.contains(row), case .document(let document) = rows[row] else { return nil }
+        return document
+    }
+
+    @objc private func openTableRow() {
+        if let document = document(at: table.selectedRow) { onOpen?(document) }
+    }
+
+    @objc private func importFolder() { onImport?() }
+}
+
+extension LibraryBrowser: NSCollectionViewDataSource, NSCollectionViewDelegateFlowLayout {
+    func numberOfSections(in collectionView: NSCollectionView) -> Int { groups.count }
+
+    func collectionView(_ collectionView: NSCollectionView, numberOfItemsInSection section: Int) -> Int {
+        groups[section].documents.count
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
+        let item = collectionView.makeItem(withIdentifier: DocumentCard.identifier, for: indexPath)
+        if let card = item as? DocumentCard, let document = document(at: indexPath) {
+            card.configure(document, loadPreview: loadPreview) { [weak self] in self?.onOpen?(document) }
+        }
+        return item
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, viewForSupplementaryElementOfKind kind: NSCollectionView.SupplementaryElementKind,
+                        at indexPath: IndexPath) -> NSView {
+        let view = collectionView.makeSupplementaryView(ofKind: kind, withIdentifier: SectionLabel.identifier, for: indexPath)
+        (view as? SectionLabel)?.label.stringValue = groups[indexPath.section].title
+        return view
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, layout: NSCollectionViewLayout,
+                        referenceSizeForHeaderInSection section: Int) -> NSSize {
+        groups[section].title.isEmpty ? .zero : NSSize(width: max(1, gridScroll.contentSize.width), height: 33)
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, layout: NSCollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> NSSize {
+        let available = max(105, gridScroll.contentSize.width - 52)
+        let count = max(1, Int((available + 13) / 199))
+        return NSSize(width: floor((available - CGFloat(count - 1) * 13) / CGFloat(count)), height: 145)
+    }
+
+    func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) {
+        if !restoringSelection { preferredItem = selectedItem }
+    }
+}
+
+extension LibraryBrowser: NSTableViewDataSource, NSTableViewDelegate {
+    func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+    func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool { document(at: row) == nil }
+    func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool { document(at: row) != nil }
+
+    func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
+        if case .section(let name) = rows[row] {
+            let field = NSTextField(labelWithString: name)
+            field.font = .systemFont(ofSize: 12, weight: .semibold)
+            field.textColor = LibraryInk.accent
+            return field
+        }
+        guard let document = document(at: row), let key = column?.identifier.rawValue else { return nil }
+        if key == "title" {
+            let image = NSImageView(image: LibraryInk.image(document.symbol) ?? NSImage())
+            image.contentTintColor = LibraryInk.accent
+            let label = NSTextField(labelWithString: document.item.title)
+            label.lineBreakMode = .byTruncatingMiddle
+            label.toolTip = document.item.path
+            let cell = NSStackView(views: [image, label])
+            cell.alignment = .centerY
+            cell.spacing = 8
+            return cell
+        }
+        let value = key == "format" ? document.shortType : document.modified?.formatted(date: .abbreviated, time: .omitted) ?? "—"
+        let field = NSTextField(labelWithString: value)
+        field.textColor = .secondaryLabelColor
+        return field
+    }
+
+    func tableViewSelectionDidChange(_ notification: Notification) {
+        if !restoringSelection { preferredItem = selectedItem }
+    }
+}
+
+private final class LibraryScrollView: NSScrollView {
+    private let topFade = CAGradientLayer()
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        contentView.wantsLayer = true
+        topFade.colors = [NSColor.clear.cgColor, NSColor.black.cgColor, NSColor.black.cgColor]
+        topFade.startPoint = CGPoint(x: 0.5, y: 0)
+        topFade.endPoint = CGPoint(x: 0.5, y: 1)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func layout() {
+        super.layout()
+        updateScrollEdge()
+    }
+
+    override func reflectScrolledClipView(_ clipView: NSClipView) {
+        super.reflectScrolledClipView(clipView)
+        if clipView === contentView { updateScrollEdge() }
+    }
+
+    private func updateScrollEdge() {
+        guard let documentView, let layer = contentView.layer else { return }
+        let height = layer.bounds.height
+        let visible = documentVisibleRect
+        let offset = documentView.isFlipped ? visible.minY - documentView.bounds.minY : documentView.bounds.maxY - visible.maxY
+        let fade = min(offset, 16, height)
+        guard fade > 0.5 else {
+            if layer.mask != nil { layer.mask = nil }
+            return
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        topFade.frame = layer.bounds
+        topFade.locations = [0, NSNumber(value: Double(fade / height)), 1]
+        if layer.mask == nil { layer.mask = topFade }
+        CATransaction.commit()
+    }
+}
+
+private final class DocumentCollectionView: NSCollectionView {
+    var onOpen: ((IndexPath?) -> Void)?
+    var onMenu: ((IndexPath) -> NSMenu?)?
+
+    override func mouseDown(with event: NSEvent) {
+        super.mouseDown(with: event)
+        if event.clickCount == 2 { onOpen?(indexPathForItem(at: convert(event.locationInWindow, from: nil))) }
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if [36, 76].contains(event.keyCode), !selectionIndexPaths.isEmpty { onOpen?(selectionIndexPaths.first) }
+        else { super.keyDown(with: event) }
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        indexPathForItem(at: convert(event.locationInWindow, from: nil)).flatMap { onMenu?($0) }
+    }
+}
+
+private final class DocumentTableView: NSTableView {
+    var onReturn: (() -> Void)?
+    var onMenu: ((Int) -> NSMenu?)?
+
+    override func keyDown(with event: NSEvent) {
+        if [36, 76].contains(event.keyCode), selectedRow >= 0 { onReturn?() }
+        else { super.keyDown(with: event) }
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? { onMenu?(row(at: convert(event.locationInWindow, from: nil))) }
+}
+
+private final class SectionLabel: NSView {
+    static let identifier = NSUserInterfaceItemIdentifier("LibrarySection")
+    let label = NSTextField(labelWithString: "")
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.font = .systemFont(ofSize: 13, weight: .semibold)
+        label.textColor = .secondaryLabelColor
+        addSubview(label)
+        NSLayoutConstraint.activate([label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 26),
+                                     label.centerYAnchor.constraint(equalTo: centerYAnchor)])
+    }
+
+    required init?(coder: NSCoder) { nil }
+}
+
+private final class DocumentCard: NSCollectionViewItem {
+    static let identifier = NSUserInterfaceItemIdentifier("LibraryDocument")
+    private let icon = NSImageView()
+    private let format = NSTextField(labelWithString: "")
+    private let titleLabel = NSTextField(labelWithString: "")
+    private let date = NSTextField(labelWithString: "")
+    private let excerpt = NSTextField(labelWithString: "")
+    private var previewTask: Task<Void, Never>?
+
+    override var isSelected: Bool { didSet { updateBorder() } }
+    override var highlightState: NSCollectionViewItem.HighlightState { didSet { updateBorder() } }
+
+    override func loadView() {
+        let surface = CardSurface()
+        surface.wantsLayer = true
+        surface.layer?.cornerRadius = 9
+        surface.layer?.borderWidth = 1
+        surface.onAppearance = { [weak self] in self?.updateBorder() }
+        surface.setAccessibilityElement(true)
+        surface.setAccessibilityRole(.cell)
+        view = surface
+        icon.symbolConfiguration = .init(pointSize: 19, weight: .medium)
+        icon.contentTintColor = LibraryInk.accent
+        format.font = .monospacedSystemFont(ofSize: 10, weight: .semibold)
+        format.textColor = LibraryInk.accent
+        titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        titleLabel.maximumNumberOfLines = 2
+        titleLabel.lineBreakMode = .byTruncatingMiddle
+        date.font = .systemFont(ofSize: 11)
+        date.textColor = .secondaryLabelColor
+        date.lineBreakMode = .byTruncatingTail
+        excerpt.maximumNumberOfLines = 2
+        excerpt.lineBreakMode = .byTruncatingTail
+        excerpt.font = .systemFont(ofSize: 11)
+        excerpt.textColor = .secondaryLabelColor
+        let spacer = NSView()
+        let header = NSStackView(views: [icon, spacer, format])
+        header.alignment = .centerY
+        let footer = NSStackView(views: [titleLabel, excerpt, date])
+        footer.orientation = .vertical
+        footer.alignment = .leading
+        footer.spacing = 4
+        for component in [header, footer] {
+            component.translatesAutoresizingMaskIntoConstraints = false
+            surface.addSubview(component)
+            NSLayoutConstraint.activate([component.leadingAnchor.constraint(equalTo: surface.leadingAnchor, constant: 13),
+                                         component.trailingAnchor.constraint(equalTo: surface.trailingAnchor, constant: -13)])
+        }
+        NSLayoutConstraint.activate([header.topAnchor.constraint(equalTo: surface.topAnchor, constant: 14),
+                                     footer.bottomAnchor.constraint(equalTo: surface.bottomAnchor, constant: -13),
+                                     footer.topAnchor.constraint(greaterThanOrEqualTo: header.bottomAnchor, constant: 9)])
+        updateBorder()
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        previewTask?.cancel()
+        (view as? CardSurface)?.onOpen = nil
+    }
+
+    func configure(_ document: LibraryDocument, loadPreview: ((LibraryDocument) async -> String)?, onOpen: @escaping () -> Void) {
+        _ = view
+        previewTask?.cancel()
+        excerpt.stringValue = ""
+        excerpt.isHidden = true
+        icon.image = LibraryInk.image(document.symbol)
+        format.stringValue = document.shortType
+        titleLabel.stringValue = document.item.title
+        date.stringValue = document.modified?.formatted(date: .abbreviated, time: .omitted) ?? document.directoryName
+        view.toolTip = document.item.path
+        view.setAccessibilityLabel(document.item.title)
+        (view as? CardSurface)?.onOpen = onOpen
+        guard let loadPreview, ["markdown", "json"].contains(document.kind) else { return }
+        previewTask = Task { [weak self] in
+            let result = await loadPreview(document)
+            guard !Task.isCancelled, let self, !result.isEmpty else { return }
+            excerpt.stringValue = result
+            excerpt.isHidden = false
+        }
+    }
+
+    private func updateBorder() {
+        guard isViewLoaded else { return }
+        view.setAccessibilitySelected(isSelected)
+        view.effectiveAppearance.performAsCurrentDrawingAppearance {
+            let selected = isSelected || highlightState == .forSelection
+            view.layer?.backgroundColor = (selected ? LibraryInk.accent.withAlphaComponent(0.14) : NSColor.controlBackgroundColor).cgColor
+            view.layer?.borderColor = (selected ? LibraryInk.accent : NSColor.separatorColor).cgColor
+        }
+    }
+}
+
+private final class CardSurface: NSView {
+    var onAppearance: (() -> Void)?
+    var onOpen: (() -> Void)?
+
+    override func accessibilityPerformPress() -> Bool {
+        guard let onOpen else { return false }
+        onOpen()
+        return true
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        onAppearance?()
+    }
+}

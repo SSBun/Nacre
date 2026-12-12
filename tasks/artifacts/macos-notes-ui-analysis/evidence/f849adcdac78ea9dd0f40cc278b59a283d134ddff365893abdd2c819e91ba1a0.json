@@ -1,0 +1,23 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "macos-notes-ui-analysis",
+  "files": [
+    {
+      "path": "tasks/artifacts/macos-notes-ui-analysis/reports/macos-notes-gallery.html",
+      "sha256": "9c0be68eefcd6555d42b4d61c4d26baaa19e50f2d7540ff885f993e480454444",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "ef94edb58ce9fa78d82e7b08ce53aef3e605df82"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "ef94edb58ce9fa78d82e7b08ce53aef3e605df82",
+            "stage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: light; }
+html[data-appearance="dark"] { color-scheme: dark; }
+html, body { margin: 0; color: CanvasText; background: Canvas; }
+body { font: 1rem/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
+#write {
+    width: min(100%, 940px);
+    margin: 0 auto;
+    padding: clamp(26px, 5vw, 64px) clamp(20px, 6vw, 72px) 72px;
+    min-height: 100vh;
+}
+html[data-width="full"] #write { width: 100%; }
+#write > :first-child { margin-top: 0; }
+#write[data-kind="markdown"] {
+    background: var(--bg-write);
+    color: var(--fg-main);
+    font: var(--reader-size, 18px)/var(--reader-leading, 1.78) var(--reader-font, system-ui, sans-serif);
+}
+#write[data-kind="html"] { font: var(--reader-size, 18px)/var(--reader-leading, 1.78) var(--reader-font, system-ui, sans-serif); }
+#write :is(h1, h2, h3, h4, h5, h6) { line-height: 1.25; margin: 1.62em 0 .58em; }
+#write[data-kind="markdown"] :is(h1, h2, h3, h4, h5, h6) { color: var(--fg-heading); }
+#write h1 { font-size: 2em; }
+#write h2 { font-size: 1.5em; }
+#write h3 { font-size: 1.22em; }
+#write p, #write ul, #write ol { margin: .72em 0; }
+#write img { max-width: 100%; height: auto; vertical-align: middle; }
+#write img[hidden] { display: none; }
+#write figure { margin: .9em 0; }
+#write a { text-underline-offset: .17em; }
+#write[data-kind="markdown"] a { color: var(--accent-deep); }
+#write hr { border: 0; border-top: 1px solid var(--accent-soft, GrayText); margin: 2em 0; }
+#write blockquote { margin: 1.1em 0; padding: .25em 1em; border-inline-start: 3px solid var(--accent, GrayText); background: var(--bg-quote, Canvas); }
+#write :is(pre, code, kbd, .json-tree) { font-family: ui-monospace, Menlo, monospace; }
+#write :not(pre) > code { padding: .12em .28em; border-radius: 4px; background: var(--bg-inline-code, transparent); }
+#write pre { padding: .85em 1em; overflow: auto; line-height: 1.56; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 6px; }
+#write[data-kind="markdown"] pre { color: var(--code-fg); background: var(--code-bg); }
+#write[data-kind="markdown"] .md-meta-block { color: var(--fg-muted); background: var(--bg-soft); }
+#write[data-kind="markdown"] :is(.hljs-keyword, .hljs-literal, .hljs-selector-tag) { color: var(--cm-keyword); }
+#write[data-kind="markdown"] :is(.hljs-string, .hljs-attribute, .hljs-symbol) { color: var(--cm-string); }
+#write[data-kind="markdown"] :is(.hljs-number, .hljs-regexp, .hljs-built_in) { color: var(--cm-number); }
+#write[data-kind="markdown"] :is(.hljs-comment, .hljs-quote, .hljs-meta) { color: var(--cm-comment); }
+#write[data-kind="markdown"] :is(.hljs-title, .hljs-title.function_, .hljs-class) { color: var(--cm-def); }
+#write[data-kind="markdown"] :is(.hljs-variable, .hljs-property, .hljs-attr) { color: var(--cm-variable); }
+#write[data-kind="markdown"] .hljs-type { color: var(--cm-type); }
+#write .md-alert-text { font-weight: 650; color: var(--accent-deep); }
+#write .md-alert-warning { border-color: #9b6729; }
+#write .md-alert-caution { border-color: #a74e40; }
+#write .md-math-block, #write .md-diagram-panel { margin-block: 1.2em; overflow: auto; }
+#write .md-math-block { background: var(--bg-formula); padding: .3em; border-radius: 5px; }
+#write .md-diagram-panel svg { display: block; margin-inline: auto; }
+#write .linguamark-table-scroll { overflow: auto; margin: 1em 0; }
+#write table { border-collapse: collapse; }
+#write :is(th, td) { padding: .42em .8em; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+#write[data-kind="markdown"] th { background: var(--bg-soft); }
+#write .task-list-item { list-style: none; }
+#write .footnotes { color: var(--fg-muted); font-size: .88em; }
+#write .folio-image-error { color: var(--fg-muted, GrayText); }
+#write[data-kind="image"] { display: grid; place-items: center; }
+#write[data-kind="image"] img { object-fit: contain; max-height: 85vh; }
+#write[data-kind="json"] { font-size: 14px; }
+#write .json-children { margin-inline-start: 1.1em; padding-inline-start: .65em; border-inline-start: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+#write .json-tree summary { cursor: pointer; }
+#write .json-tree details[open] > summary > .json-collapsed { display: none; }
+#write .json-key { color: LinkText; }
+#write .json-string { color: light-dark(#07615c, #8ed9cf); }
+#write .json-number { color: light-dark(#865000, #ffcf89); }
+#write .json-literal { color: light-dark(#663b91, #d1b2ff); }
+@media print { #write { width: 100%; padding: 0; min-height: auto; } }

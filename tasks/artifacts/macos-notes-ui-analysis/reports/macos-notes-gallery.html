@@ -114,7 +114,7 @@
   .mock > * { min-width: 0; padding: 12px; }
   .mock-side { background: var(--soft); border-right: 1px solid var(--line); }
   .mock p { margin-block: 6px; }
-  .mock-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding-bottom: 11px; border-bottom: 1px dashed #8ea599; }
+  .mock-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding-bottom: 11px; }
   .mock-head span { color: var(--muted); }
   .mock-active { background: var(--gold); padding: 4px; margin-inline: -4px; }
   .mock-tags { display: flex; flex-wrap: wrap; gap: 3px; }
@@ -212,7 +212,7 @@
   <div class="intro">
     <h1>macOS 备忘录<span>图库界面拆解</span></h1>
     <div>
-      <p>左侧选择文件夹或标签，右侧按日期浏览笔记。图库和侧栏都能在包内找到对应的原生 AppKit 资源，也能在同一图库状态的无障碍树中看到对应容器。</p>
+      <p>左侧选择文件夹或标签，右侧按日期浏览笔记。侧栏从窗口顶部延伸到底部，标准窗口按钮和侧栏操作位于它的上部。图库标题、内容操作与搜索在右侧同一高度。图库和侧栏都能在包内找到对应的原生 AppKit 资源，也能在同一图库状态的无障碍树中看到对应容器。</p>
       <p class="environment">本机样本为 macOS 26.5.1（25F80）上的备忘录 4.13（3146.121.7）。</p>
     </div>
     <dl class="metrics" aria-label="截图中的界面结构">
@@ -259,7 +259,7 @@
       <div class="diagram-container" tabindex="0" role="region" aria-label="五层爆炸图，窄屏可横向滚动">
 <svg class="exploded" viewBox="0 0 1000 1144" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="notes-exploded-title notes-exploded-desc">
 <title id="notes-exploded-title">备忘录图库的五层爆炸图</title>
-<desc id="notes-exploded-desc">五层从下到上为窗口外壳、分栏与侧栏、图库容器、五张笔记卡片、顶部控制，四个日期分组和两张锁定卡片均有示意。</desc>
+<desc id="notes-exploded-desc">五层依次为窗口外壳、全高侧栏、图库容器、五张笔记卡片和两侧的顶部控制。侧栏背景延伸到窗口按钮的高度，右侧并排显示文件夹标题、动作和搜索。</desc>
 <rect width="1000" height="1144" fill="#f8f6ef"/>
 <g data-exploded="" data-origin="268 832" data-gap="188">
 <line data-role="trace" x1="67.03" y1="936.00" x2="67.03" y2="152.00" stroke="#809186" stroke-width=".9" stroke-dasharray="4 4"/>
@@ -378,11 +378,8 @@
 <g data-role="label"><line data-role="leader" x1="602.97" y1="408.00" x2="668" y2="408.00" stroke="#80550b" stroke-width=".9"/><circle cx="596.97" cy="408.00" r="2.4" fill="#80550b"/><text class="plane-name" data-role="name" x="680" y="407.00">笔记卡片</text><text class="plane-detail" x="680" y="429.00" fill="#80550b">缩略图或锁 · 标题 · 日期</text></g>
 </g>
 <g data-part="toolbar" data-name="顶部控制" data-rect="0 0 336 208 12" data-z="784" data-t="8" data-level="4">
-<path data-role="silhouette" d="M 67.03 144.00 A 16.97 8.49 0 0 1 72.00 138.00 L 256.00 46.00 A 16.97 8.49 0 0 1 280.00 46.00 L 592.00 202.00 A 16.97 8.49 0 0 1 596.97 208.00 L 596.97 216.00 A 16.97 8.49 0 0 1 592.00 222.00 L 408.00 314.00 A 16.97 8.49 0 0 1 384.00 314.00 L 72.00 158.00 A 16.97 8.49 0 0 1 67.03 152.00 Z" fill="#e6eee5" stroke="#233832" stroke-width="1.2" stroke-linejoin="round"/>
-<path d="M 67.03 144.00 A 16.97 8.49 0 0 0 72.00 150.00 L 384.00 306.00 A 16.97 8.49 0 0 0 396.00 308.49 L 396.00 316.49 A 16.97 8.49 0 0 1 384.00 314.00 L 72.00 158.00 A 16.97 8.49 0 0 1 67.03 152.00 Z" fill="#c3d3c6" stroke="#233832" stroke-width=".8"/>
-<path d="M 396.00 308.49 A 16.97 8.49 0 0 0 408.00 306.00 L 592.00 214.00 A 16.97 8.49 0 0 0 596.97 208.00 L 596.97 216.00 A 16.97 8.49 0 0 1 592.00 222.00 L 408.00 314.00 A 16.97 8.49 0 0 1 396.00 316.49 Z" fill="#a4bbad" stroke="#233832" stroke-width=".8"/>
-<path d="M 67.03 144.00 A 16.97 8.49 0 0 0 72.00 150.00 L 384.00 306.00 A 16.97 8.49 0 0 0 408.00 306.00 L 592.00 214.00 A 16.97 8.49 0 0 0 596.97 208.00" fill="none" stroke="#233832" stroke-width="1.0"/>
-<polygon points="268.00 52.00 580.00 208.00 556.00 220.00 244.00 64.00" fill="#d9e3d9" stroke="#74877d" stroke-width="0.9" stroke-linejoin="round"/>
+<path data-role="silhouette" d="M 67.03 144.00 A 16.97 8.49 0 0 1 72.00 138.00 L 256.00 46.00 A 16.97 8.49 0 0 1 280.00 46.00 L 592.00 202.00 A 16.97 8.49 0 0 1 596.97 208.00 L 596.97 216.00 A 16.97 8.49 0 0 1 592.00 222.00 L 408.00 314.00 A 16.97 8.49 0 0 1 384.00 314.00 L 72.00 158.00 A 16.97 8.49 0 0 1 67.03 152.00 Z" fill="none" stroke="none"/>
+<polygon points="268.00 52.00 312.00 74.00 288.00 86.00 244.00 64.00" fill="#d9e3d9" stroke="#74877d" stroke-width="0.9" stroke-linejoin="round"/>
 <ellipse cx="266.00" cy="63.00" rx="2.4" ry="1.3" fill="#74877d"/>
 <ellipse cx="273.00" cy="66.50" rx="2.4" ry="1.3" fill="#74877d"/>
 <ellipse cx="280.00" cy="70.00" rx="2.4" ry="1.3" fill="#74877d"/>
@@ -416,6 +413,7 @@
       <figure class="skeleton">
         <div class="mock" aria-hidden="true">
           <div class="mock-side">
+            <div class="mock-head" aria-label="窗口和侧栏控件"><span aria-hidden="true">● ● ●</span></div>
             <p><strong>iCloud</strong></p><p>全部笔记</p><p>工作</p><p class="mock-active">选中文件夹 · 5</p><p>参考资料</p>
             <p><strong>标签</strong></p><div class="mock-tags"><span>全部</span><span>#示例</span><span>#归档</span></div>
           </div>
@@ -427,7 +425,7 @@
             <p>2022</p><div class="mock-group"><i></i></div>
           </div>
         </div>
-        <figcaption>平面示意保留左窄右宽、四个分组和 <strong>2 / 1 / 1 / 1</strong> 的卡片分布。原图中两张卡片以锁替代内容预览。</figcaption>
+        <figcaption>左侧从窗口顶部开始。右侧顶部显示选中文件夹的标题、操作和搜索，下面按四个日期分组，卡片数量为 <strong>2 / 1 / 1 / 1</strong>。原图中两张卡片以锁替代内容预览。</figcaption>
       </figure>
       <div>
         <dl class="readout">
@@ -624,9 +622,9 @@ craft-anything-cli --deep apple-nib-decode --path /System/Applications/Notes.app
   text(shell.surface, 22, 392, '窗口边界', 'inspect-title');
 
   const sidebar = layer('sidebar', '分栏与侧栏', 'AXSplitGroup · AXSplitter',
-    '分隔条左右各有一个滚动区。图库浏览状态显示两个窗格。', ['s1', 'c1', 'r2']);
-  rect(sidebar.surface, 8, 44, 132, 366, '#cbdccf', 'inspect-surface', 10);
-  rect(sidebar.surface, 144, 49, 4, 356, '#9eb6a7', 'inspect-surface', 2);
+    '分隔条左右各有一个滚动区。侧栏底色从窗口顶部延伸到底部，并承托窗口按钮和侧栏操作。', ['s1', 'c1', 'r2']);
+  rect(sidebar.surface, 8, 6, 132, 404, '#cbdccf', 'inspect-surface', 10);
+  rect(sidebar.surface, 144, 6, 2, 404, '#9eb6a7', 'inspect-surface', 1);
   const folders = component(sidebar, 'folders', '文件夹大纲', 'NSOutlineView · ICMFolderListOutlineView',
     '文件夹树在独立滚动区内，行中显示文件夹图标、名称和计数。', ['c1', 'r2']);
   rect(folders, 13, 51, 122, 179, '#edf3e8', 'inspect-surface', 7);
@@ -651,7 +649,7 @@ craft-anything-cli --deep apple-nib-decode --path /System/Applications/Notes.app
 
   const gallery = layer('gallery', '图库容器', 'NSCollectionView · NSCollectionViewFlowLayout',
     'ICMNoteGridCollectionView 由滚动容器承载。当前图库的无障碍树包含四个列表分组。', ['c1', 'r2']);
-  rect(gallery.surface, 153, 44, 459, 366, '#f8faf2', 'inspect-surface', 9);
+  rect(gallery.surface, 153, 6, 459, 404, '#f8faf2', 'inspect-surface', 9);
   text(gallery.surface, 494, 393, '图库滚动区', 'inspect-title');
   const dates = component(gallery, 'dates', '日期分组', 'ICMNoteGridSectionHeaderView · NSTextField',
     '每个区段都有独立标题。日期字段的映射仍待实测。', ['s1', 'c1', 'r2']);
@@ -686,8 +684,8 @@ craft-anything-cli --deep apple-nib-decode --path /System/Applications/Notes.app
   });
 
   const toolbar = layer('toolbar', '顶部控制', 'AXToolbar · NSToolbar 导入',
-    '当前窗口工具栏暴露按钮、菜单按钮和文本输入。文件夹名及计数是窗口下的独立静态文本。', ['s1', 'c1', 'r1']);
-  rect(toolbar.surface, 4, 4, 612, 36, '#cbddce', 'inspect-surface', 12);
+    '左右两侧的顶部控件在同一高度。侧栏底色延伸到窗口按钮后面，右侧标题、计数、操作和搜索与图库共享背景。AXToolbar 描述控件归属。', ['s1', 'c1', 'r1']);
+  rect(toolbar.surface, 8, 6, 132, 34, 'transparent', 'inspect-outline', 10);
   const actions = component(toolbar, 'navigation', '窗口与导航按钮', 'AXButton · NSToolbarItem',
     '窗口最左有三枚标准窗口按钮，其右是新建文件夹和侧栏显示入口。', ['s1', 'c1', 'r2']);
   rect(actions, 12, 9, 117, 26, '#f3f7ed', 'inspect-surface', 7);

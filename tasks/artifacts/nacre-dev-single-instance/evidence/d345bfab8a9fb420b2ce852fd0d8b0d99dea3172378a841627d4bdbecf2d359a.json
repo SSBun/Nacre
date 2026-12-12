@@ -1,0 +1,74 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-dev-single-instance",
+  "files": [
+    {
+      "path": "docs/development.md",
+      "sha256": "b3e7c7a9f22e4119ded39aac75781a1553809f9d9efea0758e21f1980f8e3825",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "9a4cd4f226206993730610e0d2b402702b0c3c51"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "9a4cd4f226206993730610e0d2b402702b0c3c51",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Info.plist",
+      "sha256": "412955dce39a63721162d147bce8638334d38a14bbc0a7a47bc2671994663c8a",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "9c4a6726e2eb476952e441cf275952fe7c8e1095"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "9c4a6726e2eb476952e441cf275952fe7c8e1095",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "package.json",
+      "sha256": "293e95d40b8b7544527660df373ae222d27ab17bfaf185a15c5ebee2094ee165",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "df8440574fc79705f7360445c656c02b8cbc1ba9"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "df8440574fc79705f7360445c656c02b8cbc1ba9",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "scripts/macos.sh",
+      "sha256": "46b9fc5e5faf2b6e99f3b46897733c8e8e3492db99816dd0173089930b6414e7",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "68682efde95d622534f60e6b1f2160abcd5bc733"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "68682efde95d622534f60e6b1f2160abcd5bc733",
+            "stage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

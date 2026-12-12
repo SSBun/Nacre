@@ -7,6 +7,20 @@ struct ReaderError: LocalizedError {
     init(localized message: String.LocalizationValue) { errorDescription = String(localized: message) }
 }
 
+struct DocumentData: Sendable {
+    let url: URL
+    let kind: String
+    let revision: String
+    let contents: Data
+
+    var text: String? { String(data: contents, encoding: .utf8) }
+
+    var imageURL: String {
+        let mime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+        return "data:\(mime);base64,\(contents.base64EncodedString())"
+    }
+}
+
 actor FileAccess {
     private struct Grants: Codable {
         var files: [String] = []
@@ -18,7 +32,8 @@ actor FileAccess {
     private static let limit = 32 * 1024 * 1024
 
     init() {
-        let data = URL.applicationSupportDirectory.appending(path: "com.linguamark.reader", directoryHint: .isDirectory)
+        let identity = Bundle.main.bundleIdentifier ?? "com.linguamark.reader"
+        let data = URL.applicationSupportDirectory.appending(path: identity, directoryHint: .isDirectory)
         store = data.appending(path: "grants.json")
         grants = (try? JSONDecoder().decode(Grants.self, from: Data(contentsOf: store))) ?? Grants()
     }
@@ -90,73 +105,55 @@ actor FileAccess {
         return ["kind": entry.directory ? "directory" : "file", "path": entry.url.path]
     }
 
-    func read(_ path: String, revision: String?) throws -> [String: String]? {
+    func read(_ path: String, revision: String? = nil) throws -> DocumentData? {
         let entry = try authorize(path)
         let kind = Self.kind(entry.url)
         guard !entry.directory, kind != "other" else { throw ReaderError(localized: "This file type is unsupported.") }
-        let fd = open(entry.url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
-        guard fd >= 0 else { throw ReaderError(localized: "Could not read the file.") }
-        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        var actualPath = [CChar](repeating: 0, count: Int(MAXPATHLEN))
-        guard fcntl(fd, F_GETPATH, &actualPath) == 0, String(cString: actualPath) == entry.url.path else {
-            throw ReaderError(localized: "The file path changed.")
-        }
-        var stat = stat()
-        guard fstat(fd, &stat) == 0, stat.st_mode & S_IFMT == S_IFREG, stat.st_size <= Self.limit else {
-            throw ReaderError(localized: "Open a regular file up to 32 MiB.")
-        }
-        let current = "\(stat.st_mtimespec.tv_sec):\(stat.st_mtimespec.tv_nsec):\(stat.st_size)"
+        let (handle, metadata) = try openFile(entry.url)
+        let current = "\(metadata.st_mtimespec.tv_sec):\(metadata.st_mtimespec.tv_nsec):\(metadata.st_size)"
         if revision == current { return nil }
         let data = try handle.read(upToCount: Self.limit + 1) ?? Data()
         guard data.count <= Self.limit else { throw ReaderError(localized: "The file exceeds 32 MiB.") }
-        var result = ["kind": kind, "path": path, "revision": current]
-        switch kind {
-        case "pdf": result["base64"] = data.base64EncodedString()
-        case "image":
-            let mime = UTType(filenameExtension: entry.url.pathExtension)?.preferredMIMEType ?? "image/png"
-            result["dataUrl"] = "data:\(mime);base64,\(data.base64EncodedString())"
-        default:
-            guard let text = String(data: data, encoding: .utf8) else { throw ReaderError(localized: "Text files must use UTF-8 encoding.") }
-            result["text"] = text
+        if ["markdown", "html", "json"].contains(kind), String(data: data, encoding: .utf8) == nil {
+            throw ReaderError(localized: "Text files must use UTF-8 encoding.")
         }
-        return result
+        return DocumentData(url: entry.url, kind: kind, revision: current, contents: data)
     }
 
-    func directory(_ path: String, filesOnly: Bool, recursive: Bool = true) throws -> [String: Any] {
-        let root = try authorize(path)
-        guard root.directory else { throw ReaderError(localized: "This path is not a folder.") }
-        return ["status": "granted", "rootName": root.url.path,
-                "entries": try entries(in: root.url, prefix: "", depth: 0, filesOnly: filesOnly, recursive: recursive)]
+    func previewText(_ path: String) throws -> String {
+        try Task.checkCancellation()
+        let entry = try authorize(path)
+        guard !entry.directory, ["markdown", "json"].contains(Self.kind(entry.url)) else { return "" }
+        let (handle, _) = try openFile(entry.url)
+        let prefix = try handle.read(upToCount: 2_048) ?? Data()
+        return String(decoding: prefix, as: UTF8.self)
+            .split(whereSeparator: \.isNewline)
+            .filter { !$0.hasPrefix("```") && !$0.hasPrefix("---") }
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "#>*- \t")) }
+            .filter { !$0.isEmpty }
+            .prefix(4)
+            .joined(separator: " ")
     }
 
-    private func entries(in directory: URL, prefix: String, depth: Int, filesOnly: Bool, recursive: Bool) throws -> [[String: Any]] {
-        guard depth <= 32 else { throw ReaderError(localized: "This folder is more than 32 levels deep. Choose a smaller folder.") }
-        let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey]
-        let urls = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys))
-        var folders: [[String: Any]] = []
-        var files: [[String: Any]] = []
-        for url in urls.sorted(by: { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }) {
-            let values = try url.resourceValues(forKeys: keys)
-            if values.isSymbolicLink == true { continue }
-            let name = url.lastPathComponent
-            let path = prefix + name
-            if values.isRegularFile == true {
-                files.append(["name": name, "path": path, "type": "file", "fileKind": Self.kind(url)])
-            } else if values.isDirectory == true && !filesOnly {
-                var folder: [String: Any] = ["name": name, "path": path, "type": "directory"]
-                if recursive {
-                    folder["children"] = try entries(in: url, prefix: path + "/", depth: depth + 1, filesOnly: false, recursive: true)
-                }
-                folders.append(folder)
-            }
+    private func openFile(_ url: URL) throws -> (FileHandle, stat) {
+        let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard fd >= 0 else { throw ReaderError(localized: "Could not read the file.") }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var actualPath = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        guard fcntl(fd, F_GETPATH, &actualPath) == 0, String(cString: actualPath) == url.path else {
+            throw ReaderError(localized: "The file path changed.")
         }
-        return folders + files
+        var metadata = stat()
+        guard fstat(fd, &metadata) == 0, metadata.st_mode & S_IFMT == S_IFREG, metadata.st_size <= Self.limit else {
+            throw ReaderError(localized: "Open a regular file up to 32 MiB.")
+        }
+        return (handle, metadata)
     }
 
-    func workspaceDirectory(_ path: String, query: String, showAll: Bool, recursive: Bool = false) throws -> WorkspaceListing {
+    func workspaceDirectory(_ path: String, query: String, showAll: Bool, recursive: Bool = false, limit: Int = 20_000) throws -> WorkspaceListing {
         let root = try authorize(path)
         guard root.directory else { throw ReaderError("This path is not a folder.") }
-        var remaining = 20_000
+        var remaining = max(0, limit)
         var skipped = 0
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let entries = try workspaceEntries(
@@ -166,7 +163,7 @@ actor FileAccess {
         var notices: [String] = []
         if remaining == 0 { notices.append("Showing a partial listing. Refine the filter or choose a smaller folder.") }
         if skipped > 0 { notices.append("Some folders could not be searched.") }
-        return WorkspaceListing(entries: entries, notice: notices.isEmpty ? nil : notices.joined(separator: " "))
+        return WorkspaceListing(entries: entries, notice: notices.isEmpty ? nil : notices.joined(separator: " "), visited: limit - remaining)
     }
 
     private func workspaceEntries(
@@ -183,7 +180,7 @@ actor FileAccess {
               directory.path == root || directory.path.hasPrefix(root == "/" ? root : root + "/") else {
             throw ReaderError("The folder path changed. Reopen the folder to continue.")
         }
-        let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey]
+        let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey, .contentModificationDateKey]
         let urls = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys))
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
         let dependencies: Set<String> = ["node_modules", "vendor", "Pods", "Carthage", "DerivedData", "build", "dist", "target", "__pycache__"]
@@ -212,13 +209,13 @@ actor FileAccess {
                         skipped += 1
                         continue
                     }
-                    if children?.isEmpty != false { continue }
+                    if !query.isEmpty && children?.isEmpty != false { continue }
                 }
-                folders.append(WorkspaceEntry(name: name, path: url.path, isDirectory: true, fileKind: "other", children: children))
+                folders.append(WorkspaceEntry(name: name, path: url.path, isDirectory: true, fileKind: "other", modified: values.contentModificationDate, children: children))
             } else if values.isRegularFile == true {
                 let kind = Self.kind(url)
                 guard showAll || kind != "other", query.isEmpty || name.localizedStandardContains(query) else { continue }
-                documents.append(WorkspaceEntry(name: name, path: url.path, isDirectory: false, fileKind: kind))
+                documents.append(WorkspaceEntry(name: name, path: url.path, isDirectory: false, fileKind: kind, modified: values.contentModificationDate))
             }
         }
         return folders + documents

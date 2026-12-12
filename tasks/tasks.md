@@ -1,8 +1,12 @@
 # 任务索引
 
+- [启动开发版前退出旧 Nacre 实例](tasks/nacre-dev-single-instance.md) — Completed (2026-12-12 16:52)
+
+- [用 AppKit 重写 Nacre 阅读器](tasks/nacre-appkit-rewrite.md) — Blocked (2026-12-12 16:27)
+
 - [记录全局应用分析方法 SOP](tasks/application-analysis-sop.md) — Completed (2026-12-12 15:22)
 
-- [分析 macOS 备忘录的图库界面](tasks/macos-notes-ui-analysis.md) — Completed (2026-12-12 15:08)
+- [分析 macOS 备忘录的图库界面](tasks/macos-notes-ui-analysis.md) — Completed (2026-12-12 17:31)
 
 - [评估 Nacre 使用 NSH 的跨平台可行性](tasks/assess-nsh-portability.md) — Completed (2026-12-12 11:46)
 

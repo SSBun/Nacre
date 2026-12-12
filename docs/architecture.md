@@ -1,25 +1,22 @@
 # 架构说明
 
-默认应用由原生macOS壳和共享文档渲染层组成。
+Nacre 的应用入口、窗口、资料库、设置和菜单均由 AppKit 构建。文档详情页的外层控件也是 AppKit。PDF 使用 PDFKit；Markdown、静态 HTML、JSON 和图片的正文使用本地 WebKit 内容视图。
 
 | 位置 | 职责 |
 | --- | --- |
-| `Package.swift` | SwiftPM可执行应用及最低macOS版本 |
-| `macOS/FolioApp.swift` | Nacre应用入口、阅读Window、Settings及菜单栏状态入口 |
-| `macOS/ReaderChrome.swift` | 标签、检查器与原生阅读界面 |
-| `macOS/WorkspaceSidebar.swift` | 工作区文件树 |
-| `macOS/ReaderSettings*.swift` | 标准标签式设置及九项偏好控件 |
-| `macOS/ReaderBridge.swift` | WKWebView、原生消息及前端状态回传 |
-| `macOS/FileAccess.swift` | 路径授权、目录和文件读取边界 |
-| `src/main.ts` | 文档、标签与导航状态及渲染调度 |
-| `src/settings.ts` | 偏好归一化、本机存储与订阅 |
-| `src/pdf.ts`、`src/images.ts` | PDF及图片加载与显示 |
-| `public/` | 正文样式、字体及HTML入口 |
-| `scripts/macos.sh` | 前端／Swift构建及原生bundle暂存 |
-| `src-tauri/` | 保留的Tauri 2／Rust应用路径与共享图标 |
+| `macOS/NacreApp.swift` | 应用启动、系统打开事件、菜单及状态栏入口 |
+| `macOS/LibraryWindow.swift` | 原生窗口及工具栏、窗口级浏览和阅读状态、文件授权交互 |
+| `macOS/LibrarySidebar.swift` | `NSOutlineView` 文件夹与资料库导航 |
+| `macOS/LibraryBrowser.swift` | `NSCollectionView` 图库、`NSTableView` 列表、分组、卡片摘要 |
+| `macOS/LibraryStore.swift` | 收藏、最近记录、阅读会话、设置和旧版本兼容读取 |
+| `macOS/ReadingPane.swift` | 文档详情外层、前后切换、搜索、目录、PDF 选项 |
+| `macOS/DocumentReader.swift` | PDFKit 视图、WebKit 正文、位置与文档链接 |
+| `macOS/FileAccess.swift` | 既有文件授权、规范路径、文件和目录只读访问 |
+| `src/`、`public/` | 正文处理、资源、语义列表、内容样式；`classic.css` 作用于 Markdown 正文 |
+| `scripts/macos.sh` | SwiftPM 构建、静态正文资源和 `.app` 组装 |
 
-原生控件将动作交给同一ReaderBridge，前端处理后通过状态消息回传。设置成功写入本机存储后才提交状态及通知，不在原生设置界面另建一份持久偏好。
+## 数据边界
 
-`npm run build`通过esbuild生成`dist/`，再复制静态样式、字体和PDF.js资源。原生bundle将这些文件放入`Contents/Resources/Reader/`，通过既有WebKit协议加载。
+文件夹列表和原有路径授权沿用机器上的既有键和文件。新版状态保存在 `nacre-appkit-library-v1`。第一次读取成功时，通过旧的本地 WebKit 来源只读导入收藏、最近记录、会话及适用的阅读设置。保留原数据以便回看。用户选中文档后，窗口将读取结果交给相应的详情渲染器。图库预览只读取已授权文件中的有限文本。
 
-源码目录可以独立移动和构建，但应用身份、桥接名称、存储键及历史包名保持兼容；这些内部名称不代表仍从旧源码目录加载代码。
+后台目录扫描遵守路径、深度及单次条目上限。界面对应当前选中范围，较早的读取任务在用户切换文档后不会覆盖当前视图。

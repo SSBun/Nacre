@@ -1,25 +1,17 @@
 {
-  "name": "linguamark-desktop-reader",
+  "name": "nacre-document-renderer",
   "version": "0.6.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "bash scripts/macos.sh",
-    "dev:tauri": "tauri dev",
     "build": "node scripts/build.mjs",
     "build:icons": "bash scripts/build-icons.sh",
     "check": "tsc --noEmit",
-    "build:desktop": "tauri build --no-bundle",
-    "build:mac": "bash scripts/macos.sh build",
-    "build:mac:tauri": "tauri build --bundles app",
-    "build:mac:update": "node scripts/build-update.mjs",
-    "tauri": "tauri"
+    "build:mac": "bash scripts/macos.sh build"
   },
   "dependencies": {
     "@mermaid-js/mermaid-zenuml": "^0.2.3",
-    "@tauri-apps/api": "^2.10.1",
-    "@tauri-apps/plugin-process": "^2.3.1",
-    "@tauri-apps/plugin-updater": "^2.12.0",
     "dompurify": "^3.4.14",
     "highlight.js": "^11.12.0",
     "katex": "^0.18.4",
@@ -27,11 +19,9 @@
     "markdown-it-footnote": "^4.0.0",
     "markdown-it-task-lists": "^2.1.1",
     "markdown-it-texmath": "^1.0.0",
-    "mermaid": "^11.17.2",
-    "pdfjs-dist": "^6.3.289"
+    "mermaid": "^11.17.2"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.11.5",
     "@types/node": "^22.19.19",
     "esbuild": "^0.28.2",
     "typescript": "5.9.3"

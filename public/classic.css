@@ -1,0 +1,44 @@
+/* Classic palette for Markdown articles only. */
+#write[data-kind="markdown"] {
+    /* 表面色 */
+    --bg-page: #f4f1e8; /* 暖米色 — 纸面 */
+    --bg-write: #faf7ef; /* 略亮的写作区背景 */
+    --bg-soft: #ece8db; /* 次表面（表格条纹、分隔线）*/
+    --bg-formula: #f7f3e8; /* 公式块（对应参考图）*/
+    --bg-quote: #ecefe6; /* 雾色草地 */
+    --bg-inline-code: #e7eee5; /* 柔和绿色蒙层 */
+
+    /* 文字色 */
+    --fg-main: #2c3a32; /* 深森林绿，护眼 */
+    --fg-muted: #6b7a6f; /* 次要 / 元信息 */
+    --fg-faint: #93a098;
+    --fg-heading: #1f2a23; /* 比正文略深 */
+
+    /* 强调色 — 取自风景 */
+    --accent: #4a7c59; /* 中山林绿 */
+    --accent-deep: #2f5a40; /* 松林阴影 */
+    --accent-soft: #8fb39b; /* 雾色山脊 */
+    --accent-warm: #c2a878; /* 阳光余晖 */
+
+    /* 代码块底色（取自 JetBrains 截图的深海军蓝）*/
+    --code-bg: #1e2330;
+    --code-bg-soft: #262c3a;
+    --code-fg: #c8cfd9;
+    --code-line: #3a4253;
+    --code-gutter: #6b7488;
+
+    /* 语法配色（参考图 2 — 深底紫色关键字）*/
+    --cm-keyword: #d55fde; /* public / void / if / return 关键字 */
+    --cm-type: #e5c07b; /* 类型名（如 DialogueManager） */
+    --cm-string: #89ca78;
+    --cm-number: #d19a66;
+    --cm-comment: #77b767;
+    --cm-variable: #ef596f;
+    --cm-def: #61afef; /* 函数名 */
+    --cm-property: #ef596f;
+    --cm-operator: #c8cfd9;
+    --cm-bracket: #7dba8b;
+    --cm-meta: #e5c07b;
+    --cm-tag: #d55fde;
+    --cm-attr: #2bbac5;
+}

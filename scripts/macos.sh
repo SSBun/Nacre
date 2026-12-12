@@ -20,22 +20,30 @@ if [[ "$mode" == run ]]; then
 fi
 contents="$app/Contents"
 if [[ "$mode" == run ]]; then
-  running="$(ps -axo pid=,comm= | awk -v executable="$contents/MacOS/Nacre" -v legacy="$PWD/.build/debug-app/Folio.app/Contents/MacOS/Folio" 'substr($0, index($0, $2)) == executable || substr($0, index($0, $2)) == legacy { print $1 }')"
-  for pid in $running; do
-    kill -TERM "$pid"
-    for attempt in {1..30}; do
-      if ! kill -0 "$pid" 2>/dev/null; then break; fi
-      sleep 0.1
-    done
-    if kill -0 "$pid" 2>/dev/null; then
-      printf 'Nacre is still running at %s\n' "$app" >&2
-      exit 1
-    fi
-  done
+  bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' macOS/Info.plist)"
+  /usr/bin/osascript -l JavaScript - "$bundle_id" <<'JXA'
+ObjC.import("AppKit");
+
+function run([bundleID]) {
+  const runningApps = () => $.NSRunningApplication.runningApplicationsWithBundleIdentifier(bundleID);
+  const apps = runningApps();
+  for (let index = 0; index < apps.count; index++) {
+    apps.objectAtIndex(index).terminate;
+  }
+
+  const deadline = Date.now() + 10000;
+  while (runningApps().count > 0) {
+    if (Date.now() >= deadline) {
+      throw new Error(`Timed out waiting for ${bundleID} to quit.`);
+    }
+    $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.1));
+  }
+}
+JXA
 fi
 mkdir -p "$contents/MacOS" "$contents/Resources/Reader"
 install -m 755 "$binary" "$contents/MacOS/Nacre"
-install -m 644 src-tauri/icons/icon.icns "$contents/Resources/AppIcon.icns"
+install -m 644 macOS/Resources/AppIcon.icns "$contents/Resources/AppIcon.icns"
 install -m 644 macOS/Resources/StatusIconTemplate*.png "$contents/Resources/"
 rsync -a macOS/Resources/*.lproj "$contents/Resources/"
 cp macOS/Info.plist "$contents/Info.plist"
@@ -44,6 +52,8 @@ version="$(node -p 'require("./package.json").version')"
 /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $version" "$contents/Info.plist"
 rsync -a --delete dist/ "$contents/Resources/Reader/"
 plutil -lint "$contents/Info.plist"
+/usr/bin/codesign --force --sign - "$app"
+/usr/bin/codesign --verify --strict "$app"
 if [[ "$mode" == run ]]; then
   open -n "$app"
 fi

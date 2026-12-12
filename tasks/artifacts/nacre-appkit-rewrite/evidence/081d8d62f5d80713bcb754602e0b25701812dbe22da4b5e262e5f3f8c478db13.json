@@ -1,0 +1,1494 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-appkit-rewrite",
+  "files": [
+    {
+      "path": "Package.swift",
+      "sha256": "fbe4aaa98eef8e2655b947e5ff71ea00540319d78f108eef8949e335d6bad2ff",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "414144a1975d3f2cf4ee3b288f3f622d9e677438"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "414144a1975d3f2cf4ee3b288f3f622d9e677438",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "README.md",
+      "sha256": "9b64c46c17c9b3db2afe64d2ef845f763d0c06b0e8a078ad06d26e36b76b5b0d",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e7df6e061923810fbbe624e5cb3f8a001044fd33"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e7df6e061923810fbbe624e5cb3f8a001044fd33",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "design/new-tab-designs.html",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "7ed9c8c6c1a10cc092866e89844028a001f9f09f"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "7ed9c8c6c1a10cc092866e89844028a001f9f09f",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "design/reading-space-preview.html",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "eebdefce78b795dacfda05dbcc2866d1aa364fb8"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "eebdefce78b795dacfda05dbcc2866d1aa364fb8",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/architecture.md",
+      "sha256": "bdaae8ae8a2ae4fb90557775d0c0d97e79bf7e8f70989db524407f0c2f5c24bc",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "dfea4b183a4e1f637d9d375abec000eb040ae2f8"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "dfea4b183a4e1f637d9d375abec000eb040ae2f8",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/assets/reader.png",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "61fb8a7b2e33f719e675e48375e8b100acb58c30"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "61fb8a7b2e33f719e675e48375e8b100acb58c30",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/assets/settings.png",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "60245806adbd898302c839d1e50cd11e74601a1e"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "60245806adbd898302c839d1e50cd11e74601a1e",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/contributing.md",
+      "sha256": "c644a05756bdb9d72234d638ae1a2b3707cd8f43126855d00cb6f4a2d63aff1f",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "a66c8481e6fcf92cee578f7aafa34bcaf286957f"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "a66c8481e6fcf92cee578f7aafa34bcaf286957f",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/development.md",
+      "sha256": "d6bf8bc5d971a3e88611d4db780f829cd4cc5be9bdc97d50541e16fefb56ac3e",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "9a4cd4f226206993730610e0d2b402702b0c3c51"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "9a4cd4f226206993730610e0d2b402702b0c3c51",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/legacy-tauri.md",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "08456a5a6ac47fc37e47013308f688ecbdc07675"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "08456a5a6ac47fc37e47013308f688ecbdc07675",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/security.md",
+      "sha256": "3d1472bfa4bd676bf8085411697777b1ca95d4a9899f2d8448fcf3699ae05153",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "86938cb72b6812735191e860ad4895e5256a4eab"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "86938cb72b6812735191e860ad4895e5256a4eab",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/usage.md",
+      "sha256": "fd16f535e6bff96dedd07f157db6ac13e50261c27b8784f3409cb9e9791f445a",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "c2e6b77c782aaba9e8de82c5f473a28089aeb1a8"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "c2e6b77c782aaba9e8de82c5f473a28089aeb1a8",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "examples/阅读示例.md",
+      "sha256": "1ca51644bc6da889136a8faaecd781fb01900c027485ff16d6dd949f959b1df4",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "97d541ee7f5e0d3da6a9b3097196b065a03f252d"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "97d541ee7f5e0d3da6a9b3097196b065a03f252d",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/DocumentReader.swift",
+      "sha256": "47808f3bce028b01fd643a63aabb4b6f85c8721e90b6dbf15245f601f91fd837",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/FileAccess.swift",
+      "sha256": "b38597ae1ed3f5f597849bd81144622fb11b98e963a744c2a108ccf1aaa2e74c",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "40afae0d0692cc2634145465358411fbe1a912ad"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "40afae0d0692cc2634145465358411fbe1a912ad",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/FolioApp.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "f71320ba87a3dd9c200ddf3928de50e4cc621a9a"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "f71320ba87a3dd9c200ddf3928de50e4cc621a9a",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Info.plist",
+      "sha256": "412955dce39a63721162d147bce8638334d38a14bbc0a7a47bc2671994663c8a",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "9c4a6726e2eb476952e441cf275952fe7c8e1095"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "9c4a6726e2eb476952e441cf275952fe7c8e1095",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/LibraryBrowser.swift",
+      "sha256": "b3eb123e530e488fe9ca5b9e4cb2d2bf6bb3fb9ff3d90ea5d073242b0bc4f571",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/LibrarySidebar.swift",
+      "sha256": "13cc97aa96a9d16265e1609660bcabf35a17748eeb68d1dd47c4a2a66529e908",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/LibraryStore.swift",
+      "sha256": "4e4975a153180e71e582ddd42cf9c0e47491c65246ea3c6195981c5834863aed",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/LibraryWindow.swift",
+      "sha256": "be0a01f8bdcb9ca20d8d70eee3a95109780df5a475a7ba8061237434d5a4af64",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/NacreApp.swift",
+      "sha256": "d113ff122b63af152941136c9445265d38923f1123fb773d1453dbf0bc951616",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/NacreSettings.swift",
+      "sha256": "f4e7549ca72d0964c6c17671f766f23507369dad886a8223e64a27672e6a1ab8",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/ReaderBridge.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "3321f13670fdef1270d3ed24db55d1519961cb3f"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "3321f13670fdef1270d3ed24db55d1519961cb3f",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderChrome.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "478e60bc095cea978d76ae6b3574f8484b98a051"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "478e60bc095cea978d76ae6b3574f8484b98a051",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderNewTab.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "01b3c1c395ce44fad51795279bf008e086156e63"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "01b3c1c395ce44fad51795279bf008e086156e63",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderPanelView.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e89c3048181efd00e07359b22f909b643a6fe131"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e89c3048181efd00e07359b22f909b643a6fe131",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderSettingsContent.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "89a53ec473ecf62abf8ed527b7405313f1a254a9"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "89a53ec473ecf62abf8ed527b7405313f1a254a9",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderSettingsView.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "1ed972978f01b2ab05f4448fd80686f79ff9b171"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "1ed972978f01b2ab05f4448fd80686f79ff9b171",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReadingDocumentCard.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "4b971d64894257890c1734c57b0c5a3e14cc838d"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "4b971d64894257890c1734c57b0c5a3e14cc838d",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReadingHalftone.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "5940b2771ccf2f3bff53a31b3b98078366145db6"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "5940b2771ccf2f3bff53a31b3b98078366145db6",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReadingLibrary.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "ed7c06f67dab75fa82d1ff7945456deda56fd310"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "ed7c06f67dab75fa82d1ff7945456deda56fd310",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReadingLibraryView.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "3602a86f62dd8d5443ac259bb1da4f9b417e3569"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "3602a86f62dd8d5443ac259bb1da4f9b417e3569",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReadingPane.swift",
+      "sha256": "ac2ed7bad0ea952c771a873e2fe8c61d72191d060d45e0d8fcd51abab4c17e6e",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/ReadingSurfaces.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "37811206f7e216f683b7de9706323f5b47728d71"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "37811206f7e216f683b7de9706323f5b47728d71",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReadingTabItem.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "9d098e016b7fe0559b13993dc8739670fd40366b"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "9d098e016b7fe0559b13993dc8739670fd40366b",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Resources/AppIcon.icns",
+      "sha256": "0bdf4446b4a79c12a6f24be1347fb44e4c51cd802558eda02e376539c437d66a",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Resources/AppIcon.png",
+      "sha256": "09d825c8fe6008dd41c45cbb6268215a3ddc5dc48f5ca8f7b383066a0b9ff265",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "sha256": "5d76596a2df038810d26539e4ad1eff6de4cfa40fb1930cbdd5f47d5a20d7372",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "f0f92d39e5cb4767ce07e969ae04fc8b79fc8717"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "f0f92d39e5cb4767ce07e969ae04fc8b79fc8717",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "sha256": "77fc5fa57ed4ed1bc58679ad2995a5bb2f4a1e7b4d498f0f947ac07462337425",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "1206efeba135207de6a2bd15791f4cabc2e520d6"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "1206efeba135207de6a2bd15791f4cabc2e520d6",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/WorkspaceSidebar.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "7574c72ae508a81efecb278a46005bdd9462e908"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "7574c72ae508a81efecb278a46005bdd9462e908",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/WorkspaceTree.swift",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "de93116a4227db7a5057e90284c3f939a4d99183"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "de93116a4227db7a5057e90284c3f939a4d99183",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "d2df70001cb6987f943f4220c0864f26e9562a94ff2d526d4a1a93fa70eb4931",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "32ff7011b4907e7242f599efb1f68a0ccbad1001"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "32ff7011b4907e7242f599efb1f68a0ccbad1001",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "package.json",
+      "sha256": "293e95d40b8b7544527660df373ae222d27ab17bfaf185a15c5ebee2094ee165",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "df8440574fc79705f7360445c656c02b8cbc1ba9"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "df8440574fc79705f7360445c656c02b8cbc1ba9",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "public/classic.css",
+      "sha256": "5a44d44109dae5ad08f849431acbf8c7b0c7b73955dcb6b3be69e3654781f9a0",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "public/document.css",
+      "sha256": "994f12de38c9d9364a992ddd04e1e93455785a1608dfcf34c4d9a7fe8e16b703",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "public/folio.css",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "2e1225a73bb0a790cb38d77dc37162a400d4a715"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "2e1225a73bb0a790cb38d77dc37162a400d4a715",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "public/index.html",
+      "sha256": "b368962d9912c7bdb4b7872cf3bc9fbba33c800bb2a9df03d5b810e930d6c6d4",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "4c2f450e3ae1ec31363bf72fb4222dbf05db2318"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "4c2f450e3ae1ec31363bf72fb4222dbf05db2318",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "public/markdown.css",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "6c9b2be4aba57e68ec77b1bad085bc91b15fe8c6"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "6c9b2be4aba57e68ec77b1bad085bc91b15fe8c6",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "public/settings.css",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "7e21f863d99e0dff07ec2d2331a23f56b0b74caf"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "7e21f863d99e0dff07ec2d2331a23f56b0b74caf",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "scripts/build-icons.sh",
+      "sha256": "763aa8ad5b9dc5dfe150a4b0cee451343f9679e4182b2a51fe3f015cd6355ee8",
+      "git": {
+        "head": {
+          "mode": "100755",
+          "object": "8bc0dc94b1f74a9d3da450b121c4c7a6b2801679"
+        },
+        "index": [
+          {
+            "mode": "100755",
+            "object": "8bc0dc94b1f74a9d3da450b121c4c7a6b2801679",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "scripts/build-update.mjs",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "488ac13f082c45ee9a4b9ecbf4515b9761f5533c"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "488ac13f082c45ee9a4b9ecbf4515b9761f5533c",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "scripts/build.mjs",
+      "sha256": "a06e1e66e005539a9bcebf4da9d16b208ed444441de7814c90df74dbe2f2aff1",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "a654cb8ca8b8259f66fcdfa36efd14c6636213bf"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "a654cb8ca8b8259f66fcdfa36efd14c6636213bf",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "scripts/macos.sh",
+      "sha256": "9ea819039833a5dd8c8f34f5df14f0c3e9781f6980dfea313ce7ea0e84db3d52",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "68682efde95d622534f60e6b1f2160abcd5bc733"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "68682efde95d622534f60e6b1f2160abcd5bc733",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/Cargo.lock",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "80dbae8bd75734289daa5aedf2aafe61901305fc"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "80dbae8bd75734289daa5aedf2aafe61901305fc",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/Cargo.toml",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "acb6ba206efe4b8b08d475bf446d038a5ab203fd"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "acb6ba206efe4b8b08d475bf446d038a5ab203fd",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/Info.plist",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "7f47325ed6622ac077478642a313984c0afb7505"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "7f47325ed6622ac077478642a313984c0afb7505",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/build.rs",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "4a3bee892d10c9283ef6f4a10a144eafdb3517f3"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "4a3bee892d10c9283ef6f4a10a144eafdb3517f3",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/capabilities/main.json",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "d6151514998d2c21780aa714d844464169e5aee4"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "d6151514998d2c21780aa714d844464169e5aee4",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/capabilities/settings.json",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "159dd8b706efd6cd1de770efdb4e67b3ddf0e3bc"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "159dd8b706efd6cd1de770efdb4e67b3ddf0e3bc",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/examples/verify_update.rs",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "5c72ef3ae54e69b10e56a8300da9a4802ff153ec"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "5c72ef3ae54e69b10e56a8300da9a4802ff153ec",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/icons/icon.icns",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "0d197a2608b0dbab6b2f6726e27b8c0e5d1883fb"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "0d197a2608b0dbab6b2f6726e27b8c0e5d1883fb",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/icons/icon.ico",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "f4fbd1b3fb41da5440267a9627c7b4ccd17a525d"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "f4fbd1b3fb41da5440267a9627c7b4ccd17a525d",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/icons/icon.png",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "48558782a91b599cd794559440b9855da00e9af2"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "48558782a91b599cd794559440b9855da00e9af2",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/permissions/autogenerated/installed_font_families.toml",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "378f1cfa200587c1ea9e8195dae082e1b934eae1"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "378f1cfa200587c1ea9e8195dae082e1b934eae1",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/permissions/autogenerated/open_external.toml",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "c9f4753031b16a93fa95191de54de74be622644c"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "c9f4753031b16a93fa95191de54de74be622644c",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/permissions/autogenerated/open_settings_window.toml",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "2ec7be9a90ab1eaa474b25f1094995b3d52ddf84"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "2ec7be9a90ab1eaa474b25f1094995b3d52ddf84",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/permissions/autogenerated/pick_directory.toml",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "cd24c712df46396da55f83c198c946d4c221930e"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "cd24c712df46396da55f83c198c946d4c221930e",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/permissions/autogenerated/pick_entry.toml",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "95132349fea54a3bbae50108457b6be1fda188a2"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "95132349fea54a3bbae50108457b6be1fda188a2",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/permissions/autogenerated/read_directory.toml",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "0f4496e411ba422b3c6126d8c6ae29f70f0a263f"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "0f4496e411ba422b3c6126d8c6ae29f70f0a263f",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/permissions/autogenerated/read_file.toml",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "cc813e3ce3470186b257de138635b676594f7a49"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "cc813e3ce3470186b257de138635b676594f7a49",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/permissions/autogenerated/resolve_link_target.toml",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "141d91277d76f58bf3caf077042a5d8bc919de69"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "141d91277d76f58bf3caf077042a5d8bc919de69",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/permissions/autogenerated/set_navigation_state.toml",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "48e3cd9b745b4b695aa9ccf1d0b8fb9e83f77612"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "48e3cd9b745b4b695aa9ccf1d0b8fb9e83f77612",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/permissions/autogenerated/take_opened_file.toml",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "547e9d8942496bf2cf081f5f379d16240f250954"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "547e9d8942496bf2cf081f5f379d16240f250954",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/permissions/autogenerated/updater_configured.toml",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e170e47f049706b7b805f759dffac56197b8f02a"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e170e47f049706b7b805f759dffac56197b8f02a",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/src/main.rs",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "29578c12547669d007eec651fcefcf311f8fe498"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "29578c12547669d007eec651fcefcf311f8fe498",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/src/native_picker.rs",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "ca44c2fd97599a31fdb91b8a1bd5e8274ca52876"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "ca44c2fd97599a31fdb91b8a1bd5e8274ca52876",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/tauri.conf.json",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "3525c12bd4f94bc8c4e4452fffeece49784d4bfb"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "3525c12bd4f94bc8c4e4452fffeece49784d4bfb",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src-tauri/tauri.macos.conf.json",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "8a8abda044e8dd305c9f63eb1b94b15d2bc1831d"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "8a8abda044e8dd305c9f63eb1b94b15d2bc1831d",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/article.ts",
+      "sha256": "975f6f89a2eba6d02491628c9712d09eaf8ef415697e291d46e7d7e9a56117c9",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "src/debug.ts",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "308370d5df1ed84d7b56cd1e482172b86a680afa"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "308370d5df1ed84d7b56cd1e482172b86a680afa",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/icons.ts",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "4e03768e5fa489a835552f8f2fbd728733f7968c"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "4e03768e5fa489a835552f8f2fbd728733f7968c",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/images.ts",
+      "sha256": "edbf9f072f682f4fcb4b201553ebbb2b0c83970c15e5b9ed694ac4eac201dd66",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "5f08a3acaa5fd8c8b9fc847823aed57c4032f19e"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "5f08a3acaa5fd8c8b9fc847823aed57c4032f19e",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/json.ts",
+      "sha256": "ec10168e4963f035d0324ee06c37c187058e9ff4aa69716c72179535289bcbd5",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "5ad3494735e4394017d7d0dc51c2f20c4a8e3f44"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "5ad3494735e4394017d7d0dc51c2f20c4a8e3f44",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/main.ts",
+      "sha256": "19e581d92e6ccc5b0f359e92e97f4c782816becb8fca9c8f0303b89b8317d5b2",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "25ed20e84efef3bd698103a7f596faac0e476c9e"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "25ed20e84efef3bd698103a7f596faac0e476c9e",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/native-bridge.ts",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "cd4c126b628e48a10ed3638ac633159735f4ff3f"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "cd4c126b628e48a10ed3638ac633159735f4ff3f",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/pdf.ts",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "acd343f4ccdf6e10544c977c893d0378b4c956a1"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "acd343f4ccdf6e10544c977c893d0378b4c956a1",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/platform.ts",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "936393d3ad525a38bea83ffae8caf675f61d5721"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "936393d3ad525a38bea83ffae8caf675f61d5721",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/quick-open.ts",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e84b558c35a74da9b84e0c62a8514f858886b8c3"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e84b558c35a74da9b84e0c62a8514f858886b8c3",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/search.ts",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "fcca1113a749a6565197007f2a42c99e4ed71192"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "fcca1113a749a6565197007f2a42c99e4ed71192",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/settings.ts",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "f9bafa26d7c2f5cfee383d715737b1a38aef83a6"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "f9bafa26d7c2f5cfee383d715737b1a38aef83a6",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/updater.ts",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "c7b2d82d89c4c0ed4dae2807840165935db4eaaa"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "c7b2d82d89c4c0ed4dae2807840165935db4eaaa",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/workspace-search.ts",
+      "sha256": null,
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "fe0e57db2d09fde72e5b16c38b21ca3b8bcfe67e"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "fe0e57db2d09fde72e5b16c38b21ca3b8bcfe67e",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-appkit-rewrite/evidence/gallery.png",
+      "sha256": "5b49d9137a25be3049af1ad4c3ab0867eb216a8487a53a8d6d989d12a6f479ff",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-appkit-rewrite/evidence/markdown.png",
+      "sha256": "da8511248b2ee8d4b85780172c9ff082a64e4e69e10b8178e5b8986d28f88b64",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-appkit-rewrite/evidence/narrow-gallery.png",
+      "sha256": "67b644c9c17299f04bc3176282e988fce9d2ac873e1edd08583ca3303504b431",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    }
+  ]
+}

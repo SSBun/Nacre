@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Completed (2026-12-12 15:08) |
+| Status | Completed (2026-12-12 17:31) |
 | Artifacts | [Artifacts](../artifacts/macos-notes-ui-analysis/) |
 | Kind | Task |
 
@@ -13,6 +13,7 @@
 ## Target
 - [x] T1: 以用户提供的 macOS 备忘录截图为起点，结合 REA 与 Craft Anything 交付一份自包含 HTML 详细报告，包含原生界面结构、组件与证据说明，以及多层爆炸图。
 - [x] T2: 同一份 HTML 的爆炸图支持拆合五层、旋转和缩放，可从图面或组件层级选中组件并查看原生实现与对应证据。
+- [x] T3: 报告的平面图与爆炸图都体现侧栏贯穿窗口全高，窗口控件在左，图库标题及动作在右，取消贯穿两栏的独立顶栏底板。
 
 ## Plan
 
@@ -47,37 +48,42 @@ Chromium 在 1440 px 与 390 px 下整页均无横向溢出；窄屏保留可键
 
 Chromium 核对鼠标点击锁定卡片、拖动旋转、Shift 拖动平移、方向键和 Shift 方向键、缩放、平面拆合、单层隔离跟随选择、重置及证据定位。390 px 布局无整页横向溢出；阻断 HTTP(S) 后资源请求数为零；禁用 JavaScript 和打印均显示原静态图。静态图的可访问性、投影和几何检查通过。未运行项目测试。
 
+### 006 — 校正顶部空间关系
+
+用户补充了对照截图，明确侧栏颜色延伸到标准窗口按钮后方，图库标题、计数与右侧动作处在同一高度。修正互动图、静态图和平面图的绘制，并补充原生工具栏语义和实际视觉背景的说明。浏览器回看平面模式与顶部控制详情，确认仍有 17 个可选节点，静态 SVG 几何校验通过。
+
 ## Task Summary
 
-**界面分析报告**：[macos-notes-gallery.html](../artifacts/macos-notes-ui-analysis/reports/macos-notes-gallery.html) 在原报告内提供交互式五层爆炸图、17 项组件选择、原生证据详情，以及面向打印和禁用脚本的静态图。
+**界面分析报告**（[报告](../artifacts/macos-notes-ui-analysis/reports/macos-notes-gallery.html)）校正平面、静态和交互式分层示意中的全高侧栏与顶部控件。
 
 ## Self Assessment
 
 | 维度 | 评级 | 依据与证据 | 限制 |
 | --- | --- | --- | --- |
-| 简洁性 | A | 原报告内独立的 SVG 图层和小型控制器，无 CDN、第三方库或持久状态。 | 同一章节保留静态图以支持禁用脚本和打印。 |
-| 稳定性 | A | 实测输入方式、选择和证据同步、紧凑布局、断网、打印和脚本关闭后的回退。 | 浏览器运行证据覆盖 Chromium，原生目标保留只读窗口快照。 |
-| 完整性 | S | 交互图支持拆合、旋转、缩放、平移、单层查看和重置，保留截图分析及两种工具证据。 | 交互模型来自报告证据和示意布局，具体材质类、卡片渲染与分组字段仍按证据限制呈现。 |
+| 简洁性 | S | 在原 HTML 内直接调整图层范围和说明，沿用原有证据和交互逻辑。 | 分层图仍使用合成几何。 |
+| 稳定性 | A | 浏览器实测平面切换、组件选择与说明关联。静态 SVG 几何校验通过。 | 本轮验证覆盖改动图层，打印与窄屏的完整回归沿用旧版证据。 |
+| 完整性 | S | 静态、平面、交互式图和说明都体现全高侧栏与两侧顶部控件。 | 视觉关系可由截图确定，备忘录自身的具体 AppKit 标题栏配置尚未核对。 |
 
 ## Result
 
-- T1: 单份 HTML 保留用户截图分析、原生组件对照、交互说明和 REA、Craft Anything 原始证据索引；五层静态爆炸图仍可打印并可在禁用脚本时查看。
-- T2: 同文件交互画布提供五层拆合、17 个可选节点、旋转、缩放、平移、单层查看和重置；图面与组件列表联动，详情含对照及可达证据锚点。Chromium 核对完成。
+- T1: 同一份离线 HTML 包含截图分析、原生组件与 REA、Craft Anything 的证据索引，更新后的静态 SVG 几何校验通过。
+- T2: 同一份报告保留五层和 17 个可选节点。本轮实测平面切换及选择顶部控制后的证据详情，旋转、缩放、拆合及打印回退沿用原实现。
+- T3: 用户对照截图复核全高侧栏及左右两侧顶部控件。互动平面模式显示两个窗格等高，静态 SVG 顶部控制改为分组，平面示意取消横向分隔线。
 - Review gate: Skipped — See Review Assessment for the recorded exemption
 ## Review Assessment
 
 - Schema: task-review-assessment/v1
 - Level: R1
 - State: Current
-- Reason: 独立报告里的本地可逆画布状态，无应用集成或外部作用
-- Snapshot: tasks/artifacts/macos-notes-ui-analysis/reports/macos-notes-gallery.html:sha256:45c7926dcc7cd33c708643f45d136f4e4a2fca2ec1e96977ad61d1a4db9fac0d
-- Evidence: Execution Log 001–005；HTML 内 R1–R2、C1–C3 原生证据与浏览器核对；静态 SVG 校验结果
-- Result clarity: 用户要求的可操作爆炸图已在原报告章节内交付，操作和组件选择均可观察
-- Bounded impact: 一份 HTML 文件，交互范围为示意画布及其证据详情
-- Low risk: 只用内存保存视图状态；无远程资源、第三方代码、文件写入或私有笔记内容
-- Sufficient verification: 鼠标和键盘交互、选择及隔离同步、390/1440 px、离线、打印和禁用脚本降级已核对
-- Task fingerprint: 3c26d6a5a3685df6869a973d1ef1662bb5de8cca7c23f28089bbcd1ce239a372
+- Reason: 原报告内微调 SVG 形状、示意及对应文字。
+- Snapshot: snapshot:tasks/artifacts/macos-notes-ui-analysis/evidence/f849adcdac78ea9dd0f40cc278b59a283d134ddff365893abdd2c819e91ba1a0.json#f849adcdac78ea9dd0f40cc278b59a283d134ddff365893abdd2c819e91ba1a0
+- Evidence: 执行记录 006。
+- Result clarity: 报告体现侧栏底色延伸到窗口按钮后，右侧标题和控件与图库共享背景。
+- Bounded impact: 影响同一份 HTML 中的布局说明、几何图及静态回退图。
+- Low risk: 静态语义和内存交互，无外部操作或数据写入。
+- Sufficient verification: 报告本地打开后检查平面切换、详情和 17 个节点，运行静态 SVG 几何校验。
+- Task fingerprint: d7e548d0c5900ae7209a9976aa8d9f2998b988588172531b9c97b0a6e5ca291d
 
 ## Verification
 
-- Passed: 核对最终 SHA-256、单一报告产物、JavaScript 语法和静态图几何；Chromium 实测鼠标、键盘、390/1440 px、离线、A4 打印和关闭脚本。未运行项目测试。
+- Passed: 浏览器读到左右窗格顶部一致，静态图无横贯顶栏底板，SVG 几何校验通过。未运行测试套件。
