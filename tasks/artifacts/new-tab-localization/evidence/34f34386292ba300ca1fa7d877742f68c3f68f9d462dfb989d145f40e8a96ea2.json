@@ -1,0 +1,149 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "new-tab-localization",
+  "files": [
+    {
+      "path": "macOS/FileAccess.swift",
+      "sha256": "ff11cee35a0631ec5fb63c2e11739fd6f5505ac9fa1b2c818db34ea36b949682",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "990c8fabb3f9b62ae1ee15271e282ab72b3c8236"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "990c8fabb3f9b62ae1ee15271e282ab72b3c8236",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/FolioApp.swift",
+      "sha256": "823ae7bf39d869416c0bd04c338ec57579a6ce00f718c6da52dc3c08ea03df58",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "7f2613205fa61531c5c35eed0c4322e4dd1709d5"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "7f2613205fa61531c5c35eed0c4322e4dd1709d5",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Info.plist",
+      "sha256": "412955dce39a63721162d147bce8638334d38a14bbc0a7a47bc2671994663c8a",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "f27ce01460ccdac1585da1ff04221d3c9ad72a18"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "f27ce01460ccdac1585da1ff04221d3c9ad72a18",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderBridge.swift",
+      "sha256": "c84d8332b1bf0e00f09cf382dbfb06c523e52922629a1cba18c5ba6d98158ba6",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "a074d6f45db073e354cc009163419ebfa2e28c18"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "a074d6f45db073e354cc009163419ebfa2e28c18",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderChrome.swift",
+      "sha256": "cbcf66bda8c1c33e3f67cfda5aa26727aa7d98b57319206b01186da3d8c16fad",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e19c3b874947c910b0fa25821edcf653c0c62164"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e19c3b874947c910b0fa25821edcf653c0c62164",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderNewTab.swift",
+      "sha256": "8ca727e10c7257e6321ecb90b0ccadcfda48a6d0026948c39de421357e75c6a8",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "sha256": "a0e356c2bf28178c5cc4f6f6ef2e07b30e8db1b75e7b074ef1ce153efa49013a",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "sha256": "54e388629c8d13f029e59ee2951f21939af1cf985f9dfb1b19090f1659966279",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "scripts/macos.sh",
+      "sha256": "d9b3e608693b275206e9e79b5863a54fe2aeb8a19c030b88d353d0fd8622507f",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "391df9d477924a112b74c983e7a061bdfdeeaca7"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "391df9d477924a112b74c983e7a061bdfdeeaca7",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/main.ts",
+      "sha256": "badb0454737fd4f97808490ed6a9a6273cb7d5c12f5559ae19ab0061306bcd4d",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "ddee0f840f7e09ab830fa6fb032960c2d35cb7bf"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "ddee0f840f7e09ab830fa6fb032960c2d35cb7bf",
+            "stage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

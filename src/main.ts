@@ -1031,15 +1031,29 @@ function createViewer(article: HTMLElement): ViewerElements {
     const sync = (): void => {
       if (pendingState) return;
       pendingState = true;
-      requestAnimationFrame(() => {
+      // Native chrome must update even while an empty-state overlay occludes WebKit.
+      queueMicrotask(() => {
         pendingState = false;
         void invoke("reader_state", {
-          tabs: tabs.map(tab => ({ id: tab.id, title: tab.item ? displayFileName(tab.item.path) : "新标签页", selected: tab === activeTab, file: tab.item?.kind === "file" })),
+          tabs: tabs.map(tab => {
+            const item = tab.item;
+            const directoryOpen = item?.kind === "directory" && (tab === activeTab
+              ? viewer.currentItem?.kind === "directory" && viewer.currentItem.path === item.path
+              : Boolean(tab.page));
+            return {
+              id: tab.id,
+              title: item ? item.path.split("/").filter(Boolean).at(-1) ?? item.path : "",
+              selected: tab === activeTab,
+              file: item?.kind === "file",
+              path: directoryOpen ? item.path : undefined,
+            };
+          }),
           splitTabID: viewer.splitTab?.id ?? null,
           rows: fileRows().map((item, id) => ({id, title: item.querySelector(".linguamark-directory-file-name")?.textContent?.trim() ?? item.textContent?.trim() ?? "",
             selected: item.classList.contains("is-active"), path: item.dataset.directoryPath ?? null })),
           outline: outlineRows().map((item, id) => ({ id, title: item.textContent?.trim() ?? "", selected: false })),
           folder: sidebars.files?.querySelector<HTMLElement>(".linguamark-directory-breadcrumb")?.title ?? "",
+          directoryNotice: document.querySelector(".linguamark-directory-notice")?.textContent ?? "",
           documentPath: viewer.currentItem?.kind === "file" ? viewer.currentItem.path : "",
           wordCount: characterCountLabel.textContent ?? "",
           documentOpen: viewer.currentItem?.kind === "file",
@@ -1053,6 +1067,10 @@ function createViewer(article: HTMLElement): ViewerElements {
             ...viewerRecents.filter(item => !isViewerFavorite(item)).map(item => ({ item, section: "最近打开" })),
           ].map(({ item, section }) => ({ id: libraryItemKey(item), path: item.path,
             title: item.bookmark?.label ?? displayFileName(item.path), section })),
+          sidebarFavorites: viewerFavorites.filter(item => item.kind === "file" && !item.bookmark)
+            .map(item => ({ id: libraryItemKey(item), path: item.path, title: displayFileName(item.path), section: "Favorites" })),
+          sidebarRecents: viewerRecents.filter(item => item.kind === "file")
+            .map(item => ({ id: libraryItemKey(item), path: item.path, title: displayFileName(item.path), section: "Recent reading" })),
           preferences: getSettings(),
         }).catch((error: unknown) => showDirectoryNotice(errorMessage(error)));
       });
@@ -1062,6 +1080,8 @@ function createViewer(article: HTMLElement): ViewerElements {
     observer.observe(tabBar, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-selected"] });
     observer.observe(library.dialog, { subtree: true, childList: true });
     shell.addEventListener("folio:pdf-state", sync);
+    shell.addEventListener("folio:library-state", sync);
+    addEventListener("folio:directory-notice", sync);
     shell.addEventListener("folio:find-state", (event) => {
       if (!(event.target instanceof HTMLElement)) return;
       const summary = event.target.querySelector("output")?.textContent ?? "";
@@ -1081,8 +1101,17 @@ function createViewer(article: HTMLElement): ViewerElements {
         case "open": void chooseNative(false, viewer); break;
         case "openFolder": void chooseNative(true, viewer); break;
         case "newTab": createTab(viewer); break;
-        case "selectTab": if (tab && tab !== activeTab) void activateTab(tab, viewer); break;
+        case "selectTab":
+          if (tab && tab !== activeTab) await activateTab(tab, viewer);
+          sync();
+          break;
         case "closeTab": if (tab && (tab.item || tabs.length > 1)) closeTab(tab, viewer); break;
+        case "copyTabPath": case "revealTab": {
+          if (typeof value === "number" && tab?.item?.kind === "file") {
+            await invoke(action === "copyTabPath" ? "copy_path" : "reveal_file", { path: tab.item.path });
+          }
+          break;
+        }
         case "splitTab": if (typeof value === "number" && tab) await toggleSplitTab(tab, viewer); break;
         case "closeSplit": if (viewer.splitTab) await toggleSplitTab(viewer.splitTab, viewer); break;
         case "back": case "forward": void navigateHistory(action, viewer); break;
@@ -1090,7 +1119,16 @@ function createViewer(article: HTMLElement): ViewerElements {
         case "workspaceFile": {
           if (!isRecord(value) || typeof value.path !== "string" || typeof value.root !== "string"
             || !value.path.startsWith(`${value.root.replace(/\/$/u, "")}/`)) break;
-          await openItemInTab({ kind: "file", path: value.path }, viewer, value.root);
+          await openExternalViewerItem({ kind: "file", path: value.path }, viewer, value.root);
+          sync();
+          return viewer.currentItem?.kind === "file" ? viewer.currentItem.path : "";
+        }
+        case "openFileNewTab": {
+          if (!isRecord(value) || typeof value.path !== "string" || !value.path.startsWith("/")
+            || directoryFileKind(value.path) === "other") break;
+          const root = typeof value.root === "string" && value.root ? value.root : undefined;
+          if (root && !value.path.startsWith(`${root.replace(/\/$/u, "")}/`)) break;
+          await openExternalViewerItem({ kind: "file", path: value.path }, viewer, root, true);
           break;
         }
         case "sidebarRow": if (typeof value === "number") fileRows()[value]?.click(); break;
@@ -1102,11 +1140,20 @@ function createViewer(article: HTMLElement): ViewerElements {
           break;
         }
         case "favorite": favoriteButton.click(); break;
+        case "favoriteFile": {
+          if (typeof value === "string" && value.startsWith("/") && directoryFileKind(value) !== "other") {
+            await toggleViewerFavorite(viewer, { kind: "file", path: value });
+            sync();
+          }
+          break;
+        }
         case "bookmark": bookmarkButton.click(); break;
         case "libraryItem": {
           const item = [...viewerFavorites, ...viewerRecents].find(candidate => libraryItemKey(candidate) === value);
-          if (item) await openViewerItem(item, viewer);
-          break;
+          if (!item) break;
+          await openViewerItem(item, viewer);
+          sync();
+          return viewer.currentItem?.kind === "file" ? viewer.currentItem.path : "";
         }
         case "inspectorBacklinks": {
           const item = viewer.currentItem;
@@ -1292,8 +1339,8 @@ function setViewerCurrentItem(viewer: ViewerElements, item: ViewerItem): void {
   updateViewerFavoriteButton(viewer);
 }
 
-async function openExternalViewerItem(item: ViewerItem, viewer: ViewerElements): Promise<void> {
-  const opened = await openItemInTab(item, viewer);
+async function openExternalViewerItem(item: ViewerItem, viewer: ViewerElements, root?: string, newTab = false): Promise<void> {
+  const opened = await openItemInTab(item, viewer, root, undefined, newTab);
   const ready = viewerLibraryReady;
   if (!opened || !ready) return;
   try {
@@ -1338,6 +1385,7 @@ function renderViewerLibrary(viewer: ViewerElements): void {
   const emptyRecents = viewer.content.querySelector<HTMLUListElement>('[data-viewer-items="recents"]');
   if (emptyFavorites) renderViewerItems(emptyFavorites, favorites, "暂无收藏", viewer);
   if (emptyRecents) renderViewerItems(emptyRecents, viewerRecents, "暂无浏览记录", viewer);
+  viewer.shell.dispatchEvent(new Event("folio:library-state"));
 }
 
 function renderViewerItems(
@@ -1392,6 +1440,10 @@ async function openViewerItem(item: ViewerItem, viewer: ViewerElements): Promise
     const pdf = currentPdf;
     await pdf?.ready;
     if (pdf === currentPdf) pdf?.goToPage(bookmark.page);
+  }
+  if (opened && viewerLibraryReady) {
+    await viewerLibraryReady;
+    await recordViewerRecent(opened, viewer);
   }
 }
 
@@ -2142,9 +2194,9 @@ function closeTab(tab: DocumentTab, viewer: ViewerElements): void {
 }
 
 async function openItemInTab(
-  item: ViewerItem, viewer: ViewerElements, root?: string, hash?: string,
+  item: ViewerItem, viewer: ViewerElements, root?: string, hash?: string, newTab = false,
 ): Promise<ViewerItem | undefined> {
-  const existing = tabs.find((tab) => tab.item && viewerItemKey(tab.item) === viewerItemKey(item));
+  const existing = newTab ? undefined : tabs.find((tab) => tab.item && viewerItemKey(tab.item) === viewerItemKey(item));
   if (existing) {
     await activateTab(existing, viewer);
     if (activeTab !== existing) return;
@@ -2152,7 +2204,7 @@ async function openItemInTab(
     if (hash) viewer.content.querySelector(`#${CSS.escape(decodeURIComponentSafely(hash))}`)?.scrollIntoView();
     return viewer.currentItem;
   }
-  if (activeTab?.item || loadingTab) createTab(viewer);
+  if (newTab || activeTab?.item || loadingTab) createTab(viewer);
   const tab = activeTab!;
   tab.item = { ...item };
   tab.root = root;
@@ -2789,17 +2841,22 @@ function resetLocationHash(): void {
 }
 
 function showDirectoryNotice(message: string): void {
-  clearDirectoryNotice();
-  const notice = document.createElement("aside");
+  const existing = document.querySelector<HTMLElement>(".linguamark-directory-notice");
+  if (existing?.textContent === message) return;
+  const notice = existing ?? document.createElement("aside");
   notice.className = "linguamark-markdown-error linguamark-directory-notice";
   notice.dataset.linguamarkUi = "";
   notice.role = "status";
   notice.textContent = message;
-  document.body.append(notice);
+  if (!existing) document.body.append(notice);
+  if (isNativeMac) dispatchEvent(new Event("folio:directory-notice"));
 }
 
 function clearDirectoryNotice(): void {
-  document.querySelector(".linguamark-directory-notice")?.remove();
+  const notice = document.querySelector(".linguamark-directory-notice");
+  if (!notice) return;
+  notice.remove();
+  if (isNativeMac) dispatchEvent(new Event("folio:directory-notice"));
 }
 
 function decodeURIComponentSafely(value: string): string {

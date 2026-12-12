@@ -2,65 +2,63 @@ import SwiftUI
 
 struct ReaderTabs: View {
     @ObservedObject var reader: ReaderBridge
+    @ObservedObject var library: ReadingLibraryModel
+    @Namespace private var tabSelection
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
+            Button("Home", systemImage: "house") { library.destination = .allDocuments }
+                .labelStyle(.iconOnly)
+                .font(.system(size: 14))
+                .frame(width: 30, height: 30)
+                .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 6))
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 4) {
                         ForEach(reader.tabs) { tab in
-                            HStack(spacing: 4) {
-                                Button { reader.send("selectTab", value: tab.id) } label: {
-                                    Text(tab.title)
-                                        .lineLimit(1)
-                                        .truncationMode(.middle)
-                                        .frame(minWidth: 72, maxWidth: 200, alignment: .leading)
-                                        .padding(.vertical, 7)
-                                        .padding(.leading, 10)
+                            Group {
+                                if let destination = library.destination, tab.selected {
+                                    ReadingTabItem(
+                                        title: destination == .allDocuments ? String(localized: "All Documents") : String(localized: "Recent Reading"),
+                                        selected: true, namespace: tabSelection,
+                                        canClose: reader.tabs.count > 1,
+                                        select: {}, close: { reader.send("closeTab") }
+                                    )
+                                } else {
+                                    ReadingTabItem(
+                                        title: tab.title.isEmpty ? String(localized: "New Tab") : tab.title,
+                                        selected: tab.selected && library.destination == nil,
+                                        namespace: tabSelection,
+                                        canClose: tab.file == true || tab.path != nil || reader.tabs.count > 1,
+                                        select: { reader.send("selectTab", value: tab.id) },
+                                        close: { reader.send("closeTab", value: tab.id) }
+                                    )
+                                    .contextMenu { tabActions(tab) }
                                 }
-                                .accessibilityAddTraits(tab.selected ? .isSelected : [])
-                                Button {
-                                    reader.send("closeTab", value: tab.id)
-                                } label: {
-                                    Image(systemName: "xmark")
-                                        .font(.system(size: 10, weight: .semibold))
-                                        .frame(width: 24, height: 28)
-                                        .contentShape(Rectangle())
-                                }
-                                .accessibilityLabel("关闭标签页：\(tab.title)")
-                                .disabled(tab.file != true && reader.tabs.count < 2)
                             }
-                            .buttonStyle(.plain)
-                            .padding(.trailing, 4)
-                            .background(tab.selected ? Color.accentColor.opacity(0.14) : Color.primary.opacity(0.04),
-                                        in: RoundedRectangle(cornerRadius: 8))
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 8)
-                                    .strokeBorder(tab.selected ? Color.accentColor.opacity(0.4) : Color.clear)
-                            }
-                            .help(tab.title)
-                            .contextMenu { tabActions(tab) }
                             .id(tab.id)
                         }
                     }
+                    .padding(.vertical, 5)
                 }
-                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
                 .onChange(of: reader.tabs.first(where: \.selected)?.id) { _, id in
-                    if let id { proxy.scrollTo(id) }
+                    if let id {
+                        withAnimation(ReadingStyle.animation(reduced: reduceMotion)) { proxy.scrollTo(id) }
+                    }
                 }
             }
-            Button("新建标签页", systemImage: "plus") { reader.send("newTab") }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .frame(width: 28, height: 30)
-                .help("新建标签页（⌘T）")
         }
-        .font(.system(size: 12))
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .frame(height: 42)
+        .buttonStyle(.plain)
+        .font(.system(size: 13))
+        .frame(height: 40)
+        .padding(.top, 6)
+        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.9), value: reader.tabs.first(where: \.selected)?.id)
+        .animation(ReadingStyle.animation(reduced: reduceMotion), value: reader.tabs.map(\.id))
+        .animation(ReadingStyle.animation(reduced: reduceMotion), value: library.destination)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("页面标签栏")
+        .accessibilityLabel("Document Tabs")
     }
 
     @ViewBuilder
@@ -78,8 +76,10 @@ struct ReaderTabs: View {
         if reader.splitTabID != nil {
             Button("结束并排阅读") { reader.send("closeSplit") }
         }
-        Button("关闭标签页") { reader.send("closeTab", value: tab.id) }
-            .disabled(tab.file != true && reader.tabs.count < 2)
+        Button("复制绝对路径") { reader.send("copyTabPath", value: tab.id) }
+            .disabled(tab.file != true)
+        Button("在 Finder 中显示") { reader.send("revealTab", value: tab.id) }
+            .disabled(tab.file != true)
     }
 }
 

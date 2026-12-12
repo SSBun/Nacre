@@ -1,0 +1,57 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "sidebar-selection-flicker",
+  "files": [
+    {
+      "path": "macOS/ReaderBridge.swift",
+      "sha256": "38d54b501299377a59ce6afbea2eac2e11ca3a0b59dfa9185a99a988b406ad15",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "a074d6f45db073e354cc009163419ebfa2e28c18"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "a074d6f45db073e354cc009163419ebfa2e28c18",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/WorkspaceSidebar.swift",
+      "sha256": "fa7aa10d236bdb1dca2a4d48892bae051758daf6f73f1e417bdfa377d4b617f5",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e492ea9b9d694f782bfe29a07d811126d34606ad"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e492ea9b9d694f782bfe29a07d811126d34606ad",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/main.ts",
+      "sha256": "245b8ca85429b47eb7752040c5485189a03cc81f0df7602dd6abb2411e03b36a",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "ddee0f840f7e09ab830fa6fb032960c2d35cb7bf"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "ddee0f840f7e09ab830fa6fb032960c2d35cb7bf",
+            "stage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

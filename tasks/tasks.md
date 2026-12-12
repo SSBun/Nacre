@@ -1,0 +1,31 @@
+# 任务索引
+
+- [记录全局应用分析方法 SOP](tasks/application-analysis-sop.md) — Completed (2026-12-12 15:22)
+
+- [分析 macOS 备忘录的图库界面](tasks/macos-notes-ui-analysis.md) — Completed (2026-12-12 15:08)
+
+- [评估 Nacre 使用 NSH 的跨平台可行性](tasks/assess-nsh-portability.md) — Completed (2026-12-12 11:46)
+
+- [参考 Loam 改版 Nacre 阅读界面](tasks/loam-inspired-reading-shell.md) — Blocked (2026-12-12 11:34)
+
+- [安装 Craft Anything 并分析 Loam](tasks/analyze-loam-with-craft.md) — Completed (2026-12-11 23:44)
+
+- [修复侧栏切换文件时选中状态闪回](tasks/sidebar-selection-flicker.md) — Completed (2026-12-11 23:15)
+
+- [为原生新标签页添加多语言支持](tasks/new-tab-localization.md) — Completed (2026-12-11 16:52)
+
+- [实现新标签页快捷搜索与拖放打开](tasks/native-new-tab-quick-search.md) — Blocked (2026-12-11 16:34)
+
+- [显示完整标签页文件名并预览新标签页设计](tasks/tab-hover-new-tab-preview.md) — Completed (2026-12-11 15:07)
+
+- [实现 Nacre 原生阅读空间侧栏](tasks/native-reading-sidebar.md) — Blocked (2026-12-11 15:02)
+
+- [创建现代 macOS 与网页设计 SOP 及组件参考](tasks/modern-macos-design-sop.md) — Completed (2026-12-11 12:38)
+
+- [查找 Liquid Glass 预览对应的原生组件](tasks/native-glass-component-map.md) — Completed (2026-12-11 11:35)
+
+- [更新 Liquid Glass HTML 设计预览](tasks/liquid-glass-preview.md) — Completed (2026-12-11 11:32)
+
+- [左侧区域设计访谈与单文件 HTML 预览](tasks/redesign-left-area.md) — Completed (2026-12-11 11:07)
+
+- [调整标签页右键菜单](tasks/tab-context-path-actions.md) — Completed (2026-12-08 13:54)

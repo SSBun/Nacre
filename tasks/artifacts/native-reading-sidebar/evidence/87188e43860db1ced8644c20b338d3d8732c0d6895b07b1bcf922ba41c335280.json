@@ -1,0 +1,99 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "native-reading-sidebar",
+  "files": [
+    {
+      "path": "macOS/FileAccess.swift",
+      "sha256": "b4ae7f0d63e1da51642b75d5be2d4f11aecd86b2ad8f45ba2901cbb21c6612d2",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "990c8fabb3f9b62ae1ee15271e282ab72b3c8236"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "990c8fabb3f9b62ae1ee15271e282ab72b3c8236",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/FolioApp.swift",
+      "sha256": "c58fdb70cea1dfdb9ed7342b19eb866d935b7d2bbd79115ea60f87ccb60e3882",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "7f2613205fa61531c5c35eed0c4322e4dd1709d5"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "7f2613205fa61531c5c35eed0c4322e4dd1709d5",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderBridge.swift",
+      "sha256": "b4d1fd51e6e3c8ec3c9366d511d029f794eb3521b2aa74af2b67d50c27293368",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "a074d6f45db073e354cc009163419ebfa2e28c18"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "a074d6f45db073e354cc009163419ebfa2e28c18",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/WorkspaceSidebar.swift",
+      "sha256": "b4e128e572956111b821d512541c7390b482a3ef44dfbf655c015b1b30d69fd7",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e492ea9b9d694f782bfe29a07d811126d34606ad"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e492ea9b9d694f782bfe29a07d811126d34606ad",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/WorkspaceTree.swift",
+      "sha256": "ef23b42dde8c1c73829ab4aa935e5aaab8e0c5601ba0c61bb6573ce307d928b9",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "src/main.ts",
+      "sha256": "4b1f7b9e373537608f9fec38398c151cc8da3fd2685dd1e30f3c1a3748ab7d3d",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "ddee0f840f7e09ab830fa6fb032960c2d35cb7bf"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "ddee0f840f7e09ab830fa6fb032960c2d35cb7bf",
+            "stage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

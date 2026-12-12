@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="macOS 备忘录图库的技术分析，包含五层爆炸图、原生组件、界面行为和证据。">
+<title>macOS 备忘录 · 图库界面拆解</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f6f3eb;
+    --paper: #fffdf7;
+    --ink: #233832;
+    --muted: #465d54;
+    --line: #c9d2c7;
+    --soft: #e7ede4;
+    --dark: #263d35;
+    --amber: #80550b;
+    --gold: #f9e6b7;
+    --sans: 'Geist', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+    --serif: 'Instrument Serif', 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
+    --mono: 'Geist Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.75 var(--sans); }
+  a { color: #315f51; text-underline-offset: .2em; }
+  a:hover { color: var(--amber); }
+  :focus-visible { outline: 3px solid #885a15; outline-offset: 4px; }
+  main, .masthead, footer { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
+  main { padding-bottom: 72px; }
+  .masthead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 26px; padding-block: 17px; border-bottom: 1px solid var(--ink); }
+  .masthead strong { letter-spacing: .08em; font-size: .87rem; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  nav a { color: var(--muted); font-size: .875rem; }
+  .intro { padding-block: clamp(40px, 7.5vw, 100px) 46px; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); align-items: end; column-gap: 54px; }
+  h1, h2, h3, p, dl, dd, figure { margin: 0; }
+  h1 { font: 700 clamp(2.65rem, 6.3vw, 5.3rem)/1.13 var(--serif); letter-spacing: -.045em; }
+  h1 span { display: block; }
+  .intro p { max-width: 35rem; font-size: clamp(1rem, 1.35vw, 1.18rem); }
+  .environment { margin-top: 15px; color: var(--muted); font-size: .85rem; }
+  .metrics { grid-column: 1 / -1; margin-top: 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--line); }
+  .metrics div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; padding: 13px 15px; }
+  .metrics div + div { border-left: 1px solid var(--line); }
+  .metrics dt { order: 2; color: var(--muted); font-size: .86rem; }
+  .metrics dd { font: 600 1.8rem/1.3 var(--serif); }
+  .section { margin-top: 62px; border-top: 1px solid var(--ink); padding-top: 18px; }
+  .section-first { margin-top: 0; }
+  .section-head { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(240px, 1fr); align-items: end; gap: 10px 36px; margin-bottom: 24px; }
+  h2 { font: 700 clamp(1.75rem, 3.25vw, 2.7rem)/1.24 var(--serif); }
+  h3 { font-size: 1.08rem; line-height: 1.4; }
+  .section-head p, figcaption, .small { color: var(--muted); font-size: .91rem; }
+  .minor-heading { margin-bottom: 8px; }
+  .scroll-hint { display: none; }
+  .figure { border: 1px solid var(--line); background: var(--paper); }
+  .inspector { background: var(--paper); border: 1px solid var(--line); }
+  .inspector[hidden], .inspector-ready .static-figure { display: none; }
+  .inspector-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 18px; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+  .inspector-controls label { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: .84rem; font-weight: 600; }
+  .inspector-controls input { width: 108px; margin-inline: 3px; accent-color: #426f5d; }
+  .inspector-controls output { min-width: 3ch; text-align: right; font: .86em var(--mono); }
+  .inspector-buttons { display: flex; flex-wrap: wrap; gap: 5px; margin-left: auto; }
+  .inspector button { color: var(--ink); font: inherit; cursor: pointer; }
+  .inspector button:focus-visible, .inspector input:focus-visible { outline-offset: 2px; }
+  .inspector-buttons button { background: var(--paper); border: 1px solid #9caf9e; border-radius: 4px; padding: 3px 9px; line-height: 1.5; font-size: .82rem; }
+  .inspector-buttons button:hover, .inspector-buttons button[aria-pressed="true"] { background: var(--soft); border-color: #587765; }
+  .inspector-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 240px; }
+  .inspector-stage { position: relative; min-width: 0; display: grid; align-content: center; background: #ecf0e6; overflow: hidden; }
+  .inspector-stage svg { display: block; width: 100%; height: auto; min-height: 330px; touch-action: none; user-select: none; cursor: grab; }
+  .inspector-stage svg.is-dragging, .inspector-stage svg.is-dragging * { cursor: grabbing; }
+  .inspector-stage svg [data-part-key] { cursor: pointer; }
+  .inspector-stage svg text, .inspect-art { pointer-events: none; }
+  .inspect-surface { stroke: #638375; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+  .inspect-outline { stroke-width: 1.4; stroke: #6a8a7b; vector-effect: non-scaling-stroke; stroke-dasharray: 4 4; }
+  .inspect-selected > .inspect-surface { stroke: #8d5e14; stroke-width: 2.1; }
+  .inspector-stage svg.is-flat g:not(.inspect-selected) > .inspect-outline { visibility: hidden; }
+  .inspect-selected > .inspect-outline { stroke: #8d5e14; stroke-width: 2; }
+  .inspect-hovered > .inspect-surface { stroke: #1d4738; stroke-width: 2.2; }
+  .inspect-title { fill: #233832; font: 650 15px var(--sans); }
+  .inspect-text { fill: #324e42; font: 12px var(--sans); }
+  .inspect-badge { fill: #233832; font: 650 12px var(--sans); }
+  .inspector-legend { position: absolute; left: 12px; bottom: 10px; padding: 2px 8px; border: 1px solid #bac9bd; background: #f8faf3; color: var(--muted); font: .77rem/1.5 var(--sans); pointer-events: none; }
+  .inspector-outline { border-left: 1px solid var(--line); padding: 11px; }
+  .inspector-outline h3 { font-size: .9rem; margin: 1px 4px 8px; }
+  .inspector-outline ul { list-style: none; margin: 0; padding: 0; }
+  .inspector-outline > ul > li + li { border-top: 1px solid #e6ebe3; margin-top: 4px; padding-top: 4px; }
+  .inspector-outline ul ul { border-left: 1px solid var(--line); margin-left: 14px; padding-left: 6px; }
+  .inspector-outline button { text-align: left; width: 100%; display: block; background: transparent; border: 1px solid transparent; border-radius: 4px; line-height: 1.25; padding: 5px 7px; font-size: .82rem; }
+  .inspector-outline > ul > li > button { font-weight: 650; }
+  .inspector-outline button:hover, .inspector-outline button.inspect-hovered { background: var(--soft); }
+  .inspector-outline button[aria-pressed="true"] { background: #f9edcc; border-color: #bb9956; }
+  .inspector-detail { border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(175px, 1fr) minmax(0, 2fr); padding: 11px 14px 13px; gap: 5px 20px; background: #f8f8f0; }
+  .inspector-detail code { display: block; margin-top: 3px; color: var(--muted); }
+  .inspector-detail p { font-size: .88rem; }
+  .inspector-detail a + a { margin-left: 8px; }
+  .inspector-help { color: var(--muted); border-top: 1px solid var(--line); padding: 8px 14px; font-size: .82rem; }
+  @media (max-width: 710px) {
+    .inspector-workspace { grid-template-columns: minmax(0, 1fr); }
+    .inspector-outline { border-left: 0; border-top: 1px solid var(--line); }
+    .inspector-outline > ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .inspector-outline > ul > li + li { border: 0; margin: 0; padding: 0; }
+    .inspector-detail { grid-template-columns: minmax(0, 1fr); }
+    .inspector-buttons { margin-left: 0; }
+    .inspector-stage svg { min-height: 270px; }
+  }
+  .diagram-container, .table-scroll, .tree-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
+  .exploded { display: block; width: 100%; min-width: 1000px; height: auto; }
+  .plane-name { font: 650 21px var(--sans); fill: var(--ink); }
+  .plane-detail { font: 14px var(--sans); }
+  figcaption { border-top: 1px solid var(--line); padding: 13px 18px; }
+  .section-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 20px; align-items: start; }
+  .skeleton { border: 1px solid var(--line); background: var(--paper); }
+  .mock { display: grid; grid-template-columns: minmax(85px, 1fr) minmax(0, 4.6fr); font-size: .75rem; line-height: 1.45; }
+  .mock > * { min-width: 0; padding: 12px; }
+  .mock-side { background: var(--soft); border-right: 1px solid var(--line); }
+  .mock p { margin-block: 6px; }
+  .mock-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding-bottom: 11px; border-bottom: 1px dashed #8ea599; }
+  .mock-head span { color: var(--muted); }
+  .mock-active { background: var(--gold); padding: 4px; margin-inline: -4px; }
+  .mock-tags { display: flex; flex-wrap: wrap; gap: 3px; }
+  .mock-tags span { border: 1px solid #a4b6a8; padding: 1px 4px; }
+  .mock-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mock-group i { width: clamp(25px, 8vw, 58px); aspect-ratio: 4/3; border: 1px solid #9bafa0; background: #e1ebe2; }
+  .mock-group i[data-locked] { display: grid; place-items: center; background: #f7eed4; border-color: #bca168; color: var(--amber); font-style: normal; }
+  .readout { margin: 0; background: var(--paper); border-block: 1px solid var(--line); }
+  .readout div { padding: 9px 14px; display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr); gap: 10px; }
+  .readout div + div { border-top: 1px solid var(--line); }
+  .readout dd { color: var(--muted); }
+  .readout-note { margin-top: 10px; }
+  .lede { margin-top: 18px; }
+  table { width: 100%; border-collapse: collapse; min-width: 800px; background: var(--paper); font-size: .91rem; }
+  th, td { vertical-align: top; text-align: left; padding: 10px 13px; border-bottom: 1px solid var(--line); }
+  thead th { color: #f7f6ed; background: var(--dark); font-weight: 600; }
+  tbody th { width: 13%; border-left: 1px solid var(--line); }
+  tbody td:nth-child(2) { width: 34%; }
+  tbody td:nth-child(3) { width: 21%; }
+  tbody td:last-child { border-right: 1px solid var(--line); }
+  .evidence { white-space: nowrap; font: .8em var(--mono); }
+  code, kbd { font: .88em var(--mono); }
+  code { overflow-wrap: anywhere; }
+  kbd { padding: 1px 4px; border: 1px solid #a6b9ab; border-radius: 3px; background: var(--paper); white-space: nowrap; }
+  .flow-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+  .flow { border-top: 2px solid #839e90; padding-block: 10px; }
+  .flow p { margin-top: 5px; }
+  .callout { background: var(--soft); border-left: 3px solid #557666; padding: 14px 18px; margin-top: 21px; }
+  .callout strong { display: block; margin-bottom: 4px; }
+  .reproduce { margin-top: 12px; background: var(--paper); border: 1px solid var(--line); }
+  .reproduce summary { padding: 8px 15px; cursor: pointer; }
+  .reproduce pre { border-top: 1px solid var(--line); }
+  .methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin-bottom: 18px; }
+  .method { background: var(--paper); border-top: 2px solid #839e90; padding: 13px 15px 15px; }
+  .method h3 { margin-bottom: 6px; }
+  .tree-scroll { border: 1px solid #afc1b4; background: var(--soft); }
+  pre { margin: 0; padding: 12px 16px; font: .79rem/1.65 var(--mono); color: var(--ink); }
+  .sources { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px 20px; margin-top: 18px; }
+  .source { border-top: 1px solid var(--line); padding: 11px 0; scroll-margin-top: 16px; }
+  .source h3 { margin-bottom: 4px; }
+  .source code { color: var(--muted); }
+  .source ol { margin: 6px 0 0; padding-left: 1.4rem; }
+  footer { border-top: 1px solid var(--ink); padding-block: 15px 24px; color: var(--muted); font-size: .87rem; }
+  @media (max-width: 1040px) {
+    .scroll-hint { display: block; padding: 8px 12px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .84rem; }
+  }
+  @media (max-width: 790px) {
+    main, .masthead, footer { width: calc(100% - 32px); }
+    .intro, .section-head, .section-grid { grid-template-columns: minmax(0, 1fr); }
+    .intro { row-gap: 20px; }
+    .metrics { margin-top: 3px; }
+    .metrics div { padding: 10px; }
+    .section { margin-top: 44px; }
+    .section-first { margin-top: 0; }
+  }
+  @media (max-width: 520px) {
+    .flow-grid, .methods, .sources { grid-template-columns: minmax(0, 1fr); }
+    figcaption, .callout { padding-inline: 12px; }
+  }
+  @media print {
+    @page { margin: 14mm; }
+    body { background: white; font-size: 10pt; }
+    main, .masthead, footer { width: 100%; }
+    main { padding-bottom: 0; }
+    nav, .scroll-hint, .inspector { display: none !important; }
+    .inspector-ready .static-figure { display: block; }
+    .masthead { padding-block: 4pt; }
+    .intro { display: block; padding: 10pt 0 7pt; }
+    h1 { font-size: 27pt; margin-bottom: 7pt; }
+    h1 span { display: inline; }
+    .intro p { font-size: 10pt; }
+    .metrics { margin-top: 7pt; }
+    .metrics div { padding: 5pt 8pt; }
+    .section { margin-top: 14pt; padding-top: 8pt; }
+    .section-head { display: block; margin-bottom: 6pt; break-after: avoid; break-inside: avoid; }
+    .diagram-container, .table-scroll, .tree-scroll { overflow: visible; }
+    .exploded { min-width: 0; width: 100%; height: 146mm; }
+    figure, tr, .source, .flow, .method { break-inside: avoid; }
+    table { min-width: 0; font-size: 8.5pt; }
+    thead { display: table-header-group; }
+    th, td { padding: 5pt; }
+    thead th { color: var(--ink); background: var(--soft); }
+    pre { font-size: 8pt; white-space: pre-wrap; }
+  }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <strong>原生界面分析</strong>
+  <nav aria-label="报告目录">
+    <a href="#exploded-view">爆炸图</a><a href="#geometry">界面结构</a><a href="#components">原生组件</a><a href="#behavior">交互</a><a href="#evidence">证据</a>
+  </nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>macOS 备忘录<span>图库界面拆解</span></h1>
+    <div>
+      <p>左侧选择文件夹或标签，右侧按日期浏览笔记。图库和侧栏都能在包内找到对应的原生 AppKit 资源，也能在同一图库状态的无障碍树中看到对应容器。</p>
+      <p class="environment">本机样本为 macOS 26.5.1（25F80）上的备忘录 4.13（3146.121.7）。</p>
+    </div>
+    <dl class="metrics" aria-label="截图中的界面结构">
+      <div><dt>可见窗格</dt><dd>2</dd></div>
+      <div><dt>日期分组</dt><dd>4</dd></div>
+      <div><dt>笔记卡片</dt><dd>5</dd></div>
+    </dl>
+  </div>
+
+  <section class="section section-first" id="exploded-view" aria-labelledby="exploded-heading">
+    <div class="section-head">
+      <h2 id="exploded-heading">交互式五层爆炸图</h2>
+      <p>拆开窗口的五层界面，选择组件即可查看本机观察到的角色、AppKit 实现和证据。</p>
+    </div>
+    <div class="inspector" id="notes-inspector" hidden>
+      <div class="inspector-controls" role="group" aria-label="爆炸图视图控制">
+        <label for="notes-spacing">拆分 <input id="notes-spacing" type="range" min="0" max="100" value="76"><output id="notes-spacing-value" for="notes-spacing">76%</output></label>
+        <label for="notes-zoom">缩放 <input id="notes-zoom" type="range" min="65" max="185" value="100"><output id="notes-zoom-value" for="notes-zoom">100%</output></label>
+        <div class="inspector-buttons">
+          <button type="button" data-inspect-action="front">平面</button>
+          <button type="button" data-inspect-action="iso">爆炸视角</button>
+          <button type="button" data-inspect-action="isolate" aria-pressed="false">仅看此层</button>
+          <button type="button" data-inspect-action="reset">重置</button>
+        </div>
+      </div>
+      <div class="inspector-workspace">
+        <div class="inspector-stage" id="notes-stage" role="region" tabindex="0" aria-label="三维爆炸图画布" aria-describedby="notes-inspector-help">
+          <svg id="notes-interactive-svg" viewBox="0 0 760 510" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+          <span class="inspector-legend" aria-hidden="true">框线标出选中的组件</span>
+        </div>
+        <div class="inspector-outline" aria-label="组件层级">
+          <h3>图层与组件</h3>
+          <ul id="notes-component-list"></ul>
+        </div>
+      </div>
+      <div class="inspector-detail" aria-live="polite" aria-atomic="true">
+        <div><h3 id="notes-selection-name"></h3><code id="notes-selection-type"></code></div>
+        <p><span id="notes-selection-detail"></span> <span id="notes-selection-sources"></span></p>
+      </div>
+      <p class="inspector-help" id="notes-inspector-help">拖动画布或按方向键旋转，<kbd>Shift</kbd>＋拖动或方向键平移。点击画布或组件名查看证据。图面依据截图与本机读取得到。</p>
+    </div>
+    <figure class="figure static-figure">
+      <p class="scroll-hint">横向滚动查看图层标注。</p>
+      <div class="diagram-container" tabindex="0" role="region" aria-label="五层爆炸图，窄屏可横向滚动">
+<svg class="exploded" viewBox="0 0 1000 1144" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="notes-exploded-title notes-exploded-desc">
+<title id="notes-exploded-title">备忘录图库的五层爆炸图</title>
+<desc id="notes-exploded-desc">五层从下到上为窗口外壳、分栏与侧栏、图库容器、五张笔记卡片、顶部控制，四个日期分组和两张锁定卡片均有示意。</desc>
+<rect width="1000" height="1144" fill="#f8f6ef"/>
+<g data-exploded="" data-origin="268 832" data-gap="188">
+<line data-role="trace" x1="67.03" y1="936.00" x2="67.03" y2="152.00" stroke="#809186" stroke-width=".9" stroke-dasharray="4 4"/>
+<line data-role="trace" x1="596.97" y1="1000.00" x2="596.97" y2="216.00" stroke="#809186" stroke-width=".9" stroke-dasharray="4 4"/>
+<g data-part="window" data-name="窗口外壳" data-rect="0 0 336 208 12" data-z="0" data-t="8" data-level="0">
+<path data-role="silhouette" d="M 67.03 928.00 A 16.97 8.49 0 0 1 72.00 922.00 L 256.00 830.00 A 16.97 8.49 0 0 1 280.00 830.00 L 592.00 986.00 A 16.97 8.49 0 0 1 596.97 992.00 L 596.97 1000.00 A 16.97 8.49 0 0 1 592.00 1006.00 L 408.00 1098.00 A 16.97 8.49 0 0 1 384.00 1098.00 L 72.00 942.00 A 16.97 8.49 0 0 1 67.03 936.00 Z" fill="#e6eee5" stroke="#233832" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M 67.03 928.00 A 16.97 8.49 0 0 0 72.00 934.00 L 384.00 1090.00 A 16.97 8.49 0 0 0 396.00 1092.49 L 396.00 1100.49 A 16.97 8.49 0 0 1 384.00 1098.00 L 72.00 942.00 A 16.97 8.49 0 0 1 67.03 936.00 Z" fill="#c3d3c6" stroke="#233832" stroke-width=".8"/>
+<path d="M 396.00 1092.49 A 16.97 8.49 0 0 0 408.00 1090.00 L 592.00 998.00 A 16.97 8.49 0 0 0 596.97 992.00 L 596.97 1000.00 A 16.97 8.49 0 0 1 592.00 1006.00 L 408.00 1098.00 A 16.97 8.49 0 0 1 396.00 1100.49 Z" fill="#a4bbad" stroke="#233832" stroke-width=".8"/>
+<path d="M 67.03 928.00 A 16.97 8.49 0 0 0 72.00 934.00 L 384.00 1090.00 A 16.97 8.49 0 0 0 408.00 1090.00 L 592.00 998.00 A 16.97 8.49 0 0 0 596.97 992.00" fill="none" stroke="#233832" stroke-width="1.0"/>
+<polygon points="268.00 836.00 580.00 992.00 396.00 1084.00 84.00 928.00" fill="none" stroke="#74877d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M 245.00 847.50 L 557.00 1003.50" fill="none" stroke="#74877d" stroke-width="0.8" stroke-linecap="round"/>
+<ellipse cx="267.00" cy="847.50" rx="2.4" ry="1.3" fill="#74877d"/>
+<ellipse cx="277.00" cy="852.50" rx="2.4" ry="1.3" fill="#74877d"/>
+<ellipse cx="287.00" cy="857.50" rx="2.4" ry="1.3" fill="#74877d"/>
+<g data-role="label"><line data-role="leader" x1="602.97" y1="996.00" x2="668" y2="996.00" stroke="#233832" stroke-width=".9"/><circle cx="596.97" cy="996.00" r="2.4" fill="#233832"/><text class="plane-name" data-role="name" x="680" y="995.00">窗口外壳</text><text class="plane-detail" x="680" y="1017.00" fill="#233832">主窗口 · 标准窗口控制</text></g>
+</g>
+<g data-part="sidebar" data-name="分栏与侧栏" data-rect="0 0 336 208 12" data-z="196" data-t="8" data-level="1">
+<path data-role="silhouette" d="M 67.03 732.00 A 16.97 8.49 0 0 1 72.00 726.00 L 256.00 634.00 A 16.97 8.49 0 0 1 280.00 634.00 L 592.00 790.00 A 16.97 8.49 0 0 1 596.97 796.00 L 596.97 804.00 A 16.97 8.49 0 0 1 592.00 810.00 L 408.00 902.00 A 16.97 8.49 0 0 1 384.00 902.00 L 72.00 746.00 A 16.97 8.49 0 0 1 67.03 740.00 Z" fill="#e6eee5" stroke="#233832" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M 67.03 732.00 A 16.97 8.49 0 0 0 72.00 738.00 L 384.00 894.00 A 16.97 8.49 0 0 0 396.00 896.49 L 396.00 904.49 A 16.97 8.49 0 0 1 384.00 902.00 L 72.00 746.00 A 16.97 8.49 0 0 1 67.03 740.00 Z" fill="#c3d3c6" stroke="#233832" stroke-width=".8"/>
+<path d="M 396.00 896.49 A 16.97 8.49 0 0 0 408.00 894.00 L 592.00 802.00 A 16.97 8.49 0 0 0 596.97 796.00 L 596.97 804.00 A 16.97 8.49 0 0 1 592.00 810.00 L 408.00 902.00 A 16.97 8.49 0 0 1 396.00 904.49 Z" fill="#a4bbad" stroke="#233832" stroke-width=".8"/>
+<path d="M 67.03 732.00 A 16.97 8.49 0 0 0 72.00 738.00 L 384.00 894.00 A 16.97 8.49 0 0 0 408.00 894.00 L 592.00 802.00 A 16.97 8.49 0 0 0 596.97 796.00" fill="none" stroke="#233832" stroke-width="1.0"/>
+<polygon points="268.00 640.00 312.00 662.00 128.00 754.00 84.00 732.00" fill="#c9d6cd" stroke="#74877d" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="319.00 665.50 580.00 796.00 396.00 888.00 135.00 757.50" fill="#f7f8f3" stroke="#74877d" stroke-width="0.8" stroke-linejoin="round"/>
+<path d="M 315.00 663.50 L 131.00 755.50" fill="none" stroke="#233832" stroke-width="1" stroke-linecap="round"/>
+<polygon points="248.00 656.00 253.00 658.50 249.00 660.50 244.00 658.00" fill="none" stroke="#233832" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M 255.00 661.50 L 267.00 667.50" fill="none" stroke="#233832" stroke-width="0.7" stroke-linecap="round"/>
+<path d="M 272.00 670.00 L 276.00 672.00" fill="none" stroke="#74877d" stroke-width="0.7" stroke-linecap="round"/>
+<polygon points="236.00 662.00 241.00 664.50 237.00 666.50 232.00 664.00" fill="none" stroke="#233832" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M 243.00 667.50 L 255.00 673.50" fill="none" stroke="#233832" stroke-width="0.7" stroke-linecap="round"/>
+<path d="M 260.00 676.00 L 264.00 678.00" fill="none" stroke="#74877d" stroke-width="0.7" stroke-linecap="round"/>
+<polygon points="224.00 668.00 229.00 670.50 225.00 672.50 220.00 670.00" fill="none" stroke="#233832" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M 231.00 673.50 L 243.00 679.50" fill="none" stroke="#233832" stroke-width="0.7" stroke-linecap="round"/>
+<path d="M 248.00 682.00 L 252.00 684.00" fill="none" stroke="#74877d" stroke-width="0.7" stroke-linecap="round"/>
+<polygon points="212.00 674.00 217.00 676.50 213.00 678.50 208.00 676.00" fill="none" stroke="#233832" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M 219.00 679.50 L 231.00 685.50" fill="none" stroke="#233832" stroke-width="0.7" stroke-linecap="round"/>
+<path d="M 236.00 688.00 L 240.00 690.00" fill="none" stroke="#74877d" stroke-width="0.7" stroke-linecap="round"/>
+<polygon points="200.00 678.00 236.00 696.00 228.00 700.00 192.00 682.00" fill="#a0b4a8" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="200.00 680.00 205.00 682.50 201.00 684.50 196.00 682.00" fill="none" stroke="#233832" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M 207.00 685.50 L 219.00 691.50" fill="none" stroke="#233832" stroke-width="0.7" stroke-linecap="round"/>
+<path d="M 224.00 694.00 L 228.00 696.00" fill="none" stroke="#74877d" stroke-width="0.7" stroke-linecap="round"/>
+<polygon points="188.00 686.00 193.00 688.50 189.00 690.50 184.00 688.00" fill="none" stroke="#233832" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M 195.00 691.50 L 207.00 697.50" fill="none" stroke="#233832" stroke-width="0.7" stroke-linecap="round"/>
+<path d="M 212.00 700.00 L 216.00 702.00" fill="none" stroke="#74877d" stroke-width="0.7" stroke-linecap="round"/>
+<polygon points="176.00 692.00 181.00 694.50 177.00 696.50 172.00 694.00" fill="none" stroke="#233832" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M 183.00 697.50 L 195.00 703.50" fill="none" stroke="#233832" stroke-width="0.7" stroke-linecap="round"/>
+<path d="M 200.00 706.00 L 204.00 708.00" fill="none" stroke="#74877d" stroke-width="0.7" stroke-linecap="round"/>
+<path d="M 151.00 704.50 L 171.00 714.50" fill="none" stroke="#74877d" stroke-width="1.15" stroke-linecap="round"/>
+<polygon points="141.00 709.50 155.00 716.50 149.00 719.50 135.00 712.50" fill="#a9bdb1" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="158.00 718.00 172.00 725.00 166.00 728.00 152.00 721.00" fill="#a9bdb1" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="131.00 714.50 141.00 719.50 135.00 722.50 125.00 717.50" fill="#a9bdb1" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="144.00 721.00 161.00 729.50 155.00 732.50 138.00 724.00" fill="#a9bdb1" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="121.00 719.50 140.00 729.00 134.00 732.00 115.00 722.50" fill="#a9bdb1" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<g data-role="label"><line data-role="leader" x1="602.97" y1="800.00" x2="668" y2="800.00" stroke="#233832" stroke-width=".9"/><circle cx="596.97" cy="800.00" r="2.4" fill="#233832"/><text class="plane-name" data-role="name" x="680" y="799.00">分栏与侧栏</text><text class="plane-detail" x="680" y="821.00" fill="#233832">分隔条 · 文件夹大纲 · 标签</text></g>
+</g>
+<g data-part="gallery" data-name="图库容器" data-rect="0 0 336 208 12" data-z="392" data-t="8" data-level="2">
+<path data-role="silhouette" d="M 67.03 536.00 A 16.97 8.49 0 0 1 72.00 530.00 L 256.00 438.00 A 16.97 8.49 0 0 1 280.00 438.00 L 592.00 594.00 A 16.97 8.49 0 0 1 596.97 600.00 L 596.97 608.00 A 16.97 8.49 0 0 1 592.00 614.00 L 408.00 706.00 A 16.97 8.49 0 0 1 384.00 706.00 L 72.00 550.00 A 16.97 8.49 0 0 1 67.03 544.00 Z" fill="#e6eee5" stroke="#233832" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M 67.03 536.00 A 16.97 8.49 0 0 0 72.00 542.00 L 384.00 698.00 A 16.97 8.49 0 0 0 396.00 700.49 L 396.00 708.49 A 16.97 8.49 0 0 1 384.00 706.00 L 72.00 550.00 A 16.97 8.49 0 0 1 67.03 544.00 Z" fill="#c3d3c6" stroke="#233832" stroke-width=".8"/>
+<path d="M 396.00 700.49 A 16.97 8.49 0 0 0 408.00 698.00 L 592.00 606.00 A 16.97 8.49 0 0 0 596.97 600.00 L 596.97 608.00 A 16.97 8.49 0 0 1 592.00 614.00 L 408.00 706.00 A 16.97 8.49 0 0 1 396.00 708.49 Z" fill="#a4bbad" stroke="#233832" stroke-width=".8"/>
+<path d="M 67.03 536.00 A 16.97 8.49 0 0 0 72.00 542.00 L 384.00 698.00 A 16.97 8.49 0 0 0 408.00 698.00 L 592.00 606.00 A 16.97 8.49 0 0 0 596.97 600.00" fill="none" stroke="#233832" stroke-width="1.0"/>
+<polygon points="300.00 479.00 560.00 609.00 396.00 691.00 136.00 561.00" fill="#edf3ed" stroke="#74877d" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="294.00 488.00 542.00 612.00 515.00 625.50 267.00 501.50" fill="#fafbf6" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 293.00 489.50 L 318.00 502.00" fill="none" stroke="#233832" stroke-width="2.0" stroke-linecap="round"/>
+<path d="M 268.00 502.00 L 513.00 624.50" fill="none" stroke="#a8baad" stroke-width="0.8" stroke-linecap="round"/>
+<polygon points="256.00 507.00 504.00 631.00 477.00 644.50 229.00 520.50" fill="#fafbf6" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 255.00 508.50 L 273.00 517.50" fill="none" stroke="#233832" stroke-width="2.0" stroke-linecap="round"/>
+<path d="M 230.00 521.00 L 475.00 643.50" fill="none" stroke="#a8baad" stroke-width="0.8" stroke-linecap="round"/>
+<polygon points="218.00 526.00 466.00 650.00 439.00 663.50 191.00 539.50" fill="#fafbf6" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 217.00 527.50 L 231.00 534.50" fill="none" stroke="#233832" stroke-width="2.0" stroke-linecap="round"/>
+<path d="M 192.00 540.00 L 437.00 662.50" fill="none" stroke="#a8baad" stroke-width="0.8" stroke-linecap="round"/>
+<polygon points="180.00 545.00 428.00 669.00 401.00 682.50 153.00 558.50" fill="#fafbf6" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 179.00 546.50 L 193.00 553.50" fill="none" stroke="#233832" stroke-width="2.0" stroke-linecap="round"/>
+<path d="M 154.00 559.00 L 399.00 681.50" fill="none" stroke="#a8baad" stroke-width="0.8" stroke-linecap="round"/>
+<path d="M 516.00 628.00 L 450.00 661.00" fill="none" stroke="#74877d" stroke-width="1.3" stroke-linecap="round"/>
+<g data-role="label"><line data-role="leader" x1="602.97" y1="604.00" x2="668" y2="604.00" stroke="#233832" stroke-width=".9"/><circle cx="596.97" cy="604.00" r="2.4" fill="#233832"/><text class="plane-name" data-role="name" x="680" y="603.00">图库容器</text><text class="plane-detail" x="680" y="625.00" fill="#233832">滚动区 · 日期区段 · 集合布局</text></g>
+</g>
+<g data-part="cards" data-name="笔记卡片" data-rect="0 0 336 208 12" data-z="588" data-t="8" data-level="3" data-focal="">
+<path data-role="silhouette" d="M 67.03 340.00 A 16.97 8.49 0 0 1 72.00 334.00 L 256.00 242.00 A 16.97 8.49 0 0 1 280.00 242.00 L 592.00 398.00 A 16.97 8.49 0 0 1 596.97 404.00 L 596.97 412.00 A 16.97 8.49 0 0 1 592.00 418.00 L 408.00 510.00 A 16.97 8.49 0 0 1 384.00 510.00 L 72.00 354.00 A 16.97 8.49 0 0 1 67.03 348.00 Z" fill="#f6e8c6" stroke="#80550b" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M 67.03 340.00 A 16.97 8.49 0 0 0 72.00 346.00 L 384.00 502.00 A 16.97 8.49 0 0 0 396.00 504.49 L 396.00 512.49 A 16.97 8.49 0 0 1 384.00 510.00 L 72.00 354.00 A 16.97 8.49 0 0 1 67.03 348.00 Z" fill="#cfb679" stroke="#80550b" stroke-width=".8"/>
+<path d="M 396.00 504.49 A 16.97 8.49 0 0 0 408.00 502.00 L 592.00 410.00 A 16.97 8.49 0 0 0 596.97 404.00 L 596.97 412.00 A 16.97 8.49 0 0 1 592.00 418.00 L 408.00 510.00 A 16.97 8.49 0 0 1 396.00 512.49 Z" fill="#b89a5d" stroke="#80550b" stroke-width=".8"/>
+<path d="M 67.03 340.00 A 16.97 8.49 0 0 0 72.00 346.00 L 384.00 502.00 A 16.97 8.49 0 0 0 408.00 502.00 L 592.00 410.00 A 16.97 8.49 0 0 0 596.97 404.00" fill="none" stroke="#80550b" stroke-width="1.0"/>
+<polygon points="290.00 295.00 338.00 319.00 317.00 329.50 269.00 305.50" fill="#fcf5dd" stroke="#80550b" stroke-width="0.95" stroke-linejoin="round"/>
+<path d="M 290.00 299.00 L 310.00 309.00" fill="none" stroke="#80550b" stroke-width="0.85" stroke-linecap="round"/>
+<path d="M 286.00 301.00 L 303.00 309.50" fill="none" stroke="#80550b" stroke-width="0.85" stroke-linecap="round"/>
+<path d="M 282.00 303.00 L 306.00 315.00" fill="none" stroke="#80550b" stroke-width="0.85" stroke-linecap="round"/>
+<path d="M 278.00 305.00 L 291.00 311.50" fill="none" stroke="#80550b" stroke-width="0.85" stroke-linecap="round"/>
+<path d="M 274.00 312.00 L 304.00 327.00" fill="none" stroke="#233832" stroke-width="1.2" stroke-linecap="round"/>
+<path d="M 277.00 317.50 L 293.00 325.50" fill="none" stroke="#80550b" stroke-width="0.9" stroke-linecap="round"/>
+<polygon points="344.00 322.00 392.00 346.00 371.00 356.50 323.00 332.50" fill="#e6d4aa" stroke="#80550b" stroke-width="0.95" stroke-linejoin="round"/>
+<polygon points="356.00 336.00 364.00 340.00 357.00 343.50 349.00 339.50" fill="#80550b" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 357.00 336.50 L 360.00 335.00" fill="none" stroke="#80550b" stroke-width="1.05"/>
+<path d="M 360.00 335.00 L 366.00 338.00" fill="none" stroke="#80550b" stroke-width="1.15" stroke-linecap="round"/>
+<path d="M 366.00 338.00 L 363.00 339.50" fill="none" stroke="#80550b" stroke-width="1.15" stroke-linecap="round"/>
+<path d="M 328.00 339.00 L 358.00 354.00" fill="none" stroke="#233832" stroke-width="1.2" stroke-linecap="round"/>
+<path d="M 331.00 344.50 L 347.00 352.50" fill="none" stroke="#80550b" stroke-width="0.9" stroke-linecap="round"/>
+<polygon points="252.00 314.00 300.00 338.00 279.00 348.50 231.00 324.50" fill="#fcf5dd" stroke="#80550b" stroke-width="0.95" stroke-linejoin="round"/>
+<path d="M 252.00 318.00 L 272.00 328.00" fill="none" stroke="#80550b" stroke-width="0.85" stroke-linecap="round"/>
+<path d="M 248.00 320.00 L 265.00 328.50" fill="none" stroke="#80550b" stroke-width="0.85" stroke-linecap="round"/>
+<path d="M 244.00 322.00 L 268.00 334.00" fill="none" stroke="#80550b" stroke-width="0.85" stroke-linecap="round"/>
+<path d="M 240.00 324.00 L 253.00 330.50" fill="none" stroke="#80550b" stroke-width="0.85" stroke-linecap="round"/>
+<path d="M 236.00 331.00 L 266.00 346.00" fill="none" stroke="#233832" stroke-width="1.2" stroke-linecap="round"/>
+<path d="M 239.00 336.50 L 255.00 344.50" fill="none" stroke="#80550b" stroke-width="0.9" stroke-linecap="round"/>
+<polygon points="214.00 333.00 262.00 357.00 241.00 367.50 193.00 343.50" fill="#e6d4aa" stroke="#80550b" stroke-width="0.95" stroke-linejoin="round"/>
+<polygon points="226.00 347.00 234.00 351.00 227.00 354.50 219.00 350.50" fill="#80550b" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 227.00 347.50 L 230.00 346.00" fill="none" stroke="#80550b" stroke-width="1.05"/>
+<path d="M 230.00 346.00 L 236.00 349.00" fill="none" stroke="#80550b" stroke-width="1.15" stroke-linecap="round"/>
+<path d="M 236.00 349.00 L 233.00 350.50" fill="none" stroke="#80550b" stroke-width="1.15" stroke-linecap="round"/>
+<path d="M 198.00 350.00 L 228.00 365.00" fill="none" stroke="#233832" stroke-width="1.2" stroke-linecap="round"/>
+<path d="M 201.00 355.50 L 217.00 363.50" fill="none" stroke="#80550b" stroke-width="0.9" stroke-linecap="round"/>
+<polygon points="176.00 352.00 224.00 376.00 203.00 386.50 155.00 362.50" fill="#fcf5dd" stroke="#80550b" stroke-width="0.95" stroke-linejoin="round"/>
+<path d="M 176.00 356.00 L 196.00 366.00" fill="none" stroke="#80550b" stroke-width="0.85" stroke-linecap="round"/>
+<path d="M 172.00 358.00 L 189.00 366.50" fill="none" stroke="#80550b" stroke-width="0.85" stroke-linecap="round"/>
+<path d="M 168.00 360.00 L 192.00 372.00" fill="none" stroke="#80550b" stroke-width="0.85" stroke-linecap="round"/>
+<path d="M 164.00 362.00 L 177.00 368.50" fill="none" stroke="#80550b" stroke-width="0.85" stroke-linecap="round"/>
+<path d="M 160.00 369.00 L 190.00 384.00" fill="none" stroke="#233832" stroke-width="1.2" stroke-linecap="round"/>
+<path d="M 163.00 374.50 L 179.00 382.50" fill="none" stroke="#80550b" stroke-width="0.9" stroke-linecap="round"/>
+<g data-role="label"><line data-role="leader" x1="602.97" y1="408.00" x2="668" y2="408.00" stroke="#80550b" stroke-width=".9"/><circle cx="596.97" cy="408.00" r="2.4" fill="#80550b"/><text class="plane-name" data-role="name" x="680" y="407.00">笔记卡片</text><text class="plane-detail" x="680" y="429.00" fill="#80550b">缩略图或锁 · 标题 · 日期</text></g>
+</g>
+<g data-part="toolbar" data-name="顶部控制" data-rect="0 0 336 208 12" data-z="784" data-t="8" data-level="4">
+<path data-role="silhouette" d="M 67.03 144.00 A 16.97 8.49 0 0 1 72.00 138.00 L 256.00 46.00 A 16.97 8.49 0 0 1 280.00 46.00 L 592.00 202.00 A 16.97 8.49 0 0 1 596.97 208.00 L 596.97 216.00 A 16.97 8.49 0 0 1 592.00 222.00 L 408.00 314.00 A 16.97 8.49 0 0 1 384.00 314.00 L 72.00 158.00 A 16.97 8.49 0 0 1 67.03 152.00 Z" fill="#e6eee5" stroke="#233832" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M 67.03 144.00 A 16.97 8.49 0 0 0 72.00 150.00 L 384.00 306.00 A 16.97 8.49 0 0 0 396.00 308.49 L 396.00 316.49 A 16.97 8.49 0 0 1 384.00 314.00 L 72.00 158.00 A 16.97 8.49 0 0 1 67.03 152.00 Z" fill="#c3d3c6" stroke="#233832" stroke-width=".8"/>
+<path d="M 396.00 308.49 A 16.97 8.49 0 0 0 408.00 306.00 L 592.00 214.00 A 16.97 8.49 0 0 0 596.97 208.00 L 596.97 216.00 A 16.97 8.49 0 0 1 592.00 222.00 L 408.00 314.00 A 16.97 8.49 0 0 1 396.00 316.49 Z" fill="#a4bbad" stroke="#233832" stroke-width=".8"/>
+<path d="M 67.03 144.00 A 16.97 8.49 0 0 0 72.00 150.00 L 384.00 306.00 A 16.97 8.49 0 0 0 408.00 306.00 L 592.00 214.00 A 16.97 8.49 0 0 0 596.97 208.00" fill="none" stroke="#233832" stroke-width="1.0"/>
+<polygon points="268.00 52.00 580.00 208.00 556.00 220.00 244.00 64.00" fill="#d9e3d9" stroke="#74877d" stroke-width="0.9" stroke-linejoin="round"/>
+<ellipse cx="266.00" cy="63.00" rx="2.4" ry="1.3" fill="#74877d"/>
+<ellipse cx="273.00" cy="66.50" rx="2.4" ry="1.3" fill="#74877d"/>
+<ellipse cx="280.00" cy="70.00" rx="2.4" ry="1.3" fill="#74877d"/>
+<polygon points="290.00 72.00 295.00 74.50 289.00 77.50 284.00 75.00" fill="#879f90" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="298.00 76.00 303.00 78.50 297.00 81.50 292.00 79.00" fill="#879f90" stroke="none" stroke-width="1" stroke-linejoin="round"/>
+<path d="M 314.00 84.00 L 342.00 98.00" fill="none" stroke="#233832" stroke-width="2" stroke-linecap="round"/>
+<path d="M 307.00 87.50 L 324.00 96.00" fill="none" stroke="#74877d" stroke-width="1.3" stroke-linecap="round"/>
+<polygon points="449.00 147.50 484.00 165.00 471.00 171.50 436.00 154.00" fill="#f1f5ed" stroke="#74877d" stroke-width="0.8" stroke-linejoin="round"/>
+<ellipse cx="449.00" cy="153.50" rx="2.4" ry="1.3" fill="#74877d"/>
+<ellipse cx="454.00" cy="156.00" rx="2.4" ry="1.3" fill="#74877d"/>
+<ellipse cx="459.00" cy="158.50" rx="2.4" ry="1.3" fill="#74877d"/>
+<polygon points="468.00 160.00 475.00 163.50 469.00 166.50 462.00 163.00" fill="none" stroke="#233832" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="492.00 169.00 569.00 207.50 556.00 214.00 479.00 175.50" fill="#f1f5ed" stroke="#74877d" stroke-width="0.8" stroke-linejoin="round"/>
+<ellipse cx="493.00" cy="175.50" rx="2.4" ry="1.3" fill="#74877d"/>
+<path d="M 500.00 179.00 L 525.00 191.50" fill="none" stroke="#74877d" stroke-width="1.1" stroke-linecap="round"/>
+<g data-role="label"><line data-role="leader" x1="602.97" y1="212.00" x2="668" y2="212.00" stroke="#233832" stroke-width=".9"/><circle cx="596.97" cy="212.00" r="2.4" fill="#233832"/><text class="plane-name" data-role="name" x="680" y="211.00">顶部控制</text><text class="plane-detail" x="680" y="233.00" fill="#233832">文件夹标题 · 动作 · 搜索</text></g>
+</g>
+</g>
+</svg>
+      </div>
+      <figcaption>图采用 2:1 轴测投影。虚线对齐各层的窗口边缘，层间距经过放大。图层用于解释界面构成，真实父子层级见无障碍树。卡片使用合成缩略图。</figcaption>
+    </figure>
+  </section>
+
+  <section class="section" id="geometry" aria-labelledby="geometry-heading">
+    <div class="section-head">
+      <h2 id="geometry-heading">窗口平面与尺度</h2>
+      <p>测量来自 3596 × 2460 px 的原图。坐标原点在图像左上角，数值是截图像素的近似值。</p>
+    </div>
+    <div class="section-grid">
+      <figure class="skeleton">
+        <div class="mock" aria-hidden="true">
+          <div class="mock-side">
+            <p><strong>iCloud</strong></p><p>全部笔记</p><p>工作</p><p class="mock-active">选中文件夹 · 5</p><p>参考资料</p>
+            <p><strong>标签</strong></p><div class="mock-tags"><span>全部</span><span>#示例</span><span>#归档</span></div>
+          </div>
+          <div>
+            <div class="mock-head"><strong>选中文件夹 · 5 条</strong><span>更多 · 新建 · 搜索</span></div>
+            <p>August</p><div class="mock-group"><i></i><i data-locked>锁定</i></div>
+            <p>July</p><div class="mock-group"><i></i></div>
+            <p>2023</p><div class="mock-group"><i data-locked>锁定</i></div>
+            <p>2022</p><div class="mock-group"><i></i></div>
+          </div>
+        </div>
+        <figcaption>平面示意保留左窄右宽、四个分组和 <strong>2 / 1 / 1 / 1</strong> 的卡片分布。原图中两张卡片以锁替代内容预览。</figcaption>
+      </figure>
+      <div>
+        <dl class="readout">
+          <div><dt>窗口外廓</dt><dd>约 3,396 × 2,260 px</dd></div>
+          <div><dt>侧栏和分界</dt><dd>约 455–480 px，占窗口宽约 14%</dd></div>
+          <div><dt>首列左边缘</dt><dd>图像 x ≈ 588 px，距分界约 33 px</dd></div>
+          <div><dt>单张缩略图</dt><dd>约 364 × 272 px，接近 4:3</dd></div>
+          <div><dt>首行卡片间距</dt><dd>约 32 px</dd></div>
+          <div><dt>分组的纵向节奏</dt><dd>缩略图顶部约每 520 px 重复</dd></div>
+        </dl>
+        <p class="small readout-note">两列是首组实际填充的数量。右侧余白仍属于图库。窗口可容纳的列数、缩放档位和 AppKit 点值需要额外测量。 <a class="evidence" href="#source-s1">S1</a></p>
+      </div>
+    </div>
+    <p class="lede">内容层用稳定的深色背景，卡片预览比图库底色更暗。左侧黄色行表达当前文件夹，账号名、计数和日期用较轻的文字层级。工具栏胶囊与内嵌侧栏轮廓符合 macOS 26 的系统布局模式，具体玻璃类、参数和滚动时的材质变化仍缺运行证据。 <a class="evidence" href="#source-s1">S1</a> <a class="evidence" href="#source-a2">A2</a></p>
+  </section>
+
+  <section class="section" id="components" aria-labelledby="components-heading">
+    <div class="section-head">
+      <h2 id="components-heading">组件与原生实现</h2>
+      <p>静态证据说明应用包声明了哪些对象。运行证据说明当前窗口对辅助技术暴露了哪些控件。两种证据重合时，可以更准确地定位对应组件。</p>
+    </div>
+    <div class="table-scroll" role="region" aria-label="组件与原生实现表，窄屏可横向滚动" tabindex="0">
+      <table aria-label="组件与原生实现">
+        <thead><tr><th scope="col">界面区域</th><th scope="col">Apple 样本中的证据</th><th scope="col">公开原生 API 对照</th><th scope="col">职责与边界</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">主窗口和分栏</th><td><code>ICMMainWindowController.nib</code> 的 <code>NSWindowTemplate</code> 声明 <code>ICMMainWindow</code>。运行树有 <code>AXWindow → AXSplitGroup</code>，分隔条夹在两个滚动区之间。 <a class="evidence" href="#source-r2">R2</a> <a class="evidence" href="#source-c1">C1</a></td><td><code>NSWindow</code>、<code>NSWindowController</code>、<code>NSSplitViewController</code></td><td>承载窗口控制、侧栏显示状态与窗格尺寸。Mach-O 中确有 <code>NSSplitViewController</code> 导入，当前实例的具体类仍待核对。</td></tr>
+          <tr><th scope="row">文件夹大纲</th><td><code>ICMFolderListOutlineView</code> 的归档原类为 <code>NSOutlineView</code>，位于 <code>NSScrollView → NSClipView</code> 内，绑定到 <code>outlineView</code>。运行树对应 <code>AXOutline → AXRow → AXCell</code>。 <a class="evidence" href="#source-r2">R2</a> <a class="evidence" href="#source-c1">C1</a></td><td><code>NSOutlineView</code>＋<code>NSScrollView</code>，单行可由 <code>NSTableCellView</code> 承载。</td><td>账号分组、聚合入口、文件夹层级、右侧数量和单行选中状态。截图中账号下的入口共七行。</td></tr>
+          <tr><th scope="row">标签选择</th><td>运行树中标签按钮嵌在大纲的一行内，子树为 <code>AXScrollArea → AXList → AXList → AXGroup → AXButton</code>。<code>TagContainerTableCellView.nib</code> 包含集合视图、流式布局与滚动容器。 <a class="evidence" href="#source-c1">C1</a> <a class="evidence" href="#source-c3">C3</a></td><td><code>NSCollectionView</code>＋可选择的标签项，也可用具有选中语义的 <code>NSButton</code> 组织。</td><td>标签依可用宽度换行，支持标签筛选。截图中有 <code>All Tags</code> 与七个独立标签。</td></tr>
+          <tr><th scope="row">顶部动作</th><td>运行时 <code>AXToolbar</code> 下有普通按钮与 <code>AXMenuButton</code>。截图中的控件位置对应左侧新建文件夹与侧栏开关、右侧更多菜单与新建笔记。主程序含相关工具栏项名称，文件夹 NIB 也声明了新建动作入口。 <a class="evidence" href="#source-s1">S1</a> <a class="evidence" href="#source-c1">C1</a> <a class="evidence" href="#source-r1">R1</a> <a class="evidence" href="#source-r2">R2</a></td><td><code>NSToolbar</code>、<code>NSToolbarItem</code>、<code>NSMenu</code></td><td>导航动作在左，内容动作和搜索在右。截图只覆盖菜单关闭时的状态。</td></tr>
+          <tr><th scope="row">标题和计数</th><td>在本次捕获中，文件夹名与 <code>5 notes</code> 是两个 <code>AXStaticText</code>，直接挂在窗口下。 <a class="evidence" href="#source-c1">C1</a></td><td>窗口关联标题与副标题，或容器内的两个 <code>NSTextField</code>。</td><td>暴露当前范围的名称和数量。AX 父级归属可以与视觉上的顶部对齐关系同时成立。</td></tr>
+          <tr><th scope="row">搜索</th><td>工具栏内的组包含文字输入和子按钮。Mach-O 导入 <code>NSSearchField</code>、<code>NSSearchToolbarItem</code>。独立建议 NIB 包含 <code>ICMSearchFieldFloatingTableView</code>。 <a class="evidence" href="#source-c1">C1</a> <a class="evidence" href="#source-r1">R1</a> <a class="evidence" href="#source-c3">C3</a></td><td><code>NSSearchToolbarItem</code>／<code>NSSearchField</code>＋搜索建议视图</td><td>接收查询与搜索范围。截图的输入为空，建议资源的存在只说明应用包提供该界面。</td></tr>
+          <tr><th scope="row">图库容器</th><td><code>ICMNoteGridController.nib</code> 声明 <code>ICMNoteGridCollectionView</code>（<code>NSCollectionView</code>）与 <code>ICMNoteGridFlowLayout</code>（<code>NSCollectionViewFlowLayout</code>）。集合嵌在滚动容器内，并有 <code>dataSource</code>、<code>delegate</code> 连接。运行树为滚动区下的嵌套集合。 <a class="evidence" href="#source-r2">R2</a> <a class="evidence" href="#source-c1">C1</a></td><td><code>NSCollectionView</code>＋<code>NSCollectionViewFlowLayout</code>＋<code>NSScrollView</code></td><td>布局负责栏数、间距、滚动和卡片定位。资源还声明普通和搜索图库的数据控制器。</td></tr>
+          <tr><th scope="row">日期分组标题</th><td><code>ICMNoteGridSectionHeaderView.nib</code> 使用 <code>NSView</code> 与 <code>NSTextField</code>，存在 <code>titleTextField</code> outlet。运行树每个已见分组含 <code>AXStaticText</code>。 <a class="evidence" href="#source-r2">R2</a> <a class="evidence" href="#source-c1">C1</a></td><td>集合的区段补充视图，内部放置标签文本。</td><td>为整组笔记提供时间标签。分组日期字段与卡片展示日期的关系仍需单独核对。</td></tr>
+          <tr><th scope="row">笔记卡片</th><td>每张卡片对应分组中的 <code>AXCell</code>。截图显示三张内容缩略图、两张锁占位，外部都有标题和日期。主程序还有 <code>ICMNoteGridCell</code> 名称。 <a class="evidence" href="#source-s1">S1</a> <a class="evidence" href="#source-c1">C1</a> <a class="evidence" href="#source-r1">R1</a></td><td><code>NSCollectionViewItem</code> 与自定义缩略图、标题、日期视图。</td><td>普通与锁定卡片按同一尺寸布置。卡片的实际渲染类、缩略图生成和缓存策略尚未确认。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small lede">AppKit 的直接证据集中在当前图库路径。主程序也链接 <code>SwiftUI</code>、<code>WebKit</code>、<code>CoreData</code>、<code>NotesUI</code> 和 <code>NotesShared</code>，依赖表的适用范围是整个可执行文件。 <a class="evidence" href="#source-r1">R1</a> <a class="evidence" href="#source-c2">C2</a> <a class="evidence" href="#source-a2">A2</a></p>
+  </section>
+
+  <section class="section" id="behavior" aria-labelledby="behavior-heading">
+    <div class="section-head">
+      <h2 id="behavior-heading">浏览状态与交互</h2>
+      <p>起点是已选中文件夹、搜索为空、未打开单条笔记的图库。以下动作依据 Apple 使用手册，当前窗口检查只读取了这个浏览状态。</p>
+    </div>
+    <div class="flow-grid">
+      <article class="flow"><h3>文件夹选择与视图模式</h3><p>选择文件夹后，右侧显示该文件夹的笔记，侧栏可显示各文件夹计数。<kbd>⌘2</kbd> 进入图库，<kbd>⌘1</kbd> 切到列表。Apple 手册将图库限定于 iCloud 与本机备忘录账户。日期分组可按全局或文件夹设置，按标题排序时不可用。 <a class="evidence" href="#source-a1">A1</a></p></article>
+      <article class="flow"><h3>标签筛选和文字搜索</h3><p>标签入口支持多个标签的全部匹配或任一匹配。工具栏搜索可按所有账户、当前账户或建议条件查找，搜索范围由搜索控件表达。<kbd>⌥⌘F</kbd> 用于全局查找，打开单条笔记后可用 <kbd>⌘F</kbd> 在笔记内查找。 <a class="evidence" href="#source-a1">A1</a></p></article>
+      <article class="flow"><h3>打开笔记与锁定占位</h3><p>在图库双击卡片可查看笔记。需要认证时，系统按已配置方式请求密码或 Touch ID。截图中的锁占位隐藏了两张卡片的内容预览，仍可看到标题与日期。 <a class="evidence" href="#source-s1">S1</a> <a class="evidence" href="#source-a1">A1</a></p></article>
+      <article class="flow"><h3>顶部入口与键盘</h3><p>新建笔记与新建文件夹分别有 <kbd>⌘N</kbd>、<kbd>⇧⌘N</kbd>。窗口工具栏与系统菜单共同提供动作入口。侧栏为文件夹和标签提供位置上下文，图库承载卡片浏览与打开。 <a class="evidence" href="#source-c1">C1</a> <a class="evidence" href="#source-a1">A1</a></p></article>
+    </div>
+    <div class="callout">
+      <strong>分组标签与卡片日期要分别读</strong>
+      <p>截图里跨月份、甚至跨年份分组的多张卡片显示同一天。手册允许按创建或编辑时间组织笔记。这次没有读取排序设置或笔记数据字段，因此无法把两处日期映射到同一个字段。</p>
+    </div>
+  </section>
+
+  <section class="section" id="evidence" aria-labelledby="evidence-heading">
+    <div class="section-head">
+      <h2 id="evidence-heading">工具证据与复核</h2>
+      <p>REA 从二进制和 Interface Builder 资源定位组件。Craft Anything 用已运行窗口的 AX 树校实界面结构，并对选定资源做了独立解析。</p>
+    </div>
+    <div class="methods">
+      <article class="method"><h3>REA 6.7.0</h3><p>用 <code>inspect-macho</code> 记录框架、类导入和目标摘要，再用 <code>decode-interface-builder</code> 读取 NIB 的归档类、层级和 outlet。关键结果是大纲与集合视图在包内都有直接定义。</p></article>
+      <article class="method"><h3>Craft Anything 0.7.0</h3><p>用 <code>runtime-ui-read</code> 核对工作窗口中的可见模式，用 <code>apple-macho-show</code> 交叉核对二进制依赖，用 <code>apple-nib-decode</code> 单独读取标签容器和搜索建议资源。</p></article>
+    </div>
+    <h3 class="minor-heading">无障碍树摘录</h3>
+    <div class="tree-scroll" role="region" aria-label="简化的无障碍树" tabindex="0">
+<pre>AXApplication Notes
+└─ AXWindow
+   ├─ AXSplitGroup
+   │  ├─ AXScrollArea → AXOutline → AXRow → AXCell
+   │  │  └─ 标签行 → AXScrollArea → AXList → AXList → AXGroup → AXButton
+   │  ├─ AXSplitter
+   │  └─ AXScrollArea → AXList → AXList × 4
+   │     └─ 每组可见 AXStaticText，AXCell 按 2 / 1 / 1 / 1 分布
+   ├─ AXToolbar
+   │  ├─ AXButton × 2
+   │  ├─ AXMenuButton
+   │  ├─ AXButton
+   │  └─ AXGroup → AXTextField → AXButton
+   ├─ AXButton × 3（标准窗口控制）
+   └─ AXStaticText × 2（文件夹名、数量）</pre>
+    </div>
+    <p class="small readout-note">摘录省略辅助分组、部分子节点和菜单栏。AX 角色描述交互语义，类名以 NIB 或二进制证据为准。 <a class="evidence" href="#source-c1">C1</a></p>
+    <details class="reproduce">
+      <summary>静态检查命令</summary>
+      <div class="diagram-container" tabindex="0" role="region" aria-label="静态检查命令">
+<pre>rea inspect-macho /System/Applications/Notes.app --format json
+rea decode-interface-builder /System/Applications/Notes.app --max-documents 64 --format json
+craft-anything-cli --deep apple-macho-show --path /System/Applications/Notes.app --architecture arm64e --limit 8
+craft-anything-cli --deep apple-nib-decode --path /System/Applications/Notes.app/Contents/Resources/Base.lproj/TagContainerTableCellView.nib</pre>
+      </div>
+    </details>
+    <div class="sources">
+      <article class="source" id="source-s1"><h3>S1 · 用户提供的截图</h3><p>3596 × 2460 px。用于几何、深色外观、日期标签和卡片状态。图示替换了私人笔记、标签和具体卡片日期。</p></article>
+      <article class="source" id="source-c1"><h3>C1 · 已运行窗口</h3><p>同名文件夹和 <code>5 notes</code> 与截图吻合。捕获上限为 240 节点，工具返回 <code>tree_truncated</code>，窗口和图库的主要分支可见。<br><code>ev_d57b94e2a49130c19a4b537a3b12e535e0c71a6b8e530a809f05905219e81180</code></p></article>
+      <article class="source" id="source-r1"><h3>R1 · REA Mach-O 与名称定位</h3><p>目标为 <code>/System/Applications/Notes.app</code>。REA 使用 macOS 原生检查工具。主程序名称通过同一二进制的字符串补查，名称仅作定位线索。<br><code>ev_1170448dbf53eedfbefecbc5616095733ab84b4fa8e5f89331077efc2f0bac7e</code></p></article>
+      <article class="source" id="source-r2"><h3>R2 · REA Interface Builder</h3><p>扫描涵盖 64 个归档，另有 45 个超出上限。关键文件位于 <code>Contents/Resources/Base.lproj/</code>，包括 <code>ICMMainWindowController.nib</code>、<code>ICMFolderListController.nib</code>、<code>ICMNoteGridController.nib</code> 与 <code>ICMNoteGridSectionHeaderView.nib</code>。<br><code>ev_cc35d2516a90b6c4f18679d52d34e70a809fa5f17d2003ca205500fb1b121c86</code></p></article>
+      <article class="source" id="source-c2"><h3>C2 · Craft Anything Mach-O</h3><p>独立解析同一主程序的 arm64e 切片。该切片标记最低 macOS 26.5.0、SDK 26.5.0。导入与导出为有限分页，依赖来自 Mach-O 的加载命令。<br><code>ev_30789089038ae8c9a0370edc0d24e8f24d4b84816b456c368bff33a588a150f6</code></p></article>
+      <article class="source" id="source-c3"><h3>C3 · 单独解析的 NIB</h3><p>标签容器 <code>TagContainerTableCellView.nib</code><br><code>ev_c55c87a5508154a3f316854a186286e9729d300a60737af3826c96540e20beac</code><br>搜索建议 <code>ICMSearchFieldFloatingViewController.nib</code><br><code>ev_9775c83ac7b81d5d50a14a572d55663d400b3f91f67f1eeb4d425dd734ace351</code></p></article>
+      <article class="source" id="source-a1"><h3>A1 · Apple 使用手册</h3><p><a href="https://support.apple.com/guide/notes/customize-how-notes-appear-apd000074a4e/mac">显示方式和日期分组</a> · <a href="https://support.apple.com/guide/notes/view-your-notes-apd8b73d28be/mac">查看笔记</a> · <a href="https://support.apple.com/guide/notes/use-tags-apdc88ed7f1d/mac">标签</a> · <a href="https://support.apple.com/guide/notes/search-your-notes-not18ab658ed/mac">搜索</a> · <a href="https://support.apple.com/guide/notes/lock-your-notes-not28c5f5468/mac">锁定</a> · <a href="https://support.apple.com/guide/notes/keyboard-shortcuts-and-gestures-apd46c25187e/mac">快捷键</a></p></article>
+      <article class="source" id="source-a2"><h3>A2 · AppKit 和工具文档</h3><p><a href="https://developer.apple.com/videos/play/wwdc2025/310/">AppKit 的 macOS 26 设计</a> · <a href="https://developer.apple.com/documentation/appkit/navigating-hierarchical-data-using-outline-and-split-views">大纲及分栏</a> · <a href="https://developer.apple.com/documentation/appkit/nscollectionview">集合视图</a> · <a href="https://developer.apple.com/documentation/appkit/nssearchtoolbaritem">工具栏搜索</a> · <a href="https://github.com/morluto/rea">REA</a> · <a href="https://github.com/storytold/craft-anything">Craft Anything</a></p></article>
+    </div>
+    <div class="callout">
+      <strong>本次证据覆盖</strong>
+      <p>运行观察限于当前深色图库的只读快照，覆盖组件层级与 4 组 5 张的结构。窄窗口、浅色、减少透明度、键盘焦点移动、菜单展开和缩略图更新均未在备忘录中实测。归档属性和类导入只能说明静态声明。</p>
+    </div>
+  </section>
+</main>
+<footer>macOS 备忘录图库界面分析 · 图表与版式均内嵌，可离线浏览和打印。</footer>
+<script>
+(() => {
+  const root = document.getElementById('notes-inspector');
+  const stage = document.getElementById('notes-stage');
+  const svg = document.getElementById('notes-interactive-svg');
+  const outline = document.getElementById('notes-component-list');
+  const spacing = document.getElementById('notes-spacing');
+  const zoom = document.getElementById('notes-zoom');
+  const spacingValue = document.getElementById('notes-spacing-value');
+  const zoomValue = document.getElementById('notes-zoom-value');
+  const isolateButton = root.querySelector('[data-inspect-action="isolate"]');
+  const defaultCamera = { yaw: 38, pitch: 43, spacing: 76, zoom: 100, panX: 0, panY: 0 };
+  const camera = { ...defaultCamera };
+  const stageWidth = svg.viewBox.baseVal.width;
+  const stageHeight = svg.viewBox.baseVal.height;
+  const windowWidth = 620;
+  const windowHeight = 420;
+  const layerDepth = 1.23;
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const parts = new Map();
+  const layers = [];
+  let selected = 'gallery';
+  let hovered = '';
+  let isolate = false;
+  let gesture = null;
+
+  function element(parent, tag, attributes, text) {
+    const node = document.createElementNS(svgNS, tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+    if (text) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+
+  function rect(parent, x, y, width, height, fill, className = '', radius = 5) {
+    return element(parent, 'rect', { x, y, width, height, fill, rx: radius, class: className });
+  }
+
+  function text(parent, x, y, value, className = 'inspect-text') {
+    return element(parent, 'text', { x, y, class: className }, value);
+  }
+
+  function line(parent, x1, y1, x2, y2, stroke, width = 1) {
+    return element(parent, 'line', { x1, y1, x2, y2, stroke, 'stroke-width': width, class: 'inspect-art' });
+  }
+
+  function register(layer, key, name, type, detail, sources, parentItem) {
+    const group = element(layer.group, 'g', { 'data-part-key': key });
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.partKey = key;
+    button.textContent = name;
+    button.setAttribute('aria-pressed', 'false');
+    item.append(button);
+    parentItem.append(item);
+    parts.set(key, { name, type, detail, sources, group, button, layer: layer.index });
+    return { group, item };
+  }
+
+  function layer(key, name, type, detail, sources) {
+    const group = element(svg, 'g', { 'data-view-layer': key });
+    const model = { group, index: layers.length };
+    layers.push(model);
+    const entry = register(model, key, name, type, detail, sources, outline);
+    const children = document.createElement('ul');
+    entry.item.append(children);
+    return { model, surface: entry.group, children };
+  }
+
+  function component(parent, key, name, type, detail, sources) {
+    return register(parent.model, key, name, type, detail, sources, parent.children).group;
+  }
+
+  const guides = element(svg, 'g', { 'aria-hidden': 'true', 'pointer-events': 'none' });
+  const alignmentLines = [line(guides, 0, 0, 0, 0, '#859f90'), line(guides, 0, 0, 0, 0, '#859f90')];
+  alignmentLines.forEach(node => node.setAttribute('stroke-dasharray', '4 5'));
+
+  const shell = layer('shell', '窗口外壳', 'AXWindow · NSWindowTemplate',
+    '主窗口资源声明 ICMMainWindow。无障碍树把窗口控制、工具栏和分栏作为窗口的直接子项。', ['c1', 'r2']);
+  rect(shell.surface, 0, 0, windowWidth, windowHeight, '#d8e4d8', 'inspect-surface', 16);
+  rect(shell.surface, 8, 8, 604, 404, '#e6ede3', 'inspect-art', 11);
+  text(shell.surface, 22, 392, '窗口边界', 'inspect-title');
+
+  const sidebar = layer('sidebar', '分栏与侧栏', 'AXSplitGroup · AXSplitter',
+    '分隔条左右各有一个滚动区。图库浏览状态显示两个窗格。', ['s1', 'c1', 'r2']);
+  rect(sidebar.surface, 8, 44, 132, 366, '#cbdccf', 'inspect-surface', 10);
+  rect(sidebar.surface, 144, 49, 4, 356, '#9eb6a7', 'inspect-surface', 2);
+  const folders = component(sidebar, 'folders', '文件夹大纲', 'NSOutlineView · ICMFolderListOutlineView',
+    '文件夹树在独立滚动区内，行中显示文件夹图标、名称和计数。', ['c1', 'r2']);
+  rect(folders, 13, 51, 122, 179, '#edf3e8', 'inspect-surface', 7);
+  text(folders, 22, 70, 'iCloud', 'inspect-badge');
+  ['全部笔记', '收件箱', '工作', '选中文件夹', '资料', '草稿', '归档'].forEach((label, i) => {
+    const y = 85 + i * 22;
+    if (i === 3) rect(folders, 18, y - 12, 111, 18, '#f6e1a8', 'inspect-art', 4);
+    rect(folders, 23, y - 7, 9, 7, '#91ab9a', 'inspect-art', 1);
+    text(folders, 36, y, label);
+    if (i === 3) text(folders, 115, y, '5');
+  });
+  const tags = component(sidebar, 'tags', '标签选择', 'AXButton · NSCollectionView',
+    '标签行拥有独立的集合视图和滚动容器。归档声明流式布局。', ['c1', 'c3']);
+  rect(tags, 13, 237, 122, 112, '#e1ebde', 'inspect-surface', 7);
+  text(tags, 22, 255, '标签', 'inspect-badge');
+  ['全部', '#示例', '#资料', '#归档', '#个人', '#清单', '#草稿', '#灵感'].forEach((tag, i) => {
+    const x = 19 + (i % 2) * 55;
+    const y = 262 + Math.floor(i / 2) * 19;
+    rect(tags, x, y, 49, 16, '#cbdccf', 'inspect-art', 4);
+    text(tags, x + 5, y + 12, tag);
+  });
+
+  const gallery = layer('gallery', '图库容器', 'NSCollectionView · NSCollectionViewFlowLayout',
+    'ICMNoteGridCollectionView 由滚动容器承载。当前图库的无障碍树包含四个列表分组。', ['c1', 'r2']);
+  rect(gallery.surface, 153, 44, 459, 366, '#f8faf2', 'inspect-surface', 9);
+  text(gallery.surface, 494, 393, '图库滚动区', 'inspect-title');
+  const dates = component(gallery, 'dates', '日期分组', 'ICMNoteGridSectionHeaderView · NSTextField',
+    '每个区段都有独立标题。日期字段的映射仍待实测。', ['s1', 'c1', 'r2']);
+  ['August', 'July', '2023', '2022'].forEach((name, index) => {
+    const y = 49 + index * 88;
+    rect(dates, 163, y, 437, 19, '#e6eee2', 'inspect-surface', 3);
+    text(dates, 172, y + 14, name, 'inspect-badge');
+  });
+
+  const cards = layer('cards', '笔记卡片', 'AXCell · ICMNoteGridCell 名称线索',
+    '五个可见卡片中，有三张内容缩略图和两张锁定占位。独立图块用于定位每个单元。', ['s1', 'c1', 'r1']);
+  rect(cards.surface, 161, 45, 438, 360, 'transparent', 'inspect-outline', 10);
+  cards.surface.firstElementChild.setAttribute('pointer-events', 'stroke');
+  const cardFrames = [
+    ['August · 预览', 174, 71, false], ['August · 锁定', 262, 71, true],
+    ['July · 预览', 174, 159, false], ['2023 · 锁定', 174, 247, true], ['2022 · 预览', 174, 335, false]
+  ];
+  cardFrames.forEach(([name, x, y, locked], index) => {
+    const card = component(cards, `card-${index + 1}`, name, 'AXCell · 笔记卡片',
+      locked ? '锁图标替换正文预览。原图在缩略图下仍显示标题与日期。'
+        : '卡片包含正文缩略图及外部的标题和日期。预览内容为合成示例。', ['s1', 'c1']);
+    rect(card, x, y, 78, 62, '#fffaf0', 'inspect-surface', 5);
+    rect(card, x + 4, y + 4, 70, 43, locked ? '#e8d3a2' : '#e1ebde', 'inspect-art', 3);
+    if (locked) {
+      rect(card, x + 33, y + 23, 12, 11, '#8d5e14', 'inspect-art', 2);
+      element(card, 'path', { d: `M ${x + 35} ${y + 24} v -4 a 4 4 0 0 1 8 0 v 4`, fill: 'none', stroke: '#8d5e14', 'stroke-width': 2, class: 'inspect-art' });
+    } else {
+      [34, 49, 40, 27].forEach((length, j) => line(card, x + 12, y + 13 + j * 7, x + 12 + length, y + 13 + j * 7, '#779688', j === 0 ? 2 : 1));
+    }
+    line(card, x + 20, y + 52, x + 58, y + 52, '#435e53', 1.6);
+    line(card, x + 27, y + 57, x + 51, y + 57, '#82978d');
+  });
+
+  const toolbar = layer('toolbar', '顶部控制', 'AXToolbar · NSToolbar 导入',
+    '当前窗口工具栏暴露按钮、菜单按钮和文本输入。文件夹名及计数是窗口下的独立静态文本。', ['s1', 'c1', 'r1']);
+  rect(toolbar.surface, 4, 4, 612, 36, '#cbddce', 'inspect-surface', 12);
+  const actions = component(toolbar, 'navigation', '窗口与导航按钮', 'AXButton · NSToolbarItem',
+    '窗口最左有三枚标准窗口按钮，其右是新建文件夹和侧栏显示入口。', ['s1', 'c1', 'r2']);
+  rect(actions, 12, 9, 117, 26, '#f3f7ed', 'inspect-surface', 7);
+  [25, 40, 55].forEach(cx => element(actions, 'circle', { cx, cy: 22, r: 4, fill: '#91ab9a', class: 'inspect-art' }));
+  rect(actions, 75, 16, 16, 12, '#a8c1b0', 'inspect-art', 2);
+  rect(actions, 100, 16, 16, 12, '#a8c1b0', 'inspect-art', 2);
+  const title = component(toolbar, 'title', '文件夹名和计数', 'AXStaticText × 2',
+    '文件夹标题和条数在视觉上位于工具栏高度，在 AX 树中直接挂在窗口下。', ['s1', 'c1']);
+  rect(title, 148, 9, 153, 26, '#e9f0e6', 'inspect-surface', 6);
+  text(title, 159, 27, '选中文件夹 · 5 条', 'inspect-badge');
+  const noteActions = component(toolbar, 'note-actions', '更多与新建笔记', 'AXMenuButton · AXButton',
+    '顶部右侧是更多菜单和新建笔记。截图记录的是菜单关闭状态。', ['s1', 'c1']);
+  rect(noteActions, 385, 9, 79, 26, '#f3f7ed', 'inspect-surface', 9);
+  text(noteActions, 397, 26, '•••   ＋', 'inspect-badge');
+  const search = component(toolbar, 'search', '搜索输入', 'AXTextField · NSSearchToolbarItem 导入',
+    '无障碍树显示工具栏组内的输入框。构建包中还有独立的搜索建议资源。', ['c1', 'r1', 'c3']);
+  rect(search, 476, 9, 130, 26, '#f3f7ed', 'inspect-surface', 9);
+  text(search, 489, 26, '搜索');
+
+  const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
+
+  function draw() {
+    const yaw = camera.yaw * Math.PI / 180;
+    const pitch = camera.pitch * Math.PI / 180;
+    const a = Math.cos(yaw);
+    const b = Math.sin(yaw) * Math.sin(pitch);
+    const d = Math.cos(pitch);
+    const gap = camera.spacing * layerDepth;
+    const currentLayer = parts.get(selected).layer;
+    const depths = isolate ? [currentLayer] : [0, layers.length - 1];
+    const midLayer = (depths[0] + depths.at(-1)) / 2;
+    const rawPoint = (x, y, level) => {
+      const z = (level - midLayer) * gap;
+      return [a * x + Math.sin(yaw) * z, b * x + d * y - a * Math.sin(pitch) * z];
+    };
+    const corners = depths.flatMap(level => [0, windowWidth].flatMap(x =>
+      [0, windowHeight].map(y => rawPoint(x, y, level))));
+    const horizontal = corners.map(point => point[0]);
+    const vertical = corners.map(point => point[1]);
+    const left = Math.min(...horizontal);
+    const top = Math.min(...vertical);
+    const width = Math.max(...horizontal) - left;
+    const height = Math.max(...vertical) - top;
+    const scale = Math.min((stageWidth - 52) / width, (stageHeight - 60) / height) * camera.zoom / 100;
+    const offsetX = stageWidth / 2 - (left + width / 2) * scale + camera.panX;
+    const offsetY = stageHeight / 2 - (top + height / 2) * scale + camera.panY - 7;
+    const point = (x, y, level) => {
+      const [px, py] = rawPoint(x, y, level);
+      return [px * scale + offsetX, py * scale + offsetY];
+    };
+    for (const entry of layers) {
+      const [x, y] = point(0, 0, entry.index);
+      entry.group.style.display = isolate && entry.index !== currentLayer ? 'none' : '';
+      entry.group.setAttribute('transform', `matrix(${a * scale} ${b * scale} 0 ${d * scale} ${x} ${y})`);
+    }
+    guides.style.display = isolate || camera.spacing < 8 ? 'none' : '';
+    svg.classList.toggle('is-flat', camera.spacing < 8);
+    alignmentLines.forEach((guide, i) => {
+      const [x, y] = i ? [windowWidth, windowHeight] : [0, 0];
+      const [x1, y1] = point(x, y, 0);
+      const [x2, y2] = point(x, y, layers.length - 1);
+      for (const [name, value] of Object.entries({ x1, y1, x2, y2 })) guide.setAttribute(name, value);
+    });
+    spacing.value = camera.spacing;
+    zoom.value = camera.zoom;
+    spacingValue.value = `${camera.spacing}%`;
+    zoomValue.value = `${camera.zoom}%`;
+    isolateButton.setAttribute('aria-pressed', String(isolate));
+  }
+
+  function select(key) {
+    const previous = parts.get(selected);
+    const current = parts.get(key);
+    previous.group.classList.remove('inspect-selected');
+    previous.button.setAttribute('aria-pressed', 'false');
+    selected = key;
+    current.group.classList.add('inspect-selected');
+    current.button.setAttribute('aria-pressed', 'true');
+    document.getElementById('notes-selection-name').textContent = current.name;
+    document.getElementById('notes-selection-type').textContent = current.type;
+    document.getElementById('notes-selection-detail').textContent = current.detail;
+    const anchors = current.sources.map(id => {
+      const link = document.createElement('a');
+      link.href = `#source-${id}`;
+      link.className = 'evidence';
+      link.textContent = id.toUpperCase();
+      return link;
+    });
+    document.getElementById('notes-selection-sources').replaceChildren(...anchors);
+    draw();
+  }
+
+  function hover(key) {
+    for (const [id, active] of [[hovered, false], [key, true]]) {
+      if (!id) continue;
+      const part = parts.get(id);
+      part.group.classList.toggle('inspect-hovered', active);
+      part.button.classList.toggle('inspect-hovered', active);
+    }
+    hovered = key;
+  }
+
+  const keyFrom = target => target?.closest?.('[data-part-key]')?.dataset.partKey || '';
+  for (const surface of [svg, outline]) {
+    surface.addEventListener('pointerover', event => { if (!gesture) hover(keyFrom(event.target)); });
+    surface.addEventListener('pointerleave', () => hover(''));
+  }
+  outline.addEventListener('click', event => { const key = keyFrom(event.target); if (key) select(key); });
+  spacing.addEventListener('input', () => {
+    camera.spacing = Number(spacing.value);
+    if (camera.spacing > 0 && camera.yaw === 0 && camera.pitch === 0) {
+      camera.yaw = defaultCamera.yaw;
+      camera.pitch = defaultCamera.pitch;
+    }
+    draw();
+  });
+  zoom.addEventListener('input', () => { camera.zoom = Number(zoom.value); draw(); });
+
+  root.querySelector('.inspector-buttons').addEventListener('click', event => {
+    switch (event.target.dataset.inspectAction) {
+      case 'front': Object.assign(camera, { ...defaultCamera, yaw: 0, pitch: 0, spacing: 0 }); break;
+      case 'iso': Object.assign(camera, defaultCamera); break;
+      case 'isolate': isolate = !isolate; break;
+      case 'reset':
+        Object.assign(camera, defaultCamera);
+        isolate = false;
+        select('gallery');
+        return;
+      default: return;
+    }
+    draw();
+  });
+
+  function moveCamera(dx, dy, pan) {
+    if (pan) {
+      camera.panX = clamp(camera.panX + dx, -stageWidth, stageWidth);
+      camera.panY = clamp(camera.panY + dy, -stageHeight, stageHeight);
+    } else {
+      camera.yaw = clamp(camera.yaw + dx, -65, 65);
+      camera.pitch = clamp(camera.pitch - dy, -65, 65);
+    }
+    draw();
+  }
+
+  svg.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, key: keyFrom(event.target), pan: event.shiftKey, moved: false };
+    svg.setPointerCapture(event.pointerId);
+    stage.focus({ preventScroll: true });
+  });
+  svg.addEventListener('pointermove', event => {
+    if (gesture?.id !== event.pointerId) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (!gesture.moved && Math.hypot(dx, dy) < 4) return;
+    const ratio = Math.max(stageWidth / svg.clientWidth, 1);
+    const speed = gesture.pan ? ratio : 0.27;
+    gesture.moved = true;
+    gesture.x = event.clientX;
+    gesture.y = event.clientY;
+    hover('');
+    svg.classList.add('is-dragging');
+    moveCamera(dx * speed, dy * speed, gesture.pan);
+  });
+  function endGesture(event, pick) {
+    if (gesture?.id !== event.pointerId) return;
+    if (pick && !gesture.moved && gesture.key) select(gesture.key);
+    gesture = null;
+    svg.classList.remove('is-dragging');
+  }
+  svg.addEventListener('pointerup', event => endGesture(event, true));
+  svg.addEventListener('pointercancel', event => endGesture(event, false));
+  svg.addEventListener('lostpointercapture', event => endGesture(event, false));
+
+  stage.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.altKey || event.metaKey) return;
+    const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const distance = event.shiftKey ? 22 : 6;
+    moveCamera(direction[0] * distance, direction[1] * distance, event.shiftKey);
+  });
+
+  select(selected);
+  root.hidden = false;
+  root.closest('section').classList.add('inspector-ready');
+})();
+</script>
+</body>
+</html>

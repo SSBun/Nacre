@@ -40,6 +40,7 @@ struct SearchResponse: Decodable {
 final class ReaderBridge: NSObject, ObservableObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate {
     // Match the previous app’s WebKit origin so settings, bookmarks and sessions carry over.
     static let origin = URL(string: "tauri://localhost/index.html")!
+    let readingLibrary = ReadingLibraryModel()
     private let files = FileAccess()
     private var pending: [URL] = []
     private var ready = false
@@ -49,15 +50,19 @@ final class ReaderBridge: NSObject, ObservableObject, WKScriptMessageHandlerWith
     @Published private(set) var splitTabID: Int?
     @Published private(set) var rows: [ReaderRow] = []
     @Published private(set) var outline: [ReaderRow] = []
+    @Published private(set) var navigationRevision = 0
     @Published private(set) var documentPath = ""
     @Published private(set) var wordCount = ""
     @Published private(set) var folder = ""
+    @Published private(set) var directoryNotice = ""
     @Published private(set) var documentOpen = false
     @Published private(set) var canSearchFolder = false
     @Published private(set) var canShowBacklinks = false
     @Published private(set) var canAllowFolder = false
     @Published private(set) var folderOpen = false
     @Published private(set) var library: [LibraryRow] = []
+    @Published private(set) var sidebarFavorites: [LibraryRow] = []
+    @Published private(set) var sidebarRecents: [LibraryRow] = []
     @Published private(set) var pdf: PDFControls?
     @Published var panel: ReaderPanel?
     @Published var findVisible = false
@@ -87,10 +92,78 @@ final class ReaderBridge: NSObject, ObservableObject, WKScriptMessageHandlerWith
     }
 
     func send(_ action: String, value: Any = NSNull()) {
+        let closesSelectedTab = action == "closeTab" && (value is NSNull || (value as? Int) == tabs.first(where: \.selected)?.id)
+        if closesSelectedTab || ["selectTab", "newTab", "systemOpen", "open", "openFolder", "libraryItem", "openFileNewTab", "back", "forward"].contains(action) {
+            navigationRevision += 1
+        }
+        if action == "back", let destination = readingLibrary.destination {
+            readingLibrary.forwardDestination = destination
+            readingLibrary.destination = nil
+            return
+        }
+        if action == "forward", readingLibrary.destination == nil, let destination = readingLibrary.forwardDestination {
+            readingLibrary.destination = destination
+            return
+        }
         guard ready else { return }
+        if ["selectTab", "newTab", "systemOpen", "open", "openFolder", "libraryItem", "openFileNewTab", "back", "forward", "closeTab"].contains(action) {
+            readingLibrary.forwardDestination = nil
+        }
+        if action == "closeTab", value is NSNull, readingLibrary.destination != nil {
+            readingLibrary.destination = nil
+        }
+        if ["selectTab", "newTab", "systemOpen", "open", "openFolder", "libraryItem", "openFileNewTab", "back", "forward"].contains(action) {
+            readingLibrary.destination = nil
+        }
         view.callAsyncJavaScript("await window.folioAction(action, value); return null", arguments: ["action": action, "value": value],
                                  in: nil, in: .page) { [weak self] result in
             if case .failure(let error) = result { self?.error = error.localizedDescription }
+        }
+    }
+
+    func openWorkspaceFile(_ path: String, root: String) async throws -> String {
+        guard ready else { throw ReaderError("The reader is not ready.") }
+        readingLibrary.forwardDestination = nil
+        let result = try await view.callAsyncJavaScript(
+            "return await window.folioAction('workspaceFile', value)",
+            arguments: ["value": ["path": path, "root": root]],
+            in: nil, contentWorld: .page
+        )
+        guard let openedPath = result as? String else {
+            throw ReaderError("The document could not be opened.")
+        }
+        return openedPath
+    }
+
+    func openLibraryItem(_ id: String) async throws -> String {
+        guard ready else { throw ReaderError("The reader is not ready.") }
+        readingLibrary.forwardDestination = nil
+        let result = try await view.callAsyncJavaScript(
+            "return await window.folioAction('libraryItem', value)",
+            arguments: ["value": id], in: nil, contentWorld: .page
+        )
+        guard let path = result as? String else {
+            throw ReaderError("The document could not be opened.")
+        }
+        return path
+    }
+
+    func readingPreview(_ path: String) async throws -> ReadingPreview {
+        let result = try await files.read(path, revision: nil)
+        let seconds = result?["revision"]?.split(separator: ":").first.flatMap { Double($0) }
+        return ReadingPreview(
+            text: String((result?["text"] ?? "").prefix(2200)),
+            modified: seconds.map { Date(timeIntervalSince1970: $0) }
+        )
+    }
+
+    func performFileAction(_ action: String, path: String) {
+        Task {
+            do {
+                _ = try await invoke(action, ["path": path])
+            } catch {
+                self.error = error.localizedDescription
+            }
         }
     }
 
@@ -98,13 +171,13 @@ final class ReaderBridge: NSObject, ObservableObject, WKScriptMessageHandlerWith
         try await invoke("pick_directory", [:]) as? String
     }
 
-    func workspaceEntries(_ path: String) async throws -> [WorkspaceEntry] {
-        guard try await requestPathAccess(path) else { throw ReaderError("已取消文件夹访问授权") }
-        let directory = try await files.directory(path, filesOnly: false, recursive: false)
-        guard let entries: [WorkspaceEntry] = Self.decode(directory["entries"]) else {
-            throw ReaderError("无法读取工作区文件列表")
+    func workspaceEntries(_ path: String, query: String, showAll: Bool, requestAccess: Bool, recursive: Bool = false) async throws -> WorkspaceListing {
+        if requestAccess {
+            guard try await requestPathAccess(path) else {
+                throw ReaderError("Folder access was cancelled.")
+            }
         }
-        return entries
+        return try await files.workspaceDirectory(path, query: query, showAll: showAll, recursive: recursive)
     }
 
     func search(backlinks: Bool, query: String) async throws -> SearchResponse {
@@ -165,7 +238,11 @@ final class ReaderBridge: NSObject, ObservableObject, WKScriptMessageHandlerWith
             tabs = Self.decode(args["tabs"]) ?? []
             rows = Self.decode(args["rows"]) ?? []
             library = Self.decode(args["library"]) ?? []
+            sidebarFavorites = Self.decode(args["sidebarFavorites"]) ?? []
+            sidebarRecents = Self.decode(args["sidebarRecents"]) ?? []
             folder = args["folder"] as? String ?? ""
+            let notice = args["directoryNotice"] as? String ?? ""
+            directoryNotice = notice.isEmpty ? "" : NSLocalizedString(notice, comment: "Reader engine notice")
             outline = Self.decode(args["outline"]) ?? []
             documentPath = args["documentPath"] as? String ?? ""
             wordCount = args["wordCount"] as? String ?? ""
@@ -203,12 +280,12 @@ final class ReaderBridge: NSObject, ObservableObject, WKScriptMessageHandlerWith
             return entry
         case "read_file":
             let path = try text("path")
-            guard try await requestPathAccess(path) else { throw ReaderError("已取消文件访问授权") }
+            guard try await requestPathAccess(path) else { throw ReaderError(localized: "File access was cancelled.") }
             return try await files.read(path, revision: args["knownRevision"] as? String) as Any? ?? NSNull()
         case "read_directory":
             let path = try text("path")
             if args["requestAccess"] as? Bool != false {
-                guard try await requestPathAccess(path) else { throw ReaderError("已取消文件夹访问授权") }
+                guard try await requestPathAccess(path) else { throw ReaderError(localized: "Folder access was cancelled.") }
             }
             return try await files.directory(path, filesOnly: args["filesOnly"] as? Bool ?? false)
         case "resolve_link_target":
@@ -217,6 +294,22 @@ final class ReaderBridge: NSObject, ObservableObject, WKScriptMessageHandlerWith
             if args["authorizedOnly"] as? Bool == true { return NSNull() }
             guard try await requestPathAccess(target.url.path) else { return NSNull() }
             return try await files.select(target.url.path, onlyIfCanonical: true, expectedDirectory: target.directory)
+        case "copy_path":
+            let path = try text("path")
+            guard path.hasPrefix("/") else { throw ReaderError("无效的文件绝对路径") }
+            NSPasteboard.general.clearContents()
+            guard NSPasteboard.general.setString(path, forType: .string) else {
+                throw ReaderError("无法复制文件路径")
+            }
+            return NSNull()
+        case "copy_file_path", "copy_file_name":
+            let entry = try await files.authorize(text("path"))
+            let value = command == "copy_file_path" ? entry.url.path : entry.url.lastPathComponent
+            NSPasteboard.general.clearContents()
+            guard NSPasteboard.general.setString(value, forType: .string) else {
+                throw ReaderError("Could not copy the file information.")
+            }
+            return NSNull()
         case "reveal_file":
             let path = try text("path")
             guard try await requestPathAccess(path) else { return NSNull() }
@@ -248,10 +341,12 @@ final class ReaderBridge: NSObject, ObservableObject, WKScriptMessageHandlerWith
             guard try await self.files.accessRequest(key) != nil else { return true }
             guard let window = self.view.window else { return false }
             let alert = NSAlert()
-            alert.messageText = target.directory ? "允许访问文件夹？" : "允许访问文件？"
-            alert.informativeText = "Nacre 需要读取以下\(target.directory ? "文件夹及其所有子文件夹中的文档" : "文件")以继续操作：\n\n\(key)\n\n此授权仅用于读取，取消将不会授予访问权限。"
-            alert.addButton(withTitle: "允许访问")
-            alert.addButton(withTitle: "取消").keyEquivalent = "\u{1b}"
+            alert.messageText = target.directory ? String(localized: "Allow Folder Access?") : String(localized: "Allow File Access?")
+            alert.informativeText = target.directory
+                ? String(localized: "Nacre needs read-only access to this folder and its contents:\n\n\(key)")
+                : String(localized: "Nacre needs read-only access to this file:\n\n\(key)")
+            alert.addButton(withTitle: String(localized: "Allow Access"))
+            alert.addButton(withTitle: String(localized: "Cancel")).keyEquivalent = "\u{1b}"
             let response = await withCheckedContinuation { continuation in
                 alert.beginSheetModal(for: window) { continuation.resume(returning: $0) }
             }

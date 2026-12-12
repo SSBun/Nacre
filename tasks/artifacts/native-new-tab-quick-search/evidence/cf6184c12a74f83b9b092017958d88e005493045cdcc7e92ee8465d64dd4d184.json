@@ -1,0 +1,158 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "native-new-tab-quick-search",
+  "files": [
+    {
+      "path": "macOS/FileAccess.swift",
+      "sha256": "b4ae7f0d63e1da51642b75d5be2d4f11aecd86b2ad8f45ba2901cbb21c6612d2",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "990c8fabb3f9b62ae1ee15271e282ab72b3c8236"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "990c8fabb3f9b62ae1ee15271e282ab72b3c8236",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/FolioApp.swift",
+      "sha256": "ad5a489ffa6b0d41cf52d2231b26e6108c91388021041900f79216133939f5a3",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "7f2613205fa61531c5c35eed0c4322e4dd1709d5"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "7f2613205fa61531c5c35eed0c4322e4dd1709d5",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderBridge.swift",
+      "sha256": "5364b537240dd043a8e983928e1e2e0c23d8e8789a2cf8da727e55417bb4e8f3",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "a074d6f45db073e354cc009163419ebfa2e28c18"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "a074d6f45db073e354cc009163419ebfa2e28c18",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderChrome.swift",
+      "sha256": "400b1b919c3ecfe5ae0166ab2e9167f38f66b6a2374b357fe35866dab5b13891",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e19c3b874947c910b0fa25821edcf653c0c62164"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e19c3b874947c910b0fa25821edcf653c0c62164",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderNewTab.swift",
+      "sha256": "5f6ec62a7b70a0e45a0124cf78b354ad72e20ec3ab957013e5e5f00c9027b005",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/WorkspaceSidebar.swift",
+      "sha256": "a768ed2076176361b39444766b524b14bdeb094f5b1dabdddadcf94ed3303acd",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e492ea9b9d694f782bfe29a07d811126d34606ad"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e492ea9b9d694f782bfe29a07d811126d34606ad",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/WorkspaceTree.swift",
+      "sha256": "19b7eff21888c113f7386854ff5eb7ad0628e322f97d8c414f4e88eed6bb1db1",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "src/main.ts",
+      "sha256": "8790687f30d251944d39633bcecb9f6fc71b2c3a26da074ec00b8ce5ec8794a1",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "ddee0f840f7e09ab830fa6fb032960c2d35cb7bf"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "ddee0f840f7e09ab830fa6fb032960c2d35cb7bf",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/native-bridge.ts",
+      "sha256": "93ef05cb8c2b0061e34523465cfc7b2a695cef63c38cbbb9fbb15df15f67f6b5",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "cd4c126b628e48a10ed3638ac633159735f4ff3f"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "cd4c126b628e48a10ed3638ac633159735f4ff3f",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/platform.ts",
+      "sha256": "d6c4fdf1527a3f530763fe43c50d7a675cd61b5e6d496dbc4e50010cbeba911e",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "936393d3ad525a38bea83ffae8caf675f61d5721"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "936393d3ad525a38bea83ffae8caf675f61d5721",
+            "stage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

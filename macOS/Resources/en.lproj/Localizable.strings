@@ -1,0 +1,45 @@
+"Quick Open" = "Quick Open";
+"Search by filename" = "Search by filename";
+"Favorites and recent files will appear here." = "Favorites and recent files will appear here.";
+"No matching files" = "No matching files";
+"Open File" = "Open File";
+"Open Folder" = "Open Folder";
+"Drop a file or folder to open it" = "Drop a file or folder to open it";
+"Could not open the dropped item. Drop a local file or folder from Finder." = "Could not open the dropped item. Drop a local file or folder from Finder.";
+
+"New Tab" = "New Tab";
+"Create New Tab" = "New Tab";
+"Add Tab" = "Add Tab";
+"Close Tab" = "Close Tab";
+"Close Tab: %@" = "Close Tab: %@";
+"New Tab (⌘T)" = "New Tab (⌘T)";
+"Document Tabs" = "Document Tabs";
+"Open File…" = "Open File…";
+"Open Folder…" = "Open Folder…";
+"OK" = "OK";
+
+"The item is missing or unavailable." = "The item is missing or unavailable.";
+"Only regular files and folders can be opened." = "Only regular files and folders can be opened.";
+"Choose this file or folder in the Open dialog to allow access." = "Choose this file or folder in the Open dialog to allow access.";
+"The item changed. Please try again." = "The item changed. Please try again.";
+"This file type is unsupported." = "This file type is unsupported.";
+"Could not read the file." = "Could not read the file.";
+"The file path changed." = "The file path changed.";
+"Open a regular file up to 32 MiB." = "Open a regular file up to 32 MiB.";
+"The file exceeds 32 MiB." = "The file exceeds 32 MiB.";
+"Text files must use UTF-8 encoding." = "Text files must use UTF-8 encoding.";
+"This path is not a folder." = "This path is not a folder.";
+"This folder is more than 32 levels deep. Choose a smaller folder." = "This folder is more than 32 levels deep. Choose a smaller folder.";
+"File access was cancelled." = "File access was cancelled.";
+"Folder access was cancelled." = "Folder access was cancelled.";
+"Allow File Access?" = "Allow File Access?";
+"Allow Folder Access?" = "Allow Folder Access?";
+"Nacre needs read-only access to this file:\n\n%@" = "Nacre needs read-only access to this file:\n\n%@";
+"Nacre needs read-only access to this folder and its contents:\n\n%@" = "Nacre needs read-only access to this folder and its contents:\n\n%@";
+"Allow Access" = "Allow Access";
+"Cancel" = "Cancel";
+
+/* Status messages sent by the reader engine. */
+"操作失败，请重试" = "Could not complete the operation. Please try again.";
+"无法读取收藏与最近浏览记录" = "Could not load favorites and recent files.";
+"无法保存阅读位置" = "Could not save the reading position.";

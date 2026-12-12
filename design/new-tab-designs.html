@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nacre · 新标签页设计</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #14181c;
+      --window: #21272c;
+      --chrome: #1c2227;
+      --surface: #293139;
+      --hover: #323d47;
+      --line: #39434c;
+      --text: #eef2f6;
+      --muted: #aab7c2;
+      --accent: #a6cfff;
+      --accent-surface: #253a50;
+      --accent-border: #4b6e93;
+      --primary: #a6cfff;
+      --on-primary: #142638;
+      --shadow: 0 10px 24px #0003;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --page: #eef1f4;
+      --window: #fff;
+      --chrome: #f3f5f7;
+      --surface: #f1f5f9;
+      --hover: #e6edf4;
+      --line: #cdd6df;
+      --text: #1e2b36;
+      --muted: #50616f;
+      --accent: #245d9b;
+      --accent-surface: #e6f1ff;
+      --accent-border: #93b4d8;
+      --primary: #225a99;
+      --on-primary: #fff;
+      --shadow: 0 10px 24px #25374a12;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    [hidden] { display: none !important; }
+    h1, h2, h3, p { margin: 0; }
+    main { width: min(100%, 1460px); margin: auto; padding: 44px clamp(16px, 4vw, 56px); }
+
+    .page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+    .brand { color: var(--accent); font-size: 13px; font-weight: 650; }
+    h1 { font-size: clamp(26px, 3vw, 37px); letter-spacing: -.04em; font-weight: 690; }
+    .page-header p { color: var(--muted); margin-top: 5px; }
+    .comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+    .design { min-width: 0; }
+    .design-header { margin: 0 0 10px 2px; }
+    .design-header h2 { font-size: 16px; font-weight: 650; }
+    .design-header p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .window { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--window); box-shadow: var(--shadow); }
+    .tabs { display: flex; align-items: center; gap: 5px; height: 42px; padding: 0 9px; border-bottom: 1px solid var(--line); background: var(--chrome); }
+    .tab { display: flex; align-items: center; min-width: 0; gap: 10px; padding: 4px 9px; border: 1px solid transparent; border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 11px; }
+    .tab-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .tab.active { flex: none; border-color: var(--accent-border); background: var(--accent-surface); color: var(--accent); }
+    .tab-close, .tab-add { flex: none; font-size: 14px; line-height: 1; }
+    .tab-add { color: var(--muted); margin-left: 5px; }
+    .pane { min-height: 306px; padding: 26px clamp(16px, 3vw, 38px); display: grid; align-content: center; }
+    .pane h3 { font-size: 24px; line-height: 1.25; letter-spacing: -.03em; font-weight: 660; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      max-width: 100%;
+      min-height: 34px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      font-size: 12px;
+    }
+    .action:hover, .file-row:hover, .choice:hover { background: var(--hover); }
+    .action.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 650; }
+    .action.primary:hover { filter: brightness(.92); }
+    .action.plain { background: transparent; border-color: transparent; color: var(--accent); }
+    .action.plain:hover { background: var(--hover); }
+    kbd { flex: none; white-space: nowrap; font: 11px/1.2 -apple-system, BlinkMacSystemFont, sans-serif; color: var(--muted); }
+    .primary kbd { color: inherit; }
+
+    .icon { display: inline-block; position: relative; flex: none; width: 15px; height: 15px; color: inherit; }
+    .icon.file::before, .icon.folder::before, .icon.search::before { content: ""; position: absolute; border: 1.3px solid currentColor; }
+    .icon.file::before { inset: 1px 2px; border-radius: 2px; }
+    .icon.file::after { content: ""; position: absolute; left: 5px; right: 5px; top: 6px; height: 2px; border-block: 1px solid currentColor; }
+    .icon.folder::before { inset: 4px 0 1px; border-radius: 2px; }
+    .icon.folder::after { content: ""; position: absolute; width: 6px; height: 3px; top: 1px; border: 1.3px solid currentColor; border-bottom: 0; border-radius: 2px 2px 0 0; }
+    .icon.search::before { inset: 1px 4px 4px 1px; border-radius: 50%; }
+    .icon.search::after { content: ""; position: absolute; width: 5px; height: 1.3px; top: 11px; left: 10px; background: currentColor; transform: rotate(45deg); }
+    .icon-box { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--accent-border); border-radius: 9px; color: var(--accent); background: var(--accent-surface); }
+
+    .centered { text-align: center; justify-items: center; }
+    .centered .icon-box { width: 49px; height: 49px; border-radius: 13px; margin-bottom: 14px; }
+    .centered .icon { scale: 1.23; }
+    .centered .primary { margin-top: 19px; }
+    .centered .actions { justify-content: center; margin-top: 5px; }
+
+    .search-first { width: 100%; max-width: 474px; margin: auto; }
+    .search-first h3 { margin-bottom: 12px; }
+    .search-field { display: flex; align-items: center; padding: 0 11px; gap: 9px; color: var(--accent); background: var(--surface); border: 1px solid var(--accent-border); border-radius: 8px; }
+    .search-field:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .search-field input { background: transparent; border: 0; width: 100%; min-width: 0; height: 39px; color: var(--text); outline: none; }
+    .search-field input::placeholder { color: var(--muted); }
+    .results { padding: 5px 0 0; min-height: 78px; }
+    .empty-results { color: var(--muted); font-size: 12px; padding: 10px 7px; }
+    .search-first .actions { margin-top: 9px; }
+
+    .file-list { list-style: none; margin: 0; padding: 0; }
+    .file-row { display: flex; align-items: center; text-align: left; width: 100%; gap: 9px; padding: 7px 8px; border: 0; border-radius: 6px; background: transparent; }
+    .file-row .icon { color: var(--accent); }
+    .file-detail { min-width: 0; flex: 1; }
+    .file-name { display: block; overflow-wrap: anywhere; font-size: 12px; font-weight: 580; }
+    .file-folder, .file-time { color: var(--muted); font-size: 11px; }
+    .file-folder { display: block; }
+    .file-time { flex: none; white-space: nowrap; }
+    .recent h3 { margin-bottom: 10px; }
+    .recent .file-list { border-block: 1px solid var(--line); padding: 3px 0; }
+    .recent .file-row { padding-block: 5px; }
+    .recent .actions { margin-top: 12px; }
+
+    .sources h3 { margin-bottom: 15px; }
+    .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .choice { display: grid; justify-items: start; align-content: start; align-items: start; text-align: left; gap: 5px; padding: 14px; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+    .choice .icon-box { margin-bottom: 3px; }
+    .choice strong { font-size: 13px; }
+    .choice small { color: var(--muted); font-size: 11px; }
+    .sources .action { margin-top: 9px; margin-left: -8px; justify-self: start; }
+
+    dialog { width: min(420px, calc(100% - 32px)); padding: 18px; color: var(--text); background: var(--window); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+    dialog::backdrop { background: #080e17a8; }
+    .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .dialog-header h2 { font-size: 17px; overflow-wrap: anywhere; }
+    #dialog-description { color: var(--muted); margin: 6px 0 12px; }
+
+    @media (max-width: 860px) { .comparison { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 360px) {
+      .page-header { align-items: start; }
+      .choices { grid-template-columns: minmax(0, 1fr); }
+      .choice { padding: 10px; }
+    }
+    @media (prefers-contrast: more) {
+      .window, .action, .choice, .search-field, dialog { border-color: var(--muted); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <div>
+        <div class="brand">Nacre</div>
+        <h1>新标签页设计</h1>
+        <p>按钮使用示例文件与文件夹。</p>
+      </div>
+      <button class="action" id="theme" type="button">切换为浅色</button>
+    </header>
+
+    <div class="comparison">
+      <section class="design" aria-labelledby="centered-title">
+        <header class="design-header">
+          <h2 id="centered-title">居中入口</h2>
+          <p>优先打开单个文件，其他操作放在下方。</p>
+        </header>
+        <div class="window">
+          <div class="tabs" aria-hidden="true">
+            <span class="tab"><span class="tab-name">reading-guide.md</span><span class="tab-close">×</span></span>
+            <span class="tab active">新标签页 <span class="tab-close">×</span></span><span class="tab-add">＋</span>
+          </div>
+          <div class="pane centered">
+            <span class="icon-box" aria-hidden="true"><i class="icon file"></i></span>
+            <h3>开始阅读</h3>
+            <button class="action primary" type="button" data-demo="file">打开文件… <kbd>⌘O</kbd></button>
+            <div class="actions">
+              <button class="action plain" type="button" data-demo="folder">打开文件夹…</button>
+              <button class="action plain" type="button" data-demo="search">快捷打开</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="design" aria-labelledby="search-title">
+        <header class="design-header">
+          <h2 id="search-title">快捷搜索</h2>
+          <p>直接在新标签页中按文件名筛选常用文档。</p>
+        </header>
+        <div class="window">
+          <div class="tabs" aria-hidden="true">
+            <span class="tab"><span class="tab-name">reading-guide.md</span><span class="tab-close">×</span></span>
+            <span class="tab active">新标签页 <span class="tab-close">×</span></span><span class="tab-add">＋</span>
+          </div>
+          <div class="pane">
+            <div class="search-first">
+              <h3><label for="filter">快捷打开</label></h3>
+              <div class="search-field">
+                <i class="icon search" aria-hidden="true"></i>
+                <input id="filter" type="search" placeholder="搜索文件名…" autocomplete="off" aria-controls="search-results">
+              </div>
+              <div class="results">
+                <ul class="file-list" id="search-results"></ul>
+                <p class="empty-results" id="no-matches" role="status" hidden>没有匹配的文件</p>
+              </div>
+              <div class="actions">
+                <button class="action" type="button" data-demo="file">打开文件… <kbd>⌘O</kbd></button>
+                <button class="action" type="button" data-demo="folder">打开文件夹…</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="design" aria-labelledby="recent-title">
+        <header class="design-header">
+          <h2 id="recent-title">继续阅读</h2>
+          <p>把最近打开的文档放在首位，保留来源和时间。</p>
+        </header>
+        <div class="window">
+          <div class="tabs" aria-hidden="true">
+            <span class="tab"><span class="tab-name">reading-guide.md</span><span class="tab-close">×</span></span>
+            <span class="tab active">新标签页 <span class="tab-close">×</span></span><span class="tab-add">＋</span>
+          </div>
+          <div class="pane recent">
+            <h3>最近打开</h3>
+            <ul class="file-list" id="recent-files"></ul>
+            <div class="actions">
+              <button class="action" type="button" data-demo="file">打开文件…</button>
+              <button class="action" type="button" data-demo="folder">打开文件夹…</button>
+              <button class="action plain" type="button" data-demo="search">快捷打开 <kbd>⌘P</kbd></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="design" aria-labelledby="source-title">
+        <header class="design-header">
+          <h2 id="source-title">文件与文件夹</h2>
+          <p>把两种打开方式并列，明确各自的用途。</p>
+        </header>
+        <div class="window">
+          <div class="tabs" aria-hidden="true">
+            <span class="tab"><span class="tab-name">reading-guide.md</span><span class="tab-close">×</span></span>
+            <span class="tab active">新标签页 <span class="tab-close">×</span></span><span class="tab-add">＋</span>
+          </div>
+          <div class="pane sources">
+            <h3>从哪里开始？</h3>
+            <div class="choices">
+              <button class="choice" type="button" data-demo="file">
+                <span class="icon-box" aria-hidden="true"><i class="icon file"></i></span>
+                <strong>打开文件…</strong>
+                <small>阅读一份 Markdown、PDF 或 HTML 文档</small>
+                <kbd>⌘O</kbd>
+              </button>
+              <button class="choice" type="button" data-demo="folder">
+                <span class="icon-box" aria-hidden="true"><i class="icon folder"></i></span>
+                <strong>打开文件夹…</strong>
+                <small>从侧栏浏览文件夹内的文档</small>
+                <kbd>⇧⌘O</kbd>
+              </button>
+            </div>
+            <button class="action plain" type="button" data-demo="search">快捷打开 <kbd>⌘P</kbd></button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="demo" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+    <div class="dialog-header">
+      <h2 id="dialog-title"></h2>
+      <form method="dialog"><button class="action" type="submit" autofocus>关闭</button></form>
+    </div>
+    <p id="dialog-description"></p>
+    <ul class="file-list" id="dialog-files"></ul>
+  </dialog>
+
+  <template id="file-row">
+    <li>
+      <button class="file-row" type="button">
+        <i class="icon file" aria-hidden="true"></i>
+        <span class="file-detail"><span class="file-name"></span><span class="file-folder"></span></span>
+        <span class="file-time" hidden></span>
+      </button>
+    </li>
+  </template>
+
+  <script>
+    const documents = [
+      { name: "reading-guide.md", folder: "Nacre / Guides", when: "刚刚" },
+      { name: "Field Notes.pdf", folder: "Reference / Research", when: "今天" },
+      { name: "design-references.html", folder: "Reference / Design", when: "昨天" },
+    ];
+    const folders = [{ name: "Nacre / Guides" }, { name: "Reference / Research" }, { name: "Reference / Design" }];
+    const byId = (id) => document.getElementById(id);
+    const dialog = byId("demo");
+    const filter = byId("filter");
+    const searchResults = byId("search-results");
+
+    function renderRows(list, items, { times = false, folderRows = false } = {}) {
+      list.replaceChildren(...items.map((item) => {
+        const row = byId("file-row").content.cloneNode(true);
+        const button = row.querySelector("button");
+        row.querySelector(".file-name").textContent = item.name;
+        row.querySelector(".file-folder").textContent = item.folder ?? "";
+        if (times) {
+          const timestamp = row.querySelector(".file-time");
+          timestamp.textContent = item.when;
+          timestamp.hidden = false;
+        }
+        if (folderRows) row.querySelector(".icon").classList.replace("file", "folder");
+        button.addEventListener("click", () => showSample(item, folderRows));
+        return row;
+      }));
+    }
+
+    function showDialog(title, description, items, options) {
+      byId("dialog-title").textContent = title;
+      byId("dialog-description").textContent = description;
+      renderRows(byId("dialog-files"), items, options);
+      if (!dialog.open) dialog.showModal();
+      else dialog.querySelector("form button").focus();
+    }
+
+    function showSample(item, folder) {
+      if (folder) {
+        showDialog(item.name, "文件夹中的示例文档", documents.filter((entry) => entry.folder === item.name));
+      } else {
+        showDialog(item.name, `示例文档 · ${item.folder}`, []);
+      }
+    }
+
+    function updateSearch() {
+      const query = filter.value.trim().toLowerCase();
+      const matches = documents.filter((item) => item.name.toLowerCase().includes(query));
+      renderRows(searchResults, matches.slice(0, query ? matches.length : 2));
+      byId("no-matches").hidden = matches.length > 0;
+    }
+
+    filter.addEventListener("input", updateSearch);
+    filter.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      const match = searchResults.querySelector("button");
+      if (!match) return;
+      event.preventDefault();
+      match.click();
+    });
+    document.querySelectorAll("[data-demo]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const action = button.dataset.demo;
+        if (action === "folder") showDialog("打开文件夹", "选择一个示例文件夹。", folders, { folderRows: true });
+        else showDialog(action === "search" ? "快捷打开" : "打开文件", "选择一份示例文档。", documents);
+      });
+    });
+    byId("theme").addEventListener("click", (event) => {
+      const toLight = document.documentElement.dataset.theme === "dark";
+      document.documentElement.dataset.theme = toLight ? "light" : "dark";
+      event.currentTarget.textContent = toLight ? "切换为深色" : "切换为浅色";
+    });
+
+    renderRows(byId("recent-files"), documents, { times: true });
+    updateSearch();
+  </script>
+</body>
+</html>

@@ -18,18 +18,18 @@ struct NacreApp: App {
 
     var body: some Scene {
         Window("Nacre", id: "reader") {
-            ReaderWindow(reader: delegate.reader)
+            ReaderWindow(reader: delegate.reader, library: delegate.reader.readingLibrary)
                 .onAppear { delegate.reopenReader = { openWindow(id: "reader") } }
         }
         .defaultSize(width: 1120, height: 780)
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("打开…") { delegate.reader.send("open") }.keyboardShortcut("o")
-                Button("打开文件夹…") { delegate.reader.send("openFolder") }.keyboardShortcut("o", modifiers: [.command, .shift])
+                Button("Open File…") { delegate.reader.send("open") }.keyboardShortcut("o")
+                Button("Open Folder…") { delegate.reader.send("openFolder") }.keyboardShortcut("o", modifiers: [.command, .shift])
                 Divider()
-                Button("新建标签页") { delegate.reader.send("newTab") }.keyboardShortcut("t")
-                Button("关闭标签页") {
+                Button("Create New Tab") { delegate.reader.send("newTab") }.keyboardShortcut("t")
+                Button("Close Tab") {
                     if delegate.reader.window?.isKeyWindow == true {
                         delegate.reader.send("closeTab")
                     } else {
@@ -92,17 +92,40 @@ final class FolioDelegate: NSObject, NSApplicationDelegate {
 
 private struct ReaderWindow: View {
     @ObservedObject var reader: ReaderBridge
+    @ObservedObject var library: ReadingLibraryModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var visibility = NavigationSplitViewVisibility.all
     @State private var findQuery = ""
     @SceneStorage("readerInspectorVisible") private var inspectorVisible = false
+    @AppStorage("readingSidebarWidth") private var sidebarWidth = 280.0
+    @AppStorage("readingInspectorWidth") private var inspectorWidth = 280.0
+    @State private var inspectorDragStart: Double?
+    @State private var sidebarDragStart: Double?
     @FocusState private var findFocused: Bool
 
+    private func toggleSidebar() {
+        visibility = visibility == .detailOnly ? .all : .detailOnly
+    }
+
     var body: some View {
-        NavigationSplitView(columnVisibility: $visibility) {
-            WorkspaceSidebar(reader: reader)
-                .navigationSplitViewColumnWidth(min: 180, ideal: 235, max: 440)
-        } detail: {
+        HStack(spacing: 0) {
+            if visibility != .detailOnly {
+                WorkspaceSidebar(reader: reader, toggleSidebar: toggleSidebar, library: library)
+                    .frame(width: sidebarWidth)
+                Rectangle()
+                    .fill(.primary.opacity(0.04))
+                    .frame(width: 6)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture().onChanged { value in
+                        if sidebarDragStart == nil { sidebarDragStart = sidebarWidth }
+                        sidebarWidth = min(420, max(230, (sidebarDragStart ?? 280) + value.translation.width))
+                    }.onEnded { _ in sidebarDragStart = nil })
+                    .help("Resize Sidebar")
+            }
             VStack(spacing: 0) {
+                ReaderTabs(reader: reader, library: library)
+                    .padding(.leading, visibility == .detailOnly ? 190 : 0)
+                VStack(spacing: 0) {
                 if let pdf = reader.pdf, pdf.count > 0 {
                     HStack {
                         Button("上一页", systemImage: "chevron.left") { reader.send("pdfPage", value: pdf.page - 1) }
@@ -151,42 +174,64 @@ private struct ReaderWindow: View {
                 }
                 ZStack {
                     ReaderWebView(reader: reader)
-                    if !reader.documentOpen {
-                        ContentUnavailableView {
-                            Label(reader.folderOpen ? "选择文件" : "开始阅读", systemImage: "doc.text")
-                        } actions: {
-                            Button("打开文件…") { reader.send("open") }
-                            Button("打开文件夹…") { reader.send("openFolder") }
-                            Button("快捷打开") { reader.panel = .library }
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(.background)
+                        .accessibilityHidden(!reader.documentOpen || library.destination != nil)
+                        .allowsHitTesting(reader.documentOpen && library.destination == nil)
+                    if library.destination != nil {
+                        ReadingLibraryView(reader: reader, library: library)
+                            .transition(.opacity)
+                    } else if !reader.documentOpen {
+                        ReaderNewTab(reader: reader)
+                            .id(reader.tabs.first(where: \.selected)?.id)
                     }
                 }
+                .animation(ReadingStyle.animation(reduced: reduceMotion), value: library.destination)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .padding([.horizontal, .bottom], 8)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                ReaderTabs(reader: reader)
-                    .padding(.bottom, 6)
+            .clipShape(RoundedRectangle(cornerRadius: ReadingStyle.pageRadius, style: .continuous))
+            .background(.background, in: RoundedRectangle(cornerRadius: ReadingStyle.pageRadius, style: .continuous))
+            .padding(.leading, visibility == .detailOnly ? 8 : 0)
+            .padding(.trailing, inspectorVisible ? 0 : 8)
+            .padding(.bottom, 8)
             }
-            .inspector(isPresented: $inspectorVisible) {
-                ReaderInspector(reader: reader)
-                    .inspectorColumnWidth(min: 180, ideal: 240, max: 360)
+            if inspectorVisible {
+                Rectangle()
+                    .fill(.primary.opacity(0.04))
+                    .frame(width: 6)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture().onChanged { value in
+                        if inspectorDragStart == nil { inspectorDragStart = inspectorWidth }
+                        inspectorWidth = min(420, max(180, (inspectorDragStart ?? 280) - value.translation.width))
+                    }.onEnded { _ in inspectorDragStart = nil })
+                    .help("Resize Inspector")
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 46)
+                    if library.destination != nil || !reader.documentOpen {
+                        ReadingEmptyInspector()
+                    } else {
+                        ReaderInspector(reader: reader)
+                    }
+                }
+                .frame(width: inspectorWidth)
             }
         }
         .frame(minWidth: 640, minHeight: 440)
-        .toolbar {
-            ToolbarItemGroup {
-                Button("后退", systemImage: "chevron.left") { reader.send("back") }.disabled(!reader.canBack)
-                Button("前进", systemImage: "chevron.right") { reader.send("forward") }.disabled(!reader.canForward)
-            }
-            ToolbarItemGroup {
-                Button("快捷打开", systemImage: "magnifyingglass") { reader.panel = .library }
-                Button(inspectorVisible ? "隐藏检查器" : "显示检查器", systemImage: "sidebar.trailing") {
-                    inspectorVisible.toggle()
-                }
-            }
+        .animation(ReadingStyle.animation(reduced: reduceMotion), value: visibility)
+        .animation(ReadingStyle.animation(reduced: reduceMotion), value: inspectorVisible)
+        .overlay(alignment: .topLeading) {
+            ReadingWindowNavigation(reader: reader, library: library, toggleSidebar: toggleSidebar)
+                .offset(x: 84, y: 11)
+        }
+        .overlay(alignment: .topTrailing) {
+            Button("Toggle Inspector", systemImage: "sidebar.trailing") { inspectorVisible.toggle() }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.plain)
+                .font(.system(size: 14))
+                .frame(width: 30, height: 30)
+                .offset(x: -14, y: 11)
+        }
+        .ignoresSafeArea(.container, edges: .top)
+        .background(ReadingWindowChrome().frame(width: 0, height: 0))
+        .onChange(of: reader.folderOpen) { _, open in
+            if open { visibility = .all }
         }
         .onChange(of: reader.findVisible) { _, visible in
             if !visible {
@@ -200,7 +245,7 @@ private struct ReaderWindow: View {
         .preferredColorScheme(reader.preferences["appearance"] as? String == "dark" ? .dark :
                               reader.preferences["appearance"] as? String == "light" ? .light : nil)
         .alert("Nacre", isPresented: Binding(get: { reader.error != nil }, set: { if !$0 { reader.error = nil } })) {
-            Button("好") { reader.error = nil }
+            Button("OK") { reader.error = nil }
         } message: {
             Text(reader.error ?? "")
         }

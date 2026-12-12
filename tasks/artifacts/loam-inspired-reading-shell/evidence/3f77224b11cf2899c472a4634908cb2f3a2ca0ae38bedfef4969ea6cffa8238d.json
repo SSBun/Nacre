@@ -1,0 +1,214 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "loam-inspired-reading-shell",
+  "files": [
+    {
+      "path": "Package.swift",
+      "sha256": "fbe4aaa98eef8e2655b947e5ff71ea00540319d78f108eef8949e335d6bad2ff",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "414144a1975d3f2cf4ee3b288f3f622d9e677438"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "414144a1975d3f2cf4ee3b288f3f622d9e677438",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/FileAccess.swift",
+      "sha256": "2ad1c0de9cf53b7458d490103bbef6f4c46aa1c93a0300ebdca53d53be06452d",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "990c8fabb3f9b62ae1ee15271e282ab72b3c8236"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "990c8fabb3f9b62ae1ee15271e282ab72b3c8236",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/FolioApp.swift",
+      "sha256": "9e25ca462d2491c0461cad59ad38a5a92991397fb308fdf0d34aba02e0c1e957",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "7f2613205fa61531c5c35eed0c4322e4dd1709d5"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "7f2613205fa61531c5c35eed0c4322e4dd1709d5",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderBridge.swift",
+      "sha256": "909cdada8136b0051fa5591264e07b7faa33f0e1b8eb293b6b12c463a9275082",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "a074d6f45db073e354cc009163419ebfa2e28c18"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "a074d6f45db073e354cc009163419ebfa2e28c18",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderChrome.swift",
+      "sha256": "637bacb99d9dc419a6f969727d43fc007964ea85c41aa5d0c4ffb0979cdd789e",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e19c3b874947c910b0fa25821edcf653c0c62164"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e19c3b874947c910b0fa25821edcf653c0c62164",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReaderNewTab.swift",
+      "sha256": "8ca727e10c7257e6321ecb90b0ccadcfda48a6d0026948c39de421357e75c6a8",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/ReadingDocumentCard.swift",
+      "sha256": "208d4c982bfd741d0065ae66e9a5795f73146f9f723d6eab9e543efc5567fae4",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/ReadingHalftone.swift",
+      "sha256": "890625e833d4f4885d20a7abfbd114fb74ab8b18490601e83907a9fe1b1ce0b3",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/ReadingLibrary.swift",
+      "sha256": "e0a714d984cd37998fc3796d631e9a6c705eb168b81158bbe0084f32de0cffb6",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/ReadingLibraryView.swift",
+      "sha256": "6df9b704f862f01809d947214743e20803f45cac26291bc4d9330ae85b688cd8",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/ReadingSurfaces.swift",
+      "sha256": "66c9c3518707f1cad8d1c898b1783a6a7f4fc71bd91d4e6f9ab2bcaa3f22433f",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/ReadingTabItem.swift",
+      "sha256": "a06f8b78c7dd413d00d536a472f102ebe048aaa78600f007c1e145a6dfacec77",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/WorkspaceSidebar.swift",
+      "sha256": "738316e174e28a853997fd320c519336171557d8e73e69213f2f73149553728a",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e492ea9b9d694f782bfe29a07d811126d34606ad"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e492ea9b9d694f782bfe29a07d811126d34606ad",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/WorkspaceTree.swift",
+      "sha256": "0829a6c0da332455283e4b5f167e35690b94ec32d9d9d8f49eee14b0e81aace0",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "scripts/macos.sh",
+      "sha256": "d9b3e608693b275206e9e79b5863a54fe2aeb8a19c030b88d353d0fd8622507f",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "391df9d477924a112b74c983e7a061bdfdeeaca7"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "391df9d477924a112b74c983e7a061bdfdeeaca7",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/main.ts",
+      "sha256": "245b8ca85429b47eb7752040c5485189a03cc81f0df7602dd6abb2411e03b36a",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "ddee0f840f7e09ab830fa6fb032960c2d35cb7bf"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "ddee0f840f7e09ab830fa6fb032960c2d35cb7bf",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "tasks/artifacts/loam-inspired-reading-shell/pixel-audit.md",
+      "sha256": "15b523be9c77fc18a0a126d64abe92e7e4e7730a2617fd23ef27c71f6deaaa94",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    }
+  ]
+}
