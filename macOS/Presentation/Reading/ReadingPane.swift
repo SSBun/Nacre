@@ -13,6 +13,8 @@ final class ReadingPane: NSViewController {
     private let findField = NSSearchField()
     private let findFeedback = NSTextField(labelWithString: "")
     private lazy var findPanel = makeFindPanel()
+    private weak var readerView: NSView?
+    private var editor: MarkdownEditor?
     private weak var previousResponder: NSResponder?
     private var dismissMonitor: Any?
 
@@ -23,6 +25,7 @@ final class ReadingPane: NSViewController {
     override func loadView() { view = NSView() }
 
     func install(_ reader: NSView) {
+        readerView = reader
         reader.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(reader)
         view.addSubview(findPanel, positioned: .above, relativeTo: reader)
@@ -37,6 +40,27 @@ final class ReadingPane: NSViewController {
             findPanel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -12),
             findPanel.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 12),
             preferredWidth
+        ])
+    }
+
+    /// Shows an editor in the document area and retains the existing reader for preview.
+    func showEditor(_ editor: MarkdownEditor?) {
+        guard self.editor !== editor else { return }
+        closeFind()
+        self.editor?.view.removeFromSuperview()
+        self.editor?.removeFromParent()
+        self.editor = editor
+        readerView?.isHidden = editor != nil
+        guard let editor else { return }
+        addChild(editor)
+        let surface = editor.view
+        surface.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(surface, positioned: .below, relativeTo: findPanel)
+        NSLayoutConstraint.activate([
+            surface.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            surface.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            surface.topAnchor.constraint(equalTo: view.topAnchor),
+            surface.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
     }
 

@@ -8,11 +8,18 @@ case "$mode" in
   *) printf 'Usage: %s [build|run]\n' "$0" >&2; exit 2 ;;
 esac
 
+if [[ "$mode" == run && "${NACRE_DEV_LOCK_HELD:-}" != 1 ]]; then
+  lock_dir="$(/usr/bin/getconf DARWIN_USER_TEMP_DIR)"
+  # Share the lock across checkouts in the same macOS user session.
+  exec /usr/bin/lockf -k -t 0 "${lock_dir%/}/nacre-dev.lock" \
+    /usr/bin/env NACRE_DEV_LOCK_HELD=1 "$BASH" "$PWD/scripts/macos.sh" run
+fi
+
 configuration=debug
 if [[ "$mode" == build ]]; then configuration=release; fi
 
 npm run build
-swift build --configuration "$configuration"
+swift build --configuration "$configuration" --explicit-target-dependency-import-check error
 binary="$(swift build --configuration "$configuration" --show-bin-path)/Nacre"
 app="$PWD/.build/Nacre.app"
 if [[ "$mode" == run ]]; then
@@ -25,16 +32,46 @@ if [[ "$mode" == run ]]; then
 ObjC.import("AppKit");
 
 function run([bundleID]) {
-  const runningApps = () => $.NSRunningApplication.runningApplicationsWithBundleIdentifier(bundleID);
-  const apps = runningApps();
-  for (let index = 0; index < apps.count; index++) {
-    apps.objectAtIndex(index).terminate;
+  const bundleIDs = [bundleID, "com.ssbun.nacre", "com.linguamark.reader"];
+  const workspace = $.NSWorkspace.sharedWorkspace;
+  const files = $.NSFileManager.defaultManager;
+  const requested = new Set();
+  const deadline = Date.now() + 10000;
+
+  function isNacre(app) {
+    const identifier = ObjC.unwrap(app.bundleIdentifier) || "";
+    const executable = ObjC.unwrap(app.executableURL.lastPathComponent);
+    const name = ObjC.unwrap(app.localizedName);
+    if (bundleIDs.some(id => identifier === id || identifier.startsWith(`${id}.`))) {
+      return executable === "Nacre" || name === "Nacre";
+    }
+    if (executable !== "Nacre") return false;
+
+    const bundle = ObjC.unwrap(app.bundleURL.path);
+    if (bundle && files.fileExistsAtPath(`${bundle}/Contents/Resources/Reader/index.html`) &&
+        files.fileExistsAtPath(`${bundle}/Contents/Resources/Reader/main.js`)) return true;
+
+    const path = ObjC.unwrap(app.executableURL.path) || "";
+    return !identifier && /\/\.build\/(?:[^/]+\/)?(?:debug|release)\/Nacre$/.test(path);
   }
 
-  const deadline = Date.now() + 10000;
-  while (runningApps().count > 0) {
+  for (;;) {
+    const apps = workspace.runningApplications;
+    const running = [];
+    for (let index = 0; index < apps.count; index++) {
+      const app = apps.objectAtIndex(index);
+      if (isNacre(app)) running.push(app);
+    }
+    if (running.length === 0) return;
     if (Date.now() >= deadline) {
-      throw new Error(`Timed out waiting for ${bundleID} to quit.`);
+      const pids = running.map(app => app.processIdentifier).join(", ");
+      throw new Error(`Timed out waiting for Nacre to quit (PIDs: ${pids}).`);
+    }
+    for (const app of running) {
+      const pid = app.processIdentifier;
+      if (requested.has(pid)) continue;
+      requested.add(pid);
+      app.terminate;
     }
     $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.1));
   }

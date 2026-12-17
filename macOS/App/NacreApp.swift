@@ -1,14 +1,31 @@
 import AppKit
+import NacreDomain
+import NacreApplication
+import NacreInfrastructure
+import NacrePresentation
 
 @main
 @MainActor
 struct NacreApp {
     static func main() {
+        migrateLegacyPreferences()
         let app = NSApplication.shared
         let delegate = ApplicationDelegate()
         app.delegate = delegate
         app.setActivationPolicy(.regular)
         withExtendedLifetime(delegate) { app.run() }
+    }
+    private static func migrateLegacyPreferences() {
+        guard Bundle.main.bundleIdentifier == "com.ssbun.nacre" else { return }
+        let defaults = UserDefaults.standard
+        let marker = "nacre-bundle-identity-migrated-v1"
+        guard !defaults.bool(forKey: marker) else { return }
+        let current = defaults.persistentDomain(forName: "com.ssbun.nacre") ?? [:]
+        let legacy = defaults.persistentDomain(forName: "com.linguamark.reader") ?? [:]
+        for (key, value) in legacy where current[key] == nil {
+            defaults.set(value, forKey: key)
+        }
+        defaults.set(true, forKey: marker)
     }
 }
 
@@ -22,12 +39,23 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     private var pending: [URL] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let library = LibraryWindow(store: store, files: files)
+        DiagnosticLog.shared.restorePreference(snapshot: .init())
+        let web = WebRenderer()
+        let pdf = PDFRenderer()
+        let reader = DocumentReader(diagnostics: DiagnosticLog.shared) { document in
+            if document.kind == "pdf" { return pdf }
+            return web
+        }
+        let cache = URL.cachesDirectory.appending(path: Bundle.main.bundleIdentifier ?? "Nacre")
+        let library = LibraryWindow(store: store, files: files, reader: reader, diagnostics: DiagnosticLog.shared,
+                                    artifacts: ArtifactStore(url: cache.appending(path: "artifacts-v1.sqlite")),
+                                    extractor: ArtifactExtractor())
+        library.onOpenSettings = { [weak self] in self?.openSettings() }
         self.library = library
         installMenus(library)
         installStatusMenu()
         showLibrary()
-        library.restoreLegacyState()
+        library.restoreLegacyState(using: web.legacyData)
         if !pending.isEmpty { library.receive(pending); pending = [] }
     }
 
@@ -42,6 +70,22 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        library?.flushReadingTime()
+        let diagnostics = DiagnosticLog.shared
+        let hasDrafts = library?.hasUnsavedMarkdown == true
+        guard hasDrafts || diagnostics.hasPendingSession else { return .terminateNow }
+        Task {
+            if hasDrafts, let library, await !library.confirmClosingMarkdownDrafts() {
+                sender.reply(toApplicationShouldTerminate: false)
+                return
+            }
+            await diagnostics.finishForTermination()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
     @objc private func showLibrary() {
         library?.showWindow(nil)
         library?.window?.makeKeyAndOrderFront(nil)
@@ -49,7 +93,9 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openSettings() {
-        let window = settings ?? NacreSettings(store: store) { [weak self] in self?.library?.applyPreferences() }
+        let window = settings ?? NacreSettings(store: store, diagnostics: DiagnosticLog.shared, diagnosticSnapshot: { [weak self] in
+            self?.library?.diagnosticSnapshot ?? .init()
+        }) { [weak self] in self?.library?.applyPreferences() }
         settings = window
         window.showWindow(nil)
         window.window?.makeKeyAndOrderFront(nil)
@@ -58,7 +104,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 
     private func installStatusMenu() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        let image = NSImage(named: "StatusIconTemplate") ?? LibraryInk.image("books.vertical")
+        let image = NSImage(named: "StatusIconTemplate") ?? NSImage(systemSymbolName: "books.vertical", accessibilityDescription: nil)
         image?.isTemplate = true
         item.button?.image = image
         item.button?.setAccessibilityLabel("Nacre")
@@ -83,8 +129,14 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         add(app, "Quit Nacre", #selector(NSApplication.terminate(_:)), "q", target: NSApp)
 
         let file = submenu("File", in: main)
+        add(file, "Artifact Workspace…", #selector(LibraryWindow.artifactWorkspace), "k", [.command, .shift], target: library)
+        add(file, "Quick Open…", #selector(LibraryWindow.quickOpen), "k", target: library)
         add(file, "Open…", #selector(LibraryWindow.chooseFile), "o", target: library)
         add(file, "Add Folder…", #selector(LibraryWindow.chooseFolder), "o", [.command, .shift], target: library)
+        file.addItem(.separator())
+        add(file, "Edit Markdown", #selector(LibraryWindow.editMarkdown), target: library)
+        add(file, "Preview Markdown", #selector(LibraryWindow.previewMarkdown), target: library)
+        add(file, "Save", #selector(LibraryWindow.saveMarkdown), "s", target: library)
         file.addItem(.separator())
         add(file, "New Tab", #selector(LibraryWindow.newTab), "t", target: library)
         add(file, "Close Tab or Window", #selector(LibraryWindow.closeTabOrWindow), "w", target: library)
@@ -94,6 +146,9 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         add(file, "Toggle Reading Bookmark", #selector(LibraryWindow.addBookmark), "d", [.command, .shift], target: library)
 
         let edit = submenu("Edit", in: main)
+        add(edit, "Undo", Selector(("undo:")), "z")
+        add(edit, "Redo", Selector(("redo:")), "z", [.command, .shift])
+        edit.addItem(.separator())
         add(edit, "Cut", #selector(NSText.cut(_:)), "x")
         add(edit, "Copy", #selector(NSText.copy(_:)), "c")
         add(edit, "Paste", #selector(NSText.paste(_:)), "v")
@@ -105,9 +160,15 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         add(edit, "Find Previous", #selector(LibraryWindow.findPrevious), "g", [.command, .shift], target: library)
 
         let view = submenu("View", in: main)
+        add(view, "Reading Appearance", #selector(LibraryWindow.showReadingAppearance), target: library)
+        add(view, "Focus Mode", #selector(LibraryWindow.toggleFocusMode), "f", [.command, .shift], target: library)
         add(view, "Gallery View", #selector(LibraryWindow.galleryView), "2", target: library)
         add(view, "List View", #selector(LibraryWindow.listView), "1", target: library)
+        add(view, "Columns View", #selector(LibraryWindow.columnsView), "3", target: library)
+        add(view, "Show Files in Columns Sidebar", #selector(LibraryWindow.toggleSidebarFiles), target: library)
+        add(view, "Customize Toolbar…", #selector(LibraryWindow.customizeDocumentToolbar), target: library)
         add(view, "Toggle Sidebar", #selector(LibraryWindow.toggleSidebar), "s", [.command, .control], target: library)
+        add(view, "Show Document Sidebar", #selector(LibraryWindow.toggleDocumentSidebar), target: library)
         view.addItem(.separator())
         add(view, "Sort by Modified Date", #selector(LibraryWindow.sortByDate), target: library)
         add(view, "Sort by Name", #selector(LibraryWindow.sortByName), target: library)

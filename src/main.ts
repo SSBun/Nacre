@@ -1,3 +1,4 @@
+import { observeChapters, type ChapterProgress } from "./chapters.ts";
 import { createArticle, renderDiagrams, replaceCustomStyle, slugify } from "./article.ts";
 import { prepareDocumentImages } from "./images.ts";
 import { createJsonArticle } from "./json.ts";
@@ -7,15 +8,19 @@ interface Preferences {
   fontSize: number;
   lineHeight: number;
   readingWidth: string;
+  paper?: string;
+  columnWidth?: number;
+  paragraphSpacing?: number;
   appearance: string;
 }
 
 interface DocumentContent {
   ticket: number;
-  kind: "markdown" | "html" | "json" | "image";
+  kind: "markdown" | "html" | "json" | "image" | "text";
   path: string;
   source: string;
   scrollTop: number;
+  fraction?: number;
   heading?: string;
   preferences: Preferences;
 }
@@ -34,17 +39,25 @@ let initialScroll = 0;
 let positionArmed = false;
 let positionOwner = 0;
 
-function send(command: string, content: DocumentContent, value?: string | number): Promise<unknown> {
+let chapters: ReturnType<typeof observeChapters> | undefined;
+
+function send(command: string, content: DocumentContent, value?: string | number | ChapterProgress): Promise<unknown> {
   return (window as unknown as NativeWebKit).webkit.messageHandlers.nacreDocument
-    .postMessage({ command, ticket: content.ticket, value });
+    .postMessage({ command, ticket: content.ticket, value,
+      ...(command === "position" && document.documentElement.scrollHeight > innerHeight
+        ? { fraction: Math.max(0, Math.min(1, scrollY / (document.documentElement.scrollHeight - innerHeight))) } : {}) });
 }
 
 function applyPreferences(preferences: Preferences): void {
+  chapters?.measure();
   const root = document.documentElement;
   const dark = preferences.appearance === "system" ? matchMedia("(prefers-color-scheme: dark)").matches
     : preferences.appearance === "dark";
   root.dataset.appearance = dark ? "dark" : "light";
   root.dataset.width = preferences.readingWidth;
+  root.dataset.paper = preferences.paper ?? "classic";
+  root.style.setProperty("--column-width", `${preferences.columnWidth ?? 940}px`);
+  root.style.setProperty("--paragraph-gap", `${preferences.paragraphSpacing ?? 0.72}em`);
   root.style.setProperty("--reader-size", `${preferences.fontSize}px`);
   root.style.setProperty("--reader-leading", String(preferences.lineHeight));
   root.style.removeProperty("--reader-font");
@@ -95,7 +108,11 @@ function jump(heading: string): boolean {
   let id: string;
   try { id = decodeURIComponent(heading); } catch { id = heading; }
   const destination = host.querySelector(`#${CSS.escape(id)}`);
-  destination?.scrollIntoView();
+  if (destination) {
+    positionArmed = true;
+    chapters?.jump(destination);
+    destination.scrollIntoView();
+  }
   return destination !== null;
 }
 
@@ -104,6 +121,8 @@ function currentPosition(): number {
 }
 
 async function render(content: DocumentContent): Promise<Heading[]> {
+  chapters?.dispose();
+  chapters = undefined;
   active = content;
   clearTimeout(positionTimer);
   initialScroll = content.scrollTop;
@@ -115,6 +134,12 @@ async function render(content: DocumentContent): Promise<Heading[]> {
   let css = "";
   if (content.kind === "json") {
     article = createJsonArticle(content.source);
+  } else if (content.kind === "text") {
+    article = document.createElement("article");
+    article.id = "write";
+    const source = document.createElement("pre");
+    source.textContent = content.source;
+    article.append(source);
   } else if (content.kind === "image") {
     article = document.createElement("article");
     article.id = "write";
@@ -140,12 +165,19 @@ async function render(content: DocumentContent): Promise<Heading[]> {
   host.replaceChildren(article);
   window.scrollTo(0, 0);
   const isCurrent = () => active === content && article.isConnected;
+  if (content.kind !== "image") {
+    chapters = observeChapters(article, state => {
+      if (isCurrent()) void send("chapters", content, state).catch(() => undefined);
+    });
+  }
   const outline = headings;
   const restore = () => {
     if (!isCurrent() || positionArmed) return;
     if (content.heading && jump(content.heading)) { positionArmed = true; return; }
-    window.scrollTo(0, content.scrollTop);
-    if (Math.abs(window.scrollY - content.scrollTop) < 2) positionArmed = true;
+    const range = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    const target = content.fraction === undefined ? content.scrollTop : range * content.fraction;
+    window.scrollTo(0, target);
+    if ((range > 0 || !content.fraction) && Math.abs(window.scrollY - target) < 2) positionArmed = true;
   };
   // Start enhancement after returning the outline. A local-image permission sheet can stay open.
   void (async () => {
@@ -161,6 +193,7 @@ async function render(content: DocumentContent): Promise<Heading[]> {
     const diagrams = content.kind === "markdown" ? renderDiagrams(article) : Promise.resolve();
     await Promise.allSettled([images, diagrams]);
     if (!isCurrent()) return;
+    chapters?.measure();
     restore();
     positionArmed = true;
     await send("position", content, currentPosition()).catch(() => undefined);

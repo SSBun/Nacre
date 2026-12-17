@@ -1,10 +1,8 @@
 import AppKit
 import QuartzCore
-
-struct LibrarySection {
-    let title: String
-    let documents: [LibraryDocument]
-}
+import NacreDomain
+import struct NacreDomain.LibraryItem
+import NacreApplication
 
 extension LibraryDocument {
     var symbol: String {
@@ -33,7 +31,7 @@ enum LibraryInk {
 final class LibraryBrowser: NSViewController {
     var onOpen: ((LibraryDocument) -> Void)?
     var onMenu: ((LibraryDocument) -> NSMenu)?
-    var onImport: (() -> Void)?
+    var onChooseFile: (() -> Void)?
     var onHeadingPlacementChange: (() -> Void)?
     var loadPreview: ((LibraryDocument) async -> String)?
     private(set) var showsCompactHeading = false
@@ -48,7 +46,8 @@ final class LibraryBrowser: NSViewController {
     private let notice = NSTextField(wrappingLabelWithString: "")
     private let emptyTitle = NSTextField(labelWithString: "")
     private let emptyDetail = NSTextField(wrappingLabelWithString: "")
-    private let importButton = NSButton(title: String(localized: "Add a Folder"), target: nil, action: nil)
+    private let emptyIcon = NSImageView()
+    private let openButton = NSButton(title: String(localized: "Open Document…"), target: nil, action: nil)
     private let collection = DocumentCollectionView()
     private let table = DocumentTableView()
     private let gridScroll = LibraryScrollView()
@@ -61,7 +60,7 @@ final class LibraryBrowser: NSViewController {
     private var layoutWidth: CGFloat = 0
     private var restoringSelection = false
 
-    private enum ListEntry {
+    private enum ListEntry: Equatable {
         case section(String)
         case document(LibraryDocument)
     }
@@ -177,25 +176,28 @@ final class LibraryBrowser: NSViewController {
     }
 
     private func configureEmpty() {
-        let icon = NSImageView(image: LibraryInk.image("books.vertical") ?? NSImage())
-        icon.symbolConfiguration = .init(pointSize: 25, weight: .regular)
-        icon.contentTintColor = LibraryInk.accent
-        emptyTitle.font = .systemFont(ofSize: 19, weight: .semibold)
+        emptyIcon.symbolConfiguration = .init(pointSize: 38, weight: .regular)
+        emptyIcon.contentTintColor = .tertiaryLabelColor
+        emptyTitle.font = .systemFont(ofSize: 18, weight: .semibold)
         emptyDetail.alignment = .center
         emptyDetail.textColor = .secondaryLabelColor
-        importButton.target = self
-        importButton.action = #selector(importFolder)
-        for child in [icon, emptyTitle, emptyDetail, importButton] { empty.addArrangedSubview(child) }
+        openButton.target = self
+        openButton.action = #selector(chooseFile)
+        for child in [emptyIcon, emptyTitle, emptyDetail, openButton] { empty.addArrangedSubview(child) }
+        empty.setCustomSpacing(14, after: emptyIcon)
+        empty.setCustomSpacing(16, after: emptyDetail)
         empty.orientation = .vertical
         empty.alignment = .centerX
         empty.spacing = 8
     }
 
     func present(title: String, sections: [LibrarySection], gallery: Bool, query: String,
-                 busy: Bool, notice: String?, allowsImport: Bool) {
+                 busy: Bool, notice: String?, location: LibraryDestination, hasFolders: Bool, incremental: Bool = false) {
         _ = view
         let previous = selectedItem
         let resetScroll = self.gallery != gallery || compactTitle.stringValue != title
+        let oldGroups = groups
+        let oldRows = rows
         groups = sections
         rows = sections.flatMap { section in
             let items = section.documents.map(ListEntry.document)
@@ -208,18 +210,57 @@ final class LibraryBrowser: NSViewController {
             : count == 1 ? String(localized: "1 DOCUMENT") : String(localized: "\(count) DOCUMENTS")
         self.notice.stringValue = notice ?? ""
         self.notice.isHidden = notice?.isEmpty != false
-        emptyTitle.stringValue = busy ? String(localized: "Reading folders…") : query.isEmpty
-            ? String(localized: "No documents here") : String(localized: "No matching documents")
-        emptyDetail.stringValue = query.isEmpty ? String(localized: "Add a folder or open a document to begin reading.")
-            : String(localized: "Try a different filename or change the folder selection.")
-        emptyDetail.isHidden = busy
-        importButton.isHidden = !allowsImport || busy || !query.isEmpty
+        if count == 0 {
+            let welcome = location == .all && !hasFolders && query.isEmpty && !busy
+            let symbol: String
+            let detail: String
+            if !query.isEmpty {
+                symbol = "magnifyingglass"
+                detail = String(localized: "Try a different filename or change the folder selection.")
+            } else {
+                switch location {
+                case .favorites:
+                    symbol = "star"
+                    detail = String(localized: "Star a document to find it here.")
+                case .later:
+                    symbol = "bookmark"
+                    detail = String(localized: "Save a document to Read Later to find it here.")
+                case .recent:
+                    symbol = "clock"
+                    detail = String(localized: "Documents you open will appear here.")
+                default:
+                    symbol = welcome ? "books.vertical" : "folder"
+                    detail = welcome ? String(localized: "Open a document or drag a folder into this window.") : ""
+                }
+            }
+            emptyIcon.image = LibraryInk.image(busy ? "folder" : symbol)
+            emptyTitle.stringValue = busy ? String(localized: "Reading folders…") : !query.isEmpty
+                ? String(localized: "No matching documents") : welcome
+                ? String(localized: "Your library is empty") : String(localized: "No documents here")
+            emptyDetail.stringValue = detail
+            emptyDetail.isHidden = busy || detail.isEmpty
+            openButton.isHidden = !welcome
+        }
         empty.isHidden = count > 0
         gridScroll.isHidden = count == 0 || !gallery
         listScroll.isHidden = count == 0 || gallery
         restoringSelection = true
-        collection.reloadData()
-        table.reloadData()
+        if incremental, !resetScroll, oldGroups.count == sections.count, oldRows.count == rows.count,
+           zip(oldGroups, sections).allSatisfy({ $0.title == $1.title && $0.documents.count == $1.documents.count }) {
+            var changed = Set<IndexPath>()
+            for section in sections.indices {
+                let documents = sections[section].documents
+                for i in documents.indices where documents[i] != oldGroups[section].documents[i] {
+                    changed.insert(IndexPath(item: i, section: section))
+                }
+            }
+            if !changed.isEmpty { collection.reloadItems(at: changed) }
+            let indices = IndexSet(rows.indices.filter { rows[$0] != oldRows[$0] })
+            if !indices.isEmpty { table.reloadData(forRowIndexes: indices, columnIndexes: IndexSet(integersIn: 0..<table.numberOfColumns)) }
+        } else {
+            collection.reloadData()
+            table.reloadData()
+        }
         restoreSelection(previous ?? preferredItem)
         restoringSelection = false
         if resetScroll {
@@ -272,7 +313,7 @@ final class LibraryBrowser: NSViewController {
         if let document = document(at: table.selectedRow) { onOpen?(document) }
     }
 
-    @objc private func importFolder() { onImport?() }
+    @objc private func chooseFile() { onChooseFile?() }
 }
 
 extension LibraryBrowser: NSCollectionViewDataSource, NSCollectionViewDelegateFlowLayout {
@@ -331,8 +372,16 @@ extension LibraryBrowser: NSTableViewDataSource, NSTableViewDelegate {
             image.contentTintColor = LibraryInk.accent
             let label = NSTextField(labelWithString: document.item.title)
             label.lineBreakMode = .byTruncatingMiddle
-            label.toolTip = document.item.path
+            label.toolTip = document.readingDetail
             let cell = NSStackView(views: [image, label])
+            if let badge = document.readingBadge {
+                let progress = NSTextField(labelWithString: badge)
+                progress.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
+                progress.textColor = LibraryInk.accent
+                progress.toolTip = document.readingDetail
+                label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+                cell.addArrangedSubview(progress)
+            }
             cell.alignment = .centerY
             cell.spacing = 8
             return cell
@@ -507,7 +556,8 @@ private final class DocumentCard: NSCollectionViewItem {
         format.stringValue = document.shortType
         titleLabel.stringValue = document.item.title
         date.stringValue = document.modified?.formatted(date: .abbreviated, time: .omitted) ?? document.directoryName
-        view.toolTip = document.item.path
+        if let badge = document.readingBadge { date.stringValue = badge }
+        view.toolTip = document.readingDetail
         view.setAccessibilityLabel(document.item.title)
         (view as? CardSurface)?.onOpen = onOpen
         guard let loadPreview, ["markdown", "json"].contains(document.kind) else { return }

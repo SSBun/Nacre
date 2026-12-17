@@ -4,13 +4,18 @@ html[data-appearance="dark"] { color-scheme: dark; }
 html, body { margin: 0; color: CanvasText; background: Canvas; }
 body { font: 1rem/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
 #write {
-    width: min(100%, 940px);
+    width: min(100%, var(--column-width, 940px));
     margin: 0 auto;
     padding: clamp(26px, 5vw, 64px) clamp(20px, 6vw, 72px) 72px;
     min-height: 100vh;
 }
 html[data-width="full"] #write { width: 100%; }
 #write > :first-child { margin-top: 0; }
+@media screen {
+    html[data-kind="markdown"] { scrollbar-width: none; }
+    html[data-kind="markdown"]::-webkit-scrollbar:vertical { width: 0; }
+    #write[data-kind="markdown"] { padding-right: clamp(58px, 6vw, 72px); }
+}
 #write[data-kind="markdown"] {
     background: var(--bg-write);
     color: var(--fg-main);
@@ -22,7 +27,34 @@ html[data-width="full"] #write { width: 100%; }
 #write h1 { font-size: 2em; }
 #write h2 { font-size: 1.5em; }
 #write h3 { font-size: 1.22em; }
-#write p, #write ul, #write ol { margin: .72em 0; }
+#write p, #write ul, #write ol { margin: var(--paragraph-gap, .72em) 0; }
+@media screen {
+    html[data-paper="classic"] { --sheet: #faf7ef; }
+    html[data-paper="paper"] { --sheet: #f5f2ea; }
+    html[data-paper="white"] { --sheet: #fff; }
+    html[data-paper="graphite"] { --sheet: #292c30; }
+    html[data-paper="midnight"] { --sheet: #17191c; }
+    html[data-paper]:is([data-kind="markdown"], [data-kind="html"]) {
+        color-scheme: light;
+        --ink: #252d29;
+        --link: #126658;
+    }
+    html[data-paper]:is([data-paper="graphite"], [data-paper="midnight"]) {
+        color-scheme: dark;
+        --ink: #e4e6e8;
+        --link: #8ad7c6;
+    }
+    html[data-paper]:is([data-kind="markdown"], [data-kind="html"]) :is(body, #write) {
+        background-color: var(--sheet);
+        color: var(--ink);
+        --fg-heading: var(--ink);
+        --accent-deep: var(--link);
+        --bg-quote: color-mix(in srgb, var(--ink) 6%, var(--sheet));
+        --fg-muted: color-mix(in srgb, var(--ink) 72%, var(--sheet));
+        --bg-soft: var(--bg-quote);
+        --bg-inline-code: var(--bg-quote);
+    }
+}
 #write img { max-width: 100%; height: auto; vertical-align: middle; }
 #write img[hidden] { display: none; }
 #write figure { margin: .9em 0; }
