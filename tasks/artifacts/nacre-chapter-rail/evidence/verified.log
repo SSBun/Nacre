@@ -1,0 +1,11 @@
+docs/architecture.md: OK
+docs/usage.md: OK
+macOS/Application/Reading/DocumentRenderer.swift: OK
+macOS/Infrastructure/Rendering/WebRenderer.swift: OK
+macOS/Presentation/Library/LibraryWindow.swift: OK
+macOS/Presentation/Reading/ChapterProgressRail.swift: OK
+macOS/Presentation/Reading/DocumentInspector.swift: OK
+macOS/Presentation/Reading/DocumentReader.swift: OK
+public/document.css: OK
+src/chapters.ts: OK
+src/main.ts: OK

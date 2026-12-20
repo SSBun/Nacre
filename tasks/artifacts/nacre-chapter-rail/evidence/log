@@ -1,0 +1,13 @@
+Building for debugging...
+[0/6] Write sources
+[3/6] Write swift-version--FE76C4972A19952.txt
+[5/8] Compiling NacreApplication DocumentRenderer.swift
+[6/8] Emitting module NacreApplication
+[7/12] Compiling NacrePresentation ChapterProgressRail.swift
+[8/12] Emitting module NacrePresentation
+[9/13] Compiling NacreInfrastructure WebRenderer.swift
+[10/13] Emitting module NacreInfrastructure
+[10/13] Write Objects.LinkFileList
+[11/13] Linking Nacre
+[12/13] Applying Nacre
+Build complete! (1.61s)

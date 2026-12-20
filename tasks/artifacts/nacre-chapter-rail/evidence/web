@@ -1,0 +1,4 @@
+
+> nacre-document-renderer@0.6.0 build
+> node scripts/build.mjs
+

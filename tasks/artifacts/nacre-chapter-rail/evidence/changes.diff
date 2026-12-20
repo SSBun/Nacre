@@ -1,0 +1,530 @@
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/macOS/Application/Reading/DocumentRenderer.swift macOS/Application/Reading/DocumentRenderer.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/macOS/Application/Reading/DocumentRenderer.swift	2026-12-15 10:11:57
++++ macOS/Application/Reading/DocumentRenderer.swift	2026-12-15 10:22:59
+@@ -54,6 +54,26 @@
+     func scrollTo(_ heading: String)
+ }
+ 
++/// The fraction tracks scroll travel. Heading offsets use the full document height and are sent on reflow.
++package struct ChapterProgress: Decodable {
++    package let fraction: Double
++    package let current: Int
++    package let scrollable: Bool
++    package let offsets: [Double]?
++
++    package init(fraction: Double, current: Int, scrollable: Bool, offsets: [Double]? = nil) {
++        self.fraction = fraction
++        self.current = current
++        self.scrollable = scrollable
++        self.offsets = offsets
++    }
++}
++
++@MainActor
++package protocol ChapterProgressProviding: OutlineNavigating {
++    var onChapterProgress: ((ChapterProgress) -> Void)? { get set }
++}
++
+ /// Searches within the rendered document. An empty query clears the selection.
+ @MainActor
+ package protocol DocumentSearching: DocumentRenderer {
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/macOS/Infrastructure/Rendering/WebRenderer.swift macOS/Infrastructure/Rendering/WebRenderer.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/macOS/Infrastructure/Rendering/WebRenderer.swift	2026-12-15 10:11:57
++++ macOS/Infrastructure/Rendering/WebRenderer.swift	2026-12-15 10:22:59
+@@ -9,6 +9,7 @@
+     package override init() { super.init() }
+ 
+     package var view: NSView { webView }
++    package var onChapterProgress: ((ChapterProgress) -> Void)?
+     private var request: RenderRequest?
+     // The previous native build used this origin for localStorage. The host and all resources are local.
+     fileprivate static let origin = URL(string: "tauri://localhost/index.html")!
+@@ -39,6 +40,7 @@
+     }
+ 
+     package func reset() {
++        onChapterProgress = nil
+         request = nil
+         webView.isHidden = true
+     }
+@@ -97,6 +99,10 @@
+             throw ReaderError(localized: "The document is no longer active.")
+         }
+         switch command {
++        case "chapters":
++            guard request.document.kind == "markdown", let update: ChapterProgress = decode(payload["value"]),
++                  (0...1).contains(update.fraction) else { return nil }
++            onChapterProgress?(update)
+         case "position":
+             guard let value = payload["value"] as? Double, value.isFinite else { return nil }
+             var position = request.position
+@@ -130,7 +136,7 @@
+ 
+ // MARK: - OutlineNavigating
+ 
+-extension WebRenderer: OutlineNavigating {
++extension WebRenderer: ChapterProgressProviding {
+     package func scrollTo(_ heading: String) {
+         guard let ticket = request?.ticket else { return }
+         Task {
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/macOS/Presentation/Library/LibraryWindow.swift macOS/Presentation/Library/LibraryWindow.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/macOS/Presentation/Library/LibraryWindow.swift	2026-12-15 10:11:57
++++ macOS/Presentation/Library/LibraryWindow.swift	2026-12-15 10:15:40
+@@ -202,6 +202,7 @@
+         reader.onFailure = { [weak self] in self?.updateToolbar() }
+         reader.onOutline = { [weak self] headings in self?.inspector.showHeadings(headings) }
+         inspector.onSelectHeading = { [weak self] heading in self?.reader.scrollTo(heading) }
++        inspector.onChangeTab = { [weak self] in self?.updateChapterVisibility() }
+         inspector.onSelectFileInfo = { [weak self] in self?.refreshInspectorFileInfo() }
+         reader.onPosition = { [weak self] token, position in
+             self?.workspace.updatePosition(position, ticket: token)
+@@ -804,6 +805,10 @@
+         ])
+     }
+ 
++    private func updateChapterVisibility() {
++        reader.showsContents = !inspectorItem.isCollapsed && !inspector.showsFileInfo
++    }
++
+     private func arrangeColumns(reading: Bool, revealSidebar: Bool = false, revealInspector: Bool = false) {
+         guard layoutReady, !arranging, let window else { return }
+         arranging = true
+@@ -830,6 +835,7 @@
+             inlineList = useInline
+             mountList(in: inlineList ? content : listHost)
+         }
++        updateChapterVisibility()
+         surfaces.display(columns: columns, reading: reading, inlineList: inlineList)
+         if moveFocus {
+             if listVisible { readingList.focus() }
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/macOS/Presentation/Reading/ChapterProgressRail.swift macOS/Presentation/Reading/ChapterProgressRail.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/macOS/Presentation/Reading/ChapterProgressRail.swift	1970-01-01 08:00:00
++++ macOS/Presentation/Reading/ChapterProgressRail.swift	2026-12-15 10:23:16
+@@ -0,0 +1,203 @@
++import AppKit
++import NacreApplication
++import NacreDomain
++
++/// A transparent overlay. Only the strip beside the visible markers takes mouse input.
++final class ChapterProgressRail: NSView {
++    var onJump: ((String) -> Void)?
++    weak var scrollTarget: NSView?
++    var suppressed = false { didSet { refresh() } }
++    private var headings: [DocumentHeading] = []
++    private var offsets: [Double] = []
++    private var state: ChapterProgress?
++    private var indices: [Int] = []
++    private var marks: [CALayer] = []
++    private var hover: Int?
++    private var tracking: NSTrackingArea?
++    private let preview = NSVisualEffectView()
++    private let label = NSTextField(labelWithString: "")
++    private var strip = NSRect.zero
++    override var isFlipped: Bool { true }
++
++    override init(frame: NSRect) {
++        super.init(frame: frame)
++        wantsLayer = true
++        isHidden = true
++        preview.material = .popover
++        preview.blendingMode = .withinWindow
++        preview.wantsLayer = true
++        preview.layer?.cornerRadius = 9
++        preview.layer?.masksToBounds = true
++        label.font = .systemFont(ofSize: 12, weight: .medium)
++        label.lineBreakMode = .byTruncatingMiddle
++        preview.addSubview(label)
++        preview.isHidden = true
++        addSubview(preview)
++    }
++
++    required init?(coder: NSCoder) { nil }
++
++    func reset() {
++        headings = []
++        offsets = []
++        state = nil
++        hover = nil
++        refresh()
++    }
++
++    func setOutline(_ outline: [DocumentHeading]) {
++        headings = outline
++        refresh()
++    }
++
++    func update(_ progress: ChapterProgress) {
++        if let positions = progress.offsets { offsets = positions }
++        let changed = state?.current != progress.current
++        let rebuild = state?.scrollable != progress.scrollable || progress.offsets != nil
++        state = progress
++        if changed || rebuild { refresh(animated: changed && !rebuild) }
++        else if headings.count < 2 && !isHidden { drawMarks(animated: false) }
++    }
++
++    override func layout() {
++        super.layout()
++        refresh()
++    }
++
++    override func viewDidChangeEffectiveAppearance() {
++        super.viewDidChangeEffectiveAppearance()
++        if !isHidden { drawMarks(animated: false) }
++    }
++
++    private func visibleIndices(current: Int) -> [Int] {
++        let capacity = max(2, Int(bounds.height / 24))
++        if headings.count <= min(capacity, 20) { return Array(headings.indices) }
++        let depth = headings.count > 50 ? 2 : 3
++        var result = headings.indices.filter { headings[$0].level <= depth }
++        if result.count > capacity {
++            result = (0..<capacity).map { result[$0 * (result.count - 1) / (capacity - 1)] }
++        }
++        // Keep the active section and nearby subheadings even in densely nested outlines.
++        for index in [current, current - 1, current + 1] where headings.indices.contains(index) && !result.contains(index) {
++            if result.count >= capacity {
++                guard index == current, let nearest = result.indices.min(by: {
++                    abs(result[$0] - current) < abs(result[$1] - current)
++                }) else { break }
++                result[nearest] = current
++            } else { result.append(index) }
++        }
++        return result.sorted()
++    }
++
++    private func refresh(animated: Bool = false) {
++        guard !suppressed, let state, state.scrollable, bounds.height > 80,
++              offsets.count == headings.count else {
++            if !isHidden { isHidden = true }
++            preview.isHidden = true
++            hover = nil
++            if !strip.isEmpty { strip = .zero; updateTrackingAreas() }
++            return
++        }
++        if isHidden { isHidden = false }
++        let continuous = headings.count < 2
++        indices = continuous ? [] : visibleIndices(current: state.current)
++        let height = continuous ? min(144, bounds.height * 0.45) : CGFloat(indices.count) * 12
++        let next = NSRect(x: bounds.width - 58, y: bounds.midY - height / 2, width: 48, height: height)
++        if next != strip {
++            strip = next
++            hover = nil
++            updateTrackingAreas()
++        }
++        let count = continuous ? 2 : indices.count
++        while marks.count > count { marks.removeLast().removeFromSuperlayer() }
++        while marks.count < count {
++            let mark = CALayer()
++            mark.anchorPoint = CGPoint(x: 1, y: 0.5)
++            layer?.addSublayer(mark)
++            marks.append(mark)
++        }
++        drawMarks(animated: animated)
++        updatePreview()
++    }
++
++    private func drawMarks(animated: Bool) {
++        guard let state else { return }
++        let ink = NSColor(srgbRed: 0.45, green: 0.49, blue: 0.48, alpha: 0.42)
++        let accent = NSColor(srgbRed: 0.10, green: 0.57, blue: 0.54, alpha: 1)
++        CATransaction.begin()
++        CATransaction.setDisableActions(!animated || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
++        CATransaction.setAnimationDuration(0.18)
++        defer { CATransaction.commit() }
++        for (row, mark) in marks.enumerated() {
++            if indices.isEmpty {
++                let height = strip.height * (row == 0 ? 1 : state.fraction)
++                mark.frame = NSRect(x: bounds.width - 23, y: strip.minY, width: 3, height: height)
++                mark.cornerRadius = 1.5
++                mark.backgroundColor = (row == 0 ? ink : accent).cgColor
++                continue
++            }
++            let index = indices[row]
++            let active = index == state.current
++            let level = headings[index].level
++            let width: CGFloat = active ? 28 : hover == row ? 25 : level == 1 ? 22 : level == 2 ? 16 : level == 3 ? 10 : 6
++            let height: CGFloat = active ? 4 : level <= 2 ? 3 : 2
++            mark.position = CGPoint(x: bounds.width - 20, y: strip.minY + CGFloat(row) * 12 + 6)
++            mark.bounds = CGRect(x: 0, y: 0, width: width, height: height)
++            mark.cornerRadius = height / 2
++            let passed = accent.withAlphaComponent(0.52)
++            mark.backgroundColor = (active || hover == row ? accent : index < state.current ? passed : ink).cgColor
++        }
++    }
++
++    override func updateTrackingAreas() {
++        super.updateTrackingAreas()
++        if let tracking { removeTrackingArea(tracking) }
++        tracking = nil
++        guard !strip.isEmpty, !indices.isEmpty else { return }
++        let area = NSTrackingArea(rect: strip, options: [.mouseEnteredAndExited, .mouseMoved, .activeInActiveApp],
++                                  owner: self, userInfo: nil)
++        addTrackingArea(area)
++        tracking = area
++    }
++
++    override func hitTest(_ point: NSPoint) -> NSView? {
++        guard !isHidden, !indices.isEmpty, strip.contains(convert(point, from: superview)) else { return nil }
++        return self
++    }
++
++    override func scrollWheel(with event: NSEvent) { scrollTarget?.scrollWheel(with: event) }
++
++    private func row(at event: NSEvent) -> Int? {
++        let point = convert(event.locationInWindow, from: nil)
++        guard strip.contains(point) else { return nil }
++        let row = Int((point.y - strip.minY) / 12)
++        return indices.indices.contains(row) ? row : nil
++    }
++
++    override func mouseDown(with event: NSEvent) {
++        guard let row = row(at: event) else { return }
++        onJump?(headings[indices[row]].id)
++    }
++
++    override func mouseEntered(with event: NSEvent) { mouseMoved(with: event) }
++    override func mouseExited(with event: NSEvent) { setHover(nil) }
++    override func mouseMoved(with event: NSEvent) { setHover(row(at: event)) }
++
++    private func setHover(_ row: Int?) {
++        guard hover != row else { return }
++        hover = row
++        drawMarks(animated: true)
++        updatePreview()
++    }
++
++    private func updatePreview() {
++        guard let hover, indices.indices.contains(hover) else { preview.isHidden = true; return }
++        let index = indices[hover]
++        let percent = offsets[index].formatted(.percent.precision(.fractionLength(0)))
++        label.stringValue = "\(headings[index].title)   ·   \(percent)"
++        let width = max(0, min(label.fittingSize.width + 24, 320, strip.minX - 12))
++        preview.frame = NSRect(x: strip.minX - width, y: strip.minY + CGFloat(hover) * 12 - 10, width: width, height: 32)
++        label.frame = preview.bounds.insetBy(dx: 12, dy: 8)
++        preview.isHidden = false
++    }
++}
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/macOS/Presentation/Reading/DocumentInspector.swift macOS/Presentation/Reading/DocumentInspector.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/macOS/Presentation/Reading/DocumentInspector.swift	2026-12-15 10:11:57
++++ macOS/Presentation/Reading/DocumentInspector.swift	2026-12-15 10:15:40
+@@ -6,6 +6,7 @@
+ @MainActor
+ final class DocumentInspector: NSViewController {
+     var onSelectHeading: ((String) -> Void)?
++    var onChangeTab: (() -> Void)?
+     var onSelectFileInfo: (() -> Void)?
+ 
+     private let tabs = NSSegmentedControl(labels: [String(localized: "Contents"), String(localized: "File Info")],
+@@ -97,6 +98,7 @@
+ 
+     @objc private func changeTab() {
+         updateVisibleContent()
++        onChangeTab?()
+         if showsFileInfo { onSelectFileInfo?() }
+     }
+ 
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/macOS/Presentation/Reading/DocumentReader.swift macOS/Presentation/Reading/DocumentReader.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/macOS/Presentation/Reading/DocumentReader.swift	2026-12-15 10:11:57
++++ macOS/Presentation/Reading/DocumentReader.swift	2026-12-15 10:15:40
+@@ -8,6 +8,8 @@
+     var onFollowLink: ((String, String) async throws -> Void)?
+     var onReadImage: ((String, String, @escaping () -> Bool) async throws -> String)?
+     var onPosition: ((Int, ReadingPosition) -> Void)?
++    private let rail = ChapterProgressRail()
++    var showsContents: Bool = false { didSet { rail.suppressed = showsContents } }
+     var onOutline: (([DocumentHeading]) -> Void)?
+     private let diagnostics: any WorkspaceDiagnostics
+     var diagnosticContext: DiagnosticContext?
+@@ -40,12 +42,15 @@
+ 
+     package override func loadView() {
+         view = NSView()
+-        for surface in [progress, message] {
++        rail.onJump = { [weak self] id in self?.scrollTo(id) }
++        for surface in [progress, message, rail] {
+             surface.translatesAutoresizingMaskIntoConstraints = false
+             surface.isHidden = true
+             view.addSubview(surface)
+         }
+         NSLayoutConstraint.activate([
++            rail.leadingAnchor.constraint(equalTo: view.leadingAnchor), rail.trailingAnchor.constraint(equalTo: view.trailingAnchor),
++            rail.topAnchor.constraint(equalTo: view.topAnchor), rail.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+             progress.centerXAnchor.constraint(equalTo: view.centerXAnchor), progress.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+             message.centerXAnchor.constraint(equalTo: view.centerXAnchor), message.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+             message.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, multiplier: 0.72)
+@@ -68,6 +73,9 @@
+         diagnosticContext = nil
+         let previous = active
+         active = nil
++        rail.reset()
++        rail.scrollTarget = nil
++        (previous as? any ChapterProgressProviding)?.onChapterProgress = nil
+         previous?.reset()
+         previous?.view.removeFromSuperview()
+         message.isHidden = true
+@@ -100,6 +108,13 @@
+         view.layoutSubtreeIfNeeded()
+         let source = data.url.path
+         let isCurrent = { [weak self] in self?.ticket == ticket && self?.active != nil }
++        if data.kind == "markdown", let provider = renderer as? any ChapterProgressProviding {
++            rail.scrollTarget = surface
++            provider.onChapterProgress = { [weak self] progress in
++                guard isCurrent() else { return }
++                self?.rail.update(progress)
++            }
++        }
+         let request = RenderRequest(
+             document: data, ticket: ticket, position: position, bookmark: bookmark, preferences: preferences,
+             reportPosition: { [weak self] position in
+@@ -128,6 +143,7 @@
+         guard isCurrent() else { throw CancellationError() }
+         progress.stopAnimation(nil)
+         progress.isHidden = true
++        if data.kind == "markdown", renderer is any ChapterProgressProviding { rail.setOutline(headings) }
+         onOutline?(renderer is any OutlineNavigating ? headings : [])
+     }
+ 
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/src/chapters.ts src/chapters.ts
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/src/chapters.ts	1970-01-01 08:00:00
++++ src/chapters.ts	2026-12-15 10:22:59
+@@ -0,0 +1,60 @@
++export interface ChapterProgress {
++  current: number;
++  fraction: number;
++  scrollable: boolean;
++  offsets?: number[];
++}
++
++// Measure on reflow, not on each scroll. Indices match the outline returned by render().
++export function observeChapters(article: HTMLElement, report: (state: ChapterProgress) => void) {
++  const nodes = [...article.querySelectorAll("h1,h2,h3,h4,h5,h6")];
++  let positions: number[] = [];
++  let dirty = true;
++  let timer = 0;
++  let last = "";
++  let target = -1;
++  function update() {
++    timer = 0;
++    if (!article.isConnected) return;
++    const height = document.documentElement.scrollHeight;
++    const range = Math.max(0, height - innerHeight);
++    const top = Math.min(range, Math.max(0, scrollY));
++    const fraction = range ? top / range : 0;
++    if (dirty) positions = nodes.map(node => node.getBoundingClientRect().top + scrollY);
++    let low = 0, high = positions.length;
++    while (low < high) {
++      const mid = (low + high) >>> 1;
++      if (positions[mid] <= top + 8) low = mid + 1;
++      else high = mid;
++    }
++    let current = Math.max(0, low - 1);
++    if (range > 0 && top >= range - 1) {
++      current = target >= 0 && positions[target] >= range - 1 ? target : positions.length - 1;
++    } else target = -1;
++    const key = `${current}/${Math.round(fraction * 1000)}`;
++    if (!dirty && key === last) return;
++    last = key;
++    const state: ChapterProgress = { current, fraction, scrollable: range > 1 };
++    if (dirty) state.offsets = positions.map(y => Math.max(0, Math.min(1, y / Math.max(1, height))));
++    dirty = false;
++    report(state);
++  }
++  // WebKit can suspend animation frames while its window is occluded.
++  function schedule() { if (!timer) timer = window.setTimeout(update, 32); }
++  function measure() { dirty = true; schedule(); }
++  const observer = new ResizeObserver(measure);
++  observer.observe(article);
++  addEventListener("resize", measure);
++  addEventListener("scroll", schedule, { passive: true });
++  schedule();
++  return {
++    measure,
++    jump(node: Element) { target = nodes.indexOf(node); schedule(); },
++    dispose() {
++      clearTimeout(timer);
++      observer.disconnect();
++      removeEventListener("resize", measure);
++      removeEventListener("scroll", schedule);
++    }
++  };
++}
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/src/main.ts src/main.ts
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/src/main.ts	2026-12-15 10:11:57
++++ src/main.ts	2026-12-15 10:14:02
+@@ -1,3 +1,4 @@
++import { observeChapters, type ChapterProgress } from "./chapters.ts";
+ import { createArticle, renderDiagrams, replaceCustomStyle, slugify } from "./article.ts";
+ import { prepareDocumentImages } from "./images.ts";
+ import { createJsonArticle } from "./json.ts";
+@@ -34,12 +35,15 @@
+ let positionArmed = false;
+ let positionOwner = 0;
+ 
+-function send(command: string, content: DocumentContent, value?: string | number): Promise<unknown> {
++let chapters: ReturnType<typeof observeChapters> | undefined;
++
++function send(command: string, content: DocumentContent, value?: string | number | ChapterProgress): Promise<unknown> {
+   return (window as unknown as NativeWebKit).webkit.messageHandlers.nacreDocument
+     .postMessage({ command, ticket: content.ticket, value });
+ }
+ 
+ function applyPreferences(preferences: Preferences): void {
++  chapters?.measure();
+   const root = document.documentElement;
+   const dark = preferences.appearance === "system" ? matchMedia("(prefers-color-scheme: dark)").matches
+     : preferences.appearance === "dark";
+@@ -95,7 +99,11 @@
+   let id: string;
+   try { id = decodeURIComponent(heading); } catch { id = heading; }
+   const destination = host.querySelector(`#${CSS.escape(id)}`);
+-  destination?.scrollIntoView();
++  if (destination) {
++    positionArmed = true;
++    chapters?.jump(destination);
++    destination.scrollIntoView();
++  }
+   return destination !== null;
+ }
+ 
+@@ -104,6 +112,8 @@
+ }
+ 
+ async function render(content: DocumentContent): Promise<Heading[]> {
++  chapters?.dispose();
++  chapters = undefined;
+   active = content;
+   clearTimeout(positionTimer);
+   initialScroll = content.scrollTop;
+@@ -146,6 +156,11 @@
+   host.replaceChildren(article);
+   window.scrollTo(0, 0);
+   const isCurrent = () => active === content && article.isConnected;
++  if (content.kind === "markdown") {
++    chapters = observeChapters(article, state => {
++      if (isCurrent()) void send("chapters", content, state).catch(() => undefined);
++    });
++  }
+   const outline = headings;
+   const restore = () => {
+     if (!isCurrent() || positionArmed) return;
+@@ -167,6 +182,7 @@
+     const diagrams = content.kind === "markdown" ? renderDiagrams(article) : Promise.resolve();
+     await Promise.allSettled([images, diagrams]);
+     if (!isCurrent()) return;
++    chapters?.measure();
+     restore();
+     positionArmed = true;
+     await send("position", content, currentPosition()).catch(() => undefined);
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/public/document.css public/document.css
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/public/document.css	2026-12-15 10:12:52
++++ public/document.css	2026-12-15 10:15:40
+@@ -11,6 +11,9 @@
+ }
+ html[data-width="full"] #write { width: 100%; }
+ #write > :first-child { margin-top: 0; }
++@media screen {
++    #write[data-kind="markdown"] { padding-right: clamp(58px, 6vw, 72px); }
++}
+ #write[data-kind="markdown"] {
+     background: var(--bg-write);
+     color: var(--fg-main);

@@ -18,6 +18,8 @@
 
 - [从单文件浏览所在目录](tasks/nacre-file-parent.md) — Completed (2026-12-15 13:49)
 
+- [Markdown 章节进度导航条](tasks/nacre-chapter-rail.md) — Completed (2026-12-15 10:35)
+
 - [设置窗口改用原生副标题](tasks/nacre-settings-subtitle.md) — Completed (2026-12-15 02:03)
 
 - [分栏文档列表与 Markdown 摘要优化](tasks/nacre-reading-list-polish.md) — Completed (2026-12-15 02:02)
