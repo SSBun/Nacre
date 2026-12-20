@@ -1,5 +1,7 @@
 # 任务索引
 
+- [设计可开关的本地开发诊断日志](tasks/nacre-development-logs.md) — Blocked (2026-12-13 00:29)
+
 - [实现 Markdown 即时排版编辑](tasks/nacre-markdown-live-editor.md) — Blocked (2026-12-12 23:16)
 
 - [规划 Markdown 文档编辑](tasks/nacre-markdown-editor.md) — Pending (2026-12-12 22:36)
