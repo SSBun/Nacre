@@ -6,6 +6,16 @@
 
 - [设置侧栏显示 Nacre 图标与名称](tasks/nacre-settings-brand.md) — Completed (2026-12-15 01:55)
 
+- [Phase 4 SwiftPM 分层模块与依赖验证](tasks/nacre-swiftpm-boundaries.md) — Completed (2026-12-15 00:45)
+
+- [Phase 3 资料库浏览流程与服务协议](tasks/nacre-library-flow.md) — Completed (2026-12-15 00:40)
+
+- [Nacre 第三、四阶段资料库解耦与编译边界](tasks/nacre-library-modules.md) — Completed (2026-12-15 00:46)
+
+- [Nacre 第二阶段应用层职责拆分](tasks/nacre-application-coordination.md) — Completed (2026-12-15 00:29)
+
+- [Nacre 分层架构、目录重组与渲染协议重构](tasks/nacre-layered-rendering.md) — Completed (2026-12-14 23:54)
+
 - [建立 Nacre 功能演进主题并归档原文](tasks/nacre-roadmap-topic.md) — Completed (2026-12-14 23:32)
 
 - [架构与阅读体验演进分析](tasks/nacre-design-exploration.md) — Completed (2026-12-14 19:42)

@@ -8,7 +8,8 @@
 | --- | --- |
 | `npm run check` | 正文模块 TypeScript 类型检查 |
 | `npm run build` | 生成应用内使用的正文资源 `dist/` |
-| `swift build` | 构建 Debug 原生可执行文件 |
+| `swift build --explicit-target-dependency-import-check error` | 构建 Debug 原生可执行文件，拒绝未声明的包内模块导入 |
+| `swift build --target NacreApplication --explicit-target-dependency-import-check error` | 单独构建应用层及其领域层依赖 |
 | `swift test` | 运行 Markdown 排版与文件保存的单元测试 |
 | `npm run dev` | 组装并启动 `.build/debug-app/Nacre.app` |
 | `npm run build:mac` | 组装 Release `.build/Nacre.app` |

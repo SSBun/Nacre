@@ -1,0 +1,380 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-swiftpm-boundaries",
+  "files": [
+    {
+      "path": "Package.swift",
+      "sha256": "ac3e8efd9eec89cb97f4c396a3de66e0f5eac1a6fe4d839f9fdcb9be797edec8",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "414144a1975d3f2cf4ee3b288f3f622d9e677438"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "33a80243de024c2b7bf3fd2bf50bb04e20ae586e",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "Tests/MarkdownEditorTests.swift",
+      "sha256": "1ee54cb55e09e1bf1956333c4d1dfa35dfd345a38ebc359c8c5c5c69b958c80c",
+      "git": {
+        "head": null,
+        "index": [
+          {
+            "mode": "100644",
+            "object": "a6a9e8f4290cbd6cbe31099a9271163f5a00da39",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "Tests/MarkdownFileTests.swift",
+      "sha256": "17ff001677f94fe08ba328c746e9ea8aca086ccf206de179bc389e5e803f7aa1",
+      "git": {
+        "head": null,
+        "index": [
+          {
+            "mode": "100644",
+            "object": "cfdf89378bc0e568951223655366a5991fad17b5",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "Tests/MarkdownLineTests.swift",
+      "sha256": "534183b919de824a3106c4ed901f2aaff56850ad1bbbb27e7e214a8aa78671c4",
+      "git": {
+        "head": null,
+        "index": [
+          {
+            "mode": "100644",
+            "object": "b4cb970da90df6349108fe9d1e89a316e14f24f4",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/architecture.md",
+      "sha256": "101d47351c0ab86c8fc5c1704834d7928809f018f7e1d092c01cb699f083ddc5",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "159592fd818519881cad3c55578e7c83e98a591f"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "b63ed73c469d77c811ee5b3cfae4d5c09e141690",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/development.md",
+      "sha256": "e743b2d2bd59e9087f358dd515cf2114bba52c526bd1993c368cb6ae774ffe92",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "14064d5bf3aa50c534b022971f4dbc31a74ac7bf"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "45fada39390ff60626e703687b92101fae128616",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/App/NacreApp.swift",
+      "sha256": "e4ca077ce4c6589d4bfa5c6f833e9dad7f91bd8d41184c8ee20b7b186cd1ba46",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Editing/DraftController.swift",
+      "sha256": "33b9965a8e7cdd3a185bc758e0edfa0d31261f1d12bbdee6cc1a758d38315928",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/LibraryCoordinator.swift",
+      "sha256": "ba638ab4e943aef467a9bbc0c9e1e028ea6fd1e51430c5917b4e2ff907ec63a4",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/LibraryIndex.swift",
+      "sha256": "df4ba94c4a1af451051d0ec45081b731e85b256df997e6e932a560225f8ddcf7",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/LibraryQuery.swift",
+      "sha256": "cafaed0c84bf39f2016bf23f2721107e607b53906017d53ed56c2c1a038a3a6b",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/LibraryServices.swift",
+      "sha256": "f43a9c382764aa1005a6aa2e276659b4d0bf46e63baf8ef9a7de03b464c2585d",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/LibraryState.swift",
+      "sha256": "036db156be8f5fc3ab9119d401672c8bedee5d2bd3b91004f83d15cd75a4a053",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Reading/DocumentRenderer.swift",
+      "sha256": "9a255ff6a8b95a3193d0b56834abc1aa17017698b7763ae8eac84960c68d19ea",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Reading/ReadingHistory.swift",
+      "sha256": "16b70b933e829011b884b37facc2b475a3448b854ae5c7a0e64c7d426d7b2069",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Reading/ReadingSession.swift",
+      "sha256": "e7fe8c5c461c3f0a258fc36610b6bfb6dece4e2e8a28d9dd4f1394347e1bd904",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Reading/TabController.swift",
+      "sha256": "e54ee765891328a50cc3eafd1b97314e4530cb55ac35d317f560b8cf797c9a34",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Workspace/WorkspaceCoordinator.swift",
+      "sha256": "61518619aa898a136d377a30765219edf1b2fb880f7845481ad39973c15e09e3",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Workspace/WorkspaceDiagnostics.swift",
+      "sha256": "02c9e0412002beaf3ca83f7d7af1999077d85fbbf0b3eb33f045554a95111859",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Workspace/WorkspaceServices.swift",
+      "sha256": "ffee9e3a0a693a6be061144071ca06991e6d2e9aff0204c6f01cb0cb9826538f",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Domain/DocumentData.swift",
+      "sha256": "1985eff7da3b5def9b68ec5562b9c32c325bedb9bc660ac5bdc77c9c2fd08bcb",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Domain/DocumentHeading.swift",
+      "sha256": "df0875ad2009fc64c9ae96d7dcf3e380a2e52e4c6adbbff7f07a23c4caec98d6",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Domain/Library.swift",
+      "sha256": "f78feb53e3b4c6efdeba8d6c39e213efc7c47577425b66c5b560b73baccb5256",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Domain/MarkdownFile.swift",
+      "sha256": "e59d5028c321c6f06410fbee9087b689676f0d9460c2a167911ba3f70d7bfaed",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Domain/MarkdownLine.swift",
+      "sha256": "c3f62de1925bbadc5658943feddf1720fa6673936097a8a47feff3fc0d3f082d",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Infrastructure/Diagnostics/DiagnosticLog.swift",
+      "sha256": "b72e13a60ddce97231996abcc8cbf58d4dc4bf050519de410d1f867c2dfec1d7",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Infrastructure/Diagnostics/DiagnosticLogFile.swift",
+      "sha256": "4798f4e265539c921b9010f1b7d4049c4582eac9af43c12cec90f3db2216ed46",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Infrastructure/Files/FileAccess.swift",
+      "sha256": "89a09aa55f0547fbc0c5b99debbcbc2d413882e58d3cd23f2fd29bf22e6ad75c",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Infrastructure/Persistence/LibraryStore.swift",
+      "sha256": "bf36fdd4de352a92e4d0d508876b4fca2b365850ed0e81168958b91280a19654",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Infrastructure/Rendering/PDFRenderer.swift",
+      "sha256": "8a69e818bf6484b66576a098ba00158dab00970caba46a0bc330297baa5130e7",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Infrastructure/Rendering/WebRenderer.swift",
+      "sha256": "a88485f1f891d8314b25372a319758bf2c460062f795e9a7067ef2b2798c4c8c",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibraryBrowser.swift",
+      "sha256": "6d1a1e63d85d0429d0d2ccbf1f0cc0d644747db5af557a8d8f56dded05151d85",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "sha256": "ac1812e91968fe1f9549f6dbef7da79e7e144e33a25517aa4cd71a5261d6cdc5",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "sha256": "c62a08fc9558fafb097b4ccc32f1e5d61c0e554c952a3229b6ff4b88561311b7",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Reading/DocumentInspector.swift",
+      "sha256": "87d0ae103ecdcf6ed7d474e3c28760a47fb3b841fed6ab155421a788614ec188",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Reading/DocumentReader.swift",
+      "sha256": "ebe929ea9aba3f5d11fa1d8dbf564fc2d0e481e93c4e74d2af25ec4463420008",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Reading/MarkdownEditor.swift",
+      "sha256": "01aa027f44ec0ba6082e185abc85683113c3517b67093441848223c188b70762",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Reading/ReadingPane.swift",
+      "sha256": "4f6b09bc7303ea12102e3fa87cbbd7855d84cbf4f8560ff76a0223894f56a792",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Settings/NacreSettings.swift",
+      "sha256": "c4b0c2b2bb928e6f71f2a0ba7fb440315988af5e3b772c6326291308e26d230c",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "scripts/macos.sh",
+      "sha256": "0e3a9e42ec79e2d37a62a3269f5c170a7bcd0b4ae5b6f7b63e2f87c880709ec2",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "19e3d2ad77248d61953bd34c766f943bcc9972bd"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "0c92cc4843729ccae1609aef8e6187be17dd639d",
+            "stage": 0
+          }
+        ]
+      }
+    }
+  ]
+}
