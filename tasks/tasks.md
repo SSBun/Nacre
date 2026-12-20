@@ -6,6 +6,10 @@
 
 - [设置侧栏显示 Nacre 图标与名称](tasks/nacre-settings-brand.md) — Completed (2026-12-15 01:55)
 
+- [建立 Nacre 功能演进主题并归档原文](tasks/nacre-roadmap-topic.md) — Completed (2026-12-14 23:32)
+
+- [架构与阅读体验演进分析](tasks/nacre-design-exploration.md) — Completed (2026-12-14 19:42)
+
 - [用 AppKit 改版 Nacre 设置窗口](tasks/nacre-full-size-settings.md) — Blocked (2026-12-13 00:41)
 
 - [设计可开关的本地开发诊断日志](tasks/nacre-development-logs.md) — Blocked (2026-12-13 00:29)
