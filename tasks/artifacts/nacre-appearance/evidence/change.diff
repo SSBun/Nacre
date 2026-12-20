@@ -1,0 +1,365 @@
+--- a/macOS/App/NacreApp.swift
++++ b/macOS/App/NacreApp.swift
+@@ -153,6 +153,7 @@
+         add(edit, "Find Previous", #selector(LibraryWindow.findPrevious), "g", [.command, .shift], target: library)
+ 
+         let view = submenu("View", in: main)
++        add(view, "Reading Appearance", #selector(LibraryWindow.showReadingAppearance), target: library)
+         add(view, "Focus Mode", #selector(LibraryWindow.toggleFocusMode), "f", [.command, .shift], target: library)
+         add(view, "Gallery View", #selector(LibraryWindow.galleryView), "2", target: library)
+         add(view, "List View", #selector(LibraryWindow.listView), "1", target: library)
+--- a/macOS/Domain/Library.swift
++++ b/macOS/Domain/Library.swift
+@@ -128,6 +128,9 @@
+     package var fontSize: Double = 18
+     package var lineHeight: Double = 1.78
+     package var readingWidth = "fixed"
++    package var paper: String?
++    package var columnWidth: Double?
++    package var paragraphSpacing: Double?
+     package var restoreSession = true
+     package var appearance = "system"
+     package var reduceTransparency = false
+@@ -138,6 +141,9 @@
+         if !font.hasPrefix("installed:") && !["theme", "system", "serif"].contains(font) { font = "theme" }
+         fontSize = fontSize.isFinite ? min(max(fontSize, 14), 28) : 18
+         lineHeight = lineHeight.isFinite ? min(max(lineHeight, 1.4), 2.4) : 1.78
++        if let paper, !["classic", "white", "paper", "graphite", "midnight"].contains(paper) { self.paper = nil }
++        if let columnWidth { self.columnWidth = min(1240, max(480, columnWidth)) }
++        if let paragraphSpacing { self.paragraphSpacing = min(2, max(0.2, paragraphSpacing)) }
+         if readingWidth != "full" { readingWidth = "fixed" }
+         if !["light", "dark"].contains(appearance) { appearance = "system" }
+     }
+--- a/macOS/Presentation/Library/LibraryWindow.swift
++++ b/macOS/Presentation/Library/LibraryWindow.swift
+@@ -12,6 +12,27 @@
+     private let split = NSSplitViewController()
+     private let sidebar = LibrarySidebar()
+     private let browser = LibraryBrowser()
++    private let appearancePanel = NSPopover()
++    private var canAdjustAppearance: Bool {
++        showingReader && activeEditor == nil && currentItem.map { ["markdown", "html"].contains(DocumentData.kind(of: $0.url)) } == true
++    }
++
++    @objc package func showReadingAppearance() {
++        guard canAdjustAppearance else { return }
++        if appearancePanel.isShown { appearancePanel.close(); return }
++        let panel = ReadingAppearance(store.state.preferences)
++        panel.changed = { [weak self] prefs in
++            guard let self else { return }
++            store.update { $0.preferences = prefs }
++            applyPreferences()
++        }
++        appearancePanel.contentViewController = panel
++        appearancePanel.behavior = .transient
++        let host = reading.view
++        appearancePanel.show(relativeTo: NSRect(x: host.bounds.maxX - 160, y: host.bounds.maxY - 8, width: 1, height: 1),
++                             of: host, preferredEdge: .minY)
++    }
++
+     private let focusMode = FocusMode()
+     private let readingList = ReadingList()
+     private var usesColumns: Bool { store.state.columns == true }
+@@ -740,6 +761,7 @@
+ 
+ extension LibraryWindow: WorkspacePresentation {
+     package func presentDocument(_ position: ReadingPosition, ticket: Int, focusEditor: Bool, context: DiagnosticContext?) {
++        appearancePanel.close()
+         if currentDraft?.isEditing == true { focusMode.leave() }
+         if focusMode.active { focusMode.list.select(currentItem) }
+         let keepListFocus = usesColumns && readingList.hasFocus && !focusEditor
+@@ -778,6 +800,7 @@
+     }
+ 
+     package func presentLibrary(ticket: Int, focus: Bool) {
++        appearancePanel.close()
+         focusMode.leave()
+         reader.clear(ticket)
+         refreshInspectorFileInfo()
+@@ -944,7 +967,7 @@
+ 
+ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemValidation {
+     package func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+-        [.focusMode, .add, .toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .mode, .search, .columnSearch, .listDivider, .documentTitle,
++        [.readingAppearance, .focusMode, .add, .toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .mode, .search, .columnSearch, .listDivider, .documentTitle,
+          .backToLibrary, .back, .forward, .openDocuments, .pdfOptions, .find, .documentActions,
+          .editMarkdown, .previewMarkdown, .saveMarkdown, .toggleDocumentSidebar, .inspectorTrackingSeparator]
+     }
+@@ -955,6 +978,7 @@
+         if focusMode.active {
+             var controls: [NSToolbarItem.Identifier] = [.focusMode, .flexibleSpace]
+             if reader.supportsPageControls { controls.append(.pdfOptions) }
++            if canAdjustAppearance { controls.append(.readingAppearance) }
+             if canSearchDocument { controls.append(.find) }
+             return controls + [.documentActions]
+         }
+@@ -979,6 +1003,7 @@
+                 items.append(activeEditor == nil ? .editMarkdown : .previewMarkdown)
+                 if currentDraft != nil { items.append(.saveMarkdown) }
+             }
++            if canAdjustAppearance { items.append(.readingAppearance) }
+             if activeEditor == nil { items.append(.focusMode) }
+             if canSearchDocument { items.append(.find) }
+             items.append(.documentActions)
+@@ -1033,6 +1058,8 @@
+             configure(item, "square.and.arrow.down", String(localized: "Save Markdown"), #selector(saveMarkdown))
+             item.visibilityPriority = .high
+             item.autovalidates = false
++        case .readingAppearance:
++            configure(item, "textformat.size", String(localized: "Reading Appearance"), #selector(showReadingAppearance))
+         case .focusMode:
+             configure(item, focusMode.active ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
+                       String(localized: "Focus Mode"), #selector(toggleFocusMode))
+@@ -1190,6 +1217,7 @@
+ 
+     package func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+         switch menuItem.action {
++        case #selector(showReadingAppearance): return canAdjustAppearance
+         case #selector(toggleFocusMode):
+             menuItem.state = focusMode.active ? .on : .off
+             return showingReader && activeEditor == nil
+@@ -1236,6 +1264,7 @@
+     static let openDocuments = Self("openDocuments")
+     static let toggleDocumentSidebar = Self("toggleDocumentSidebar")
+     static let pdfOptions = Self("pdfOptions")
++    static let readingAppearance = Self("readingAppearance")
+     static let focusMode = Self("focusMode")
+     static let find = Self("findInDocument")
+     static let documentActions = Self("documentActions")
+--- a/macOS/Presentation/Reading/ReadingAppearance.swift
++++ b/macOS/Presentation/Reading/ReadingAppearance.swift
+@@ -0,0 +1,127 @@
++import AppKit
++import NacreDomain
++
++@MainActor
++final class ReadingAppearance: NSViewController {
++    var changed: ((ReaderPreferences) -> Void)?
++    private var preferences: ReaderPreferences
++    private let theme = NSPopUpButton()
++    private let font = NSPopUpButton()
++    private let themes = ["classic", "paper", "white", "graphite", "midnight"]
++    private let fonts = ["theme", "system", "serif"] + NSFontManager.shared.availableFontFamilies.sorted().map { "installed:" + $0 }
++    private let fields: [(String, WritableKeyPath<ReaderPreferences, Double>, Double, Double)] = [
++        (String(localized: "Font Size"), \.fontSize, 14, 28),
++        (String(localized: "Line Height"), \.lineHeight, 1.4, 2.4)
++    ]
++    private var sliders: [NSSlider] = []
++    private var labels: [NSTextField] = []
++
++    init(_ preferences: ReaderPreferences) {
++        self.preferences = preferences
++        super.init(nibName: nil, bundle: nil)
++    }
++    required init?(coder: NSCoder) { nil }
++
++    override func loadView() {
++        let stack = NSStackView()
++        stack.orientation = .vertical
++        stack.alignment = .leading
++        stack.spacing = 12
++        stack.edgeInsets = NSEdgeInsets(top: 18, left: 18, bottom: 16, right: 18)
++        let title = NSTextField(labelWithString: String(localized: "Reading Appearance"))
++        title.font = .boldSystemFont(ofSize: 15)
++        stack.addArrangedSubview(title)
++        let names = [String(localized: "Classic"), String(localized: "Paper"), String(localized: "White"),
++                     String(localized: "Graphite"), String(localized: "Midnight")]
++        for (index, hex) in [0xfaf7ef, 0xf5f2ea, 0xffffff, 0x292c30, 0x17191c].enumerated() {
++            theme.addItem(withTitle: names[index])
++            theme.lastItem?.image = NSImage(size: NSSize(width: 16, height: 16), flipped: false) { rect in
++                let path = NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1))
++                NSColor(srgbRed: CGFloat(hex >> 16) / 255, green: CGFloat(hex >> 8 & 255) / 255,
++                        blue: CGFloat(hex & 255) / 255, alpha: 1).setFill()
++                path.fill()
++                NSColor.separatorColor.setStroke()
++                path.stroke()
++                return true
++            }
++        }
++        for (index, key) in fonts.enumerated() {
++            let presets = [String(localized: "Theme Default"), String(localized: "System"), String(localized: "Serif")]
++            font.menu?.addItem(withTitle: index < 3 ? presets[index] : String(key.dropFirst(10)), action: nil, keyEquivalent: "")
++        }
++        for (label, menu) in [(String(localized: "Theme"), theme), (String(localized: "Reading Font"), font)] {
++            menu.target = self
++            menu.action = #selector(selectMenu)
++            menu.widthAnchor.constraint(equalToConstant: 194).isActive = true
++            menu.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
++            menu.setAccessibilityLabel(label)
++            stack.addArrangedSubview(row(label, menu))
++        }
++        let specs = fields.map { ($0.0, $0.2, $0.3) } + [(String(localized: "Reading Width"), 480, 1240), (String(localized: "Paragraph Spacing"), 0.2, 2)]
++        for (name, lower, upper) in specs {
++            let slider = NSSlider(value: lower, minValue: lower, maxValue: upper, target: self, action: #selector(slide))
++            slider.isContinuous = true
++            slider.setAccessibilityLabel(name)
++            slider.widthAnchor.constraint(equalToConstant: 142).isActive = true
++            sliders.append(slider)
++            let label = NSTextField(labelWithString: "")
++            label.alignment = .right
++            label.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
++            label.widthAnchor.constraint(equalToConstant: 46).isActive = true
++            labels.append(label)
++            stack.addArrangedSubview(row(name, slider, label))
++        }
++        stack.addArrangedSubview(NSButton(title: String(localized: "Reset to Defaults"), target: self, action: #selector(reset)))
++        view = stack
++        refresh()
++        preferredContentSize = stack.fittingSize
++    }
++
++    private func row(_ title: String, _ controls: NSView...) -> NSStackView {
++        let label = NSTextField(labelWithString: title)
++        label.widthAnchor.constraint(equalToConstant: 132).isActive = true
++        return NSStackView(views: [label] + controls)
++    }
++
++    private func refresh() {
++        theme.selectItem(at: themes.firstIndex(of: preferences.paper ?? "classic") ?? 0)
++        font.selectItem(at: fonts.firstIndex(of: preferences.font) ?? 0)
++        let values: [Double] = [preferences.fontSize, preferences.lineHeight, preferences.columnWidth ?? 940, preferences.paragraphSpacing ?? 0.72]
++        for (index, value) in values.enumerated() {
++            sliders[index].doubleValue = value
++            labels[index].stringValue = index == 2 && preferences.readingWidth == "full" ? "↔" : value.formatted(.number.precision(.fractionLength(0...2)))
++        }
++    }
++
++    @objc private func selectMenu(_ sender: NSPopUpButton) {
++        guard sender.indexOfSelectedItem >= 0 else { return }
++        if sender === theme { preferences.paper = themes[sender.indexOfSelectedItem] }
++        else { preferences.font = fonts[sender.indexOfSelectedItem] }
++        changed?(preferences)
++    }
++
++    @objc private func slide(_ sender: NSSlider) {
++        guard let index = sliders.firstIndex(of: sender) else { return }
++        let value = (sender.doubleValue * 100).rounded() / 100
++        if index < fields.count { preferences[keyPath: fields[index].1] = value }
++        else if index == 2 {
++            preferences.readingWidth = "fixed"
++            preferences.columnWidth = value.rounded()
++        } else { preferences.paragraphSpacing = value }
++        refresh()
++        changed?(preferences)
++    }
++
++    @objc private func reset() {
++        let defaults = ReaderPreferences()
++        preferences.font = defaults.font
++        preferences.fontSize = defaults.fontSize
++        preferences.lineHeight = defaults.lineHeight
++        preferences.readingWidth = defaults.readingWidth
++        preferences.columnWidth = nil
++        preferences.paragraphSpacing = nil
++        preferences.paper = nil
++        refresh()
++        changed?(preferences)
++    }
++}
+--- a/macOS/Resources/en.lproj/Localizable.strings
++++ b/macOS/Resources/en.lproj/Localizable.strings
+@@ -159,6 +159,16 @@
+ "Undated" = "Undated";
+ "Unsupported document request." = "Unsupported document request.";
+ "Use an opaque sidebar" = "Use an opaque sidebar";
++"Reading Appearance" = "Reading Appearance";
++"Classic" = "Classic";
++"Paper" = "Paper";
++"White" = "White";
++"Graphite" = "Graphite";
++"Midnight" = "Midnight";
++"Font Size" = "Font Size";
++"Line Height" = "Line Height";
++"Paragraph Spacing" = "Paragraph Spacing";
++"Reset to Defaults" = "Reset to Defaults";
+ "Focus Mode" = "Focus Mode";
+ "%lld min left" = "%lld min left";
+ "View" = "View";
+--- a/macOS/Resources/zh-Hans.lproj/Localizable.strings
++++ b/macOS/Resources/zh-Hans.lproj/Localizable.strings
+@@ -159,6 +159,16 @@
+ "Undated" = "无日期";
+ "Unsupported document request." = "不支持此文档请求。";
+ "Use an opaque sidebar" = "使用不透明侧栏";
++"Reading Appearance" = "阅读外观";
++"Classic" = "经典";
++"Paper" = "纸张";
++"White" = "纯白";
++"Graphite" = "石墨";
++"Midnight" = "午夜";
++"Font Size" = "字号";
++"Line Height" = "行高";
++"Paragraph Spacing" = "段落间距";
++"Reset to Defaults" = "恢复默认设置";
+ "Focus Mode" = "专注模式";
+ "%lld min left" = "约剩 %lld 分钟";
+ "View" = "显示";
+--- a/public/document.css
++++ b/public/document.css
+@@ -4,7 +4,7 @@
+ html, body { margin: 0; color: CanvasText; background: Canvas; }
+ body { font: 1rem/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }
+ #write {
+-    width: min(100%, 940px);
++    width: min(100%, var(--column-width, 940px));
+     margin: 0 auto;
+     padding: clamp(26px, 5vw, 64px) clamp(20px, 6vw, 72px) 72px;
+     min-height: 100vh;
+@@ -27,7 +27,34 @@
+ #write h1 { font-size: 2em; }
+ #write h2 { font-size: 1.5em; }
+ #write h3 { font-size: 1.22em; }
+-#write p, #write ul, #write ol { margin: .72em 0; }
++#write p, #write ul, #write ol { margin: var(--paragraph-gap, .72em) 0; }
++@media screen {
++    html[data-paper="classic"] { --sheet: #faf7ef; }
++    html[data-paper="paper"] { --sheet: #f5f2ea; }
++    html[data-paper="white"] { --sheet: #fff; }
++    html[data-paper="graphite"] { --sheet: #292c30; }
++    html[data-paper="midnight"] { --sheet: #17191c; }
++    html[data-paper]:is([data-kind="markdown"], [data-kind="html"]) {
++        color-scheme: light;
++        --ink: #252d29;
++        --link: #126658;
++    }
++    html[data-paper]:is([data-paper="graphite"], [data-paper="midnight"]) {
++        color-scheme: dark;
++        --ink: #e4e6e8;
++        --link: #8ad7c6;
++    }
++    html[data-paper]:is([data-kind="markdown"], [data-kind="html"]) :is(body, #write) {
++        background-color: var(--sheet);
++        color: var(--ink);
++        --fg-heading: var(--ink);
++        --accent-deep: var(--link);
++        --bg-quote: color-mix(in srgb, var(--ink) 6%, var(--sheet));
++        --fg-muted: color-mix(in srgb, var(--ink) 72%, var(--sheet));
++        --bg-soft: var(--bg-quote);
++        --bg-inline-code: var(--bg-quote);
++    }
++}
+ #write img { max-width: 100%; height: auto; vertical-align: middle; }
+ #write img[hidden] { display: none; }
+ #write figure { margin: .9em 0; }
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -8,6 +8,9 @@
+   fontSize: number;
+   lineHeight: number;
+   readingWidth: string;
++  paper?: string;
++  columnWidth?: number;
++  paragraphSpacing?: number;
+   appearance: string;
+ }
+ 
+@@ -49,6 +52,9 @@
+     : preferences.appearance === "dark";
+   root.dataset.appearance = dark ? "dark" : "light";
+   root.dataset.width = preferences.readingWidth;
++  root.dataset.paper = preferences.paper ?? "classic";
++  root.style.setProperty("--column-width", `${preferences.columnWidth ?? 940}px`);
++  root.style.setProperty("--paragraph-gap", `${preferences.paragraphSpacing ?? 0.72}em`);
+   root.style.setProperty("--reader-size", `${preferences.fontSize}px`);
+   root.style.setProperty("--reader-leading", String(preferences.lineHeight));
+   root.style.removeProperty("--reader-font");

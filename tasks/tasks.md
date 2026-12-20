@@ -2,6 +2,8 @@
 
 - [设置窗口多语言与品牌导航](tasks/nacre-settings-language.md) — Completed (2026-12-15 17:08)
 
+- [降低阅读字号下限并按整数调节](tasks/nacre-font-steps.md) — Completed (2026-12-15 17:01)
+
 - [文件写操作与实时刷新](tasks/nacre-organize-files.md) — Completed (2026-12-15 17:35)
 
 - [本地标签管理与筛选](tasks/nacre-organize-tags.md) — Completed (2026-12-15 17:16)
@@ -13,6 +15,8 @@
 - [跨资料库快速打开](tasks/nacre-quick-open.md) — Completed (2026-12-15 16:36)
 
 - [独立于标签的文档阅读记录](tasks/nacre-continue-reading.md) — Completed (2026-12-15 16:31)
+
+- [阅读外观即时调整](tasks/nacre-appearance.md) — Completed (2026-12-15 16:18)
 
 - [专注阅读与边缘操作](tasks/nacre-focus-mode.md) — Completed (2026-12-15 16:13)
 

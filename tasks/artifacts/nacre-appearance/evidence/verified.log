@@ -1,0 +1,10 @@
+macOS/App/NacreApp.swift: OK
+macOS/Domain/Library.swift: OK
+macOS/Presentation/Library/LibraryWindow.swift: OK
+macOS/Presentation/Reading/ReadingAppearance.swift: OK
+macOS/Resources/en.lproj/Localizable.strings: OK
+macOS/Resources/zh-Hans.lproj/Localizable.strings: OK
+public/document.css: OK
+src/main.ts: OK
+56a47cabf7abbb46b08ca25a7884a05df2aaec9b462f0fdcc7f633d3972ab9e1  tasks/artifacts/nacre-appearance/evidence/changed.png
+093b35e08d4d60ab8e3bb87bdcbb103daae7becf9018df1c6a6460d3464a4d5a  tasks/artifacts/nacre-appearance/evidence/finalnight.png

@@ -1,0 +1,72 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-font-steps",
+  "files": [
+    {
+      "path": "macOS/Domain/Library.swift",
+      "sha256": "125fdd14e42ca63a9813fbcb96970ad343b9f90d4b28c5139ac70222e1e181ad",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Reading/ReadingAppearance.swift",
+      "sha256": "2aeef33d1b3788709a3dce79f57087b733544280cb6d12e72df8f11282b3d389",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Settings/NacreSettings.swift",
+      "sha256": "87510ca7929aa2b19359f038ef08afe662c6bbe4e2fa8df74410cd830eff27ba",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "sha256": "4817d8025b5cb66e3b417efeee36e977568ab644c6a12cccef6aecc9dab804a0",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "2a566385000f41872a0f4cca279e44db8a4fc093"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "b6278510b2aad964a57de0c2a32609be2b399842",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "sha256": "5bb9cbf998de0e0a475d2d3a27e04918d749d193c5923968e5da8bfb417b0ca6",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "83e0c9e0896fc7bb1aa940c31ad9629185091b23"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "cbf911b7ee472632130a0b7b2be058c6f58bb577",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-font-steps/evidence/slider.log",
+      "sha256": "d6c49958d43f2d7095fae868b13e01d4c09d19712a96f82652020a89928379d9",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    }
+  ]
+}
