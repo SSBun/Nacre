@@ -1,6 +1,6 @@
 # 任务索引
 
-- [启动开发版前退出旧 Nacre 实例](tasks/nacre-dev-single-instance.md) — Completed (2026-12-12 16:52)
+- [启动开发版前退出旧 Nacre 实例](tasks/nacre-dev-single-instance.md) — Completed (2026-12-13 00:54)
 
 - [用 AppKit 重写 Nacre 阅读器](tasks/nacre-appkit-rewrite.md) — Blocked (2026-12-12 16:27)
 

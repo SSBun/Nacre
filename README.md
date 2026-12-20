@@ -42,4 +42,4 @@ npm run dev
 - [贡献与问题反馈](docs/contributing.md)
 - [授权说明](docs/licensing.md)
 
-应用标识为 `com.linguamark.reader`。新版会读取既有目录和路径授权，并将旧收藏、最近记录、阅读设置与会话导入本机状态。 [架构说明](docs/architecture.md)
+应用标识为 `com.ssbun.nacre`。首次启动会从旧标识 `com.linguamark.reader` 导入已有设置、收藏、最近记录与会话；新授权文件不存在时兼容读取旧路径授权，后续写入新标识的目录。旧数据保留。 [架构说明](docs/architecture.md)

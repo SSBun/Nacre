@@ -1,0 +1,40 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-dev-single-instance",
+  "files": [
+    {
+      "path": "docs/development.md",
+      "sha256": "5a7bedf59c6ce507f25cc46e275369cb809acf3a23eb9c68956bbfd97287dce8",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "14064d5bf3aa50c534b022971f4dbc31a74ac7bf"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "14064d5bf3aa50c534b022971f4dbc31a74ac7bf",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "scripts/macos.sh",
+      "sha256": "048931175db37ef6c7b6933a1848d865dc29a209f4ebd904594ab01943f008a9",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "19e3d2ad77248d61953bd34c766f943bcc9972bd"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "19e3d2ad77248d61953bd34c766f943bcc9972bd",
+            "stage": 0
+          }
+        ]
+      }
+    }
+  ]
+}
