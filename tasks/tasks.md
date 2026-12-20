@@ -20,6 +20,8 @@
 
 - [专注阅读与边缘操作](tasks/nacre-focus-mode.md) — Completed (2026-12-15 16:13)
 
+- [Nacre 四项 P0 阅读体验集成](tasks/nacre-p0.md) — Completed (2026-12-15 16:43)
+
 - [分栏文件树默认显示文件并增加悬停反馈](tasks/nacre-sidebar-hover.md) — Completed (2026-12-15 15:55)
 
 - [固定布局切换控件位置](tasks/nacre-layout-position.md) — Completed (2026-12-15 14:14)

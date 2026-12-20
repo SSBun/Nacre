@@ -1,0 +1,12 @@
+docs/architecture.md: OK
+docs/usage.md: OK
+macOS/Application/Reading/TabController.swift: OK
+macOS/Domain/Library.swift: OK
+macOS/Infrastructure/Rendering/WebRenderer.swift: OK
+macOS/Presentation/Reading/FocusMode.swift: OK
+src/main.ts: OK
+c950e1bda5acb0008b00f2bc8c40837034319dd0287ed600bb2c442651a694b4  tasks/artifacts/nacre-p0/evidence/atreturn.png
+dfc0f41d1e517ba9209fff9097011cca0765fdbedcbb1aaacbd8a3d4949ac537  tasks/artifacts/nacre-p0/evidence/focusedjump.png
+ea2fe5d182cdc76b7b6eda7350355f1e7f35ae6fadf8bb20345c677a0a7796f0  tasks/artifacts/nacre-p0/evidence/left3.png
+c8c76bf9a419c665c5d8643e5ce43f7e8e6e5b6b9280871758337ee1feaa8078  tasks/artifacts/nacre-p0/evidence/top.png
+e68d1def246e5963e1faadcb16745ffc44c3cb11a5eaa3a7c783823fab9c87ae  tasks/artifacts/nacre-p0/evidence/twofocus.png
