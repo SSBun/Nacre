@@ -14,6 +14,8 @@
 
 - [固定布局切换控件位置](tasks/nacre-layout-position.md) — Completed (2026-12-15 14:14)
 
+- [Markdown 滚动条与右侧检查器动画](tasks/nacre-reader-toggle.md) — Completed (2026-12-15 14:12)
+
 - [从单文件浏览所在目录](tasks/nacre-file-parent.md) — Completed (2026-12-15 13:49)
 
 - [设置窗口改用原生副标题](tasks/nacre-settings-subtitle.md) — Completed (2026-12-15 02:03)
@@ -39,6 +41,8 @@
 - [建立 Nacre 功能演进主题并归档原文](tasks/nacre-roadmap-topic.md) — Completed (2026-12-14 23:32)
 
 - [架构与阅读体验演进分析](tasks/nacre-design-exploration.md) — Completed (2026-12-14 19:42)
+
+- [添加文档右侧栏](tasks/nacre-document-inspector.md) — Blocked (2026-12-13 11:50)
 
 - [侧栏文件树直接预览文件](tasks/nacre-sidebar-file-tree.md) — Blocked (2026-12-13 10:02)
 

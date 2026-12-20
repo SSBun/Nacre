@@ -1,0 +1,157 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-document-inspector",
+  "files": [
+    {
+      "path": "docs/usage.md",
+      "sha256": "dc121c2c340682da21c9b8a3bb8adeb1503d504cf8015a8827d3cd2c87c9e48e",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "a3e7741a3e3c4f7fe4cb64d227c843b9f3bb245d"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "a3e7741a3e3c4f7fe4cb64d227c843b9f3bb245d",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/DocumentInspector.swift",
+      "sha256": "2d629a2fda4bc0e9c02436022bf50ac9492110c7e1d243ad85e1fb46d6cb9838",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/DocumentReader.swift",
+      "sha256": "c98d0105090517723d8d0acee99fbe132a62c3c644037c47e8a37afe5d6c18a6",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "34dec09526f91914ef4a8b0b4b8e9424c618b05f"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "34dec09526f91914ef4a8b0b4b8e9424c618b05f",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/FileAccess.swift",
+      "sha256": "6e0e51828aab958f7297febb72477af6883ea5a44f35f2e3fdb9c12d57cc59cb",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "3b82023ae9f51482cff2a6248f039b831d3798ed"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "3b82023ae9f51482cff2a6248f039b831d3798ed",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/LibraryWindow.swift",
+      "sha256": "c16ee54771ef147dbfe6b7b5a89de9554a72e2f7802571f345e143b43aa5e588",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e95f3d6db0236adb678d009bf1a641f112753d8b"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e95f3d6db0236adb678d009bf1a641f112753d8b",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/NacreApp.swift",
+      "sha256": "d0658d21de5b588e7e5977f0bba76c334311a67b5d6af575e9baf31c7441bee2",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "185382bcd3ef9ea4015030dc76af858d28f85939"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "185382bcd3ef9ea4015030dc76af858d28f85939",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "sha256": "11f5a2351b7574e21f9680d67c671046c551c653f92e9d56b0513fabac6b3479",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "2a566385000f41872a0f4cca279e44db8a4fc093"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "2a566385000f41872a0f4cca279e44db8a4fc093",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "sha256": "d474e50c513ccf85fae2b5e4828c4350c53a539aa7200025d8925b86a729fdb9",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "83e0c9e0896fc7bb1aa940c31ad9629185091b23"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "83e0c9e0896fc7bb1aa940c31ad9629185091b23",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-document-inspector/evidence/contents.png",
+      "sha256": "8d7e6f12264be8ee329eaffca5b3d87c9a887974ba2eef029386da0dc8d4535d",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-document-inspector/evidence/file-info.png",
+      "sha256": "38e4f4beab1a56ed77d6bd5a23812095d0300b3db7e153bd7a8edacd4ddf3e77",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-document-inspector/evidence/pdf-outline.png",
+      "sha256": "9bc2183034bc3e9791a605b45b48a471695fb15bce14534b012bfe7615fbf48d",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    }
+  ]
+}

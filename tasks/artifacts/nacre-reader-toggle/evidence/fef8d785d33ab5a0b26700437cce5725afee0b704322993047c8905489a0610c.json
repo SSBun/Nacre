@@ -1,0 +1,31 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-reader-toggle",
+  "files": [
+    {
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "sha256": "2440469f68f56c588f3231831e0fde6972984140f85e0ac3c4e58bae0865663c",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "public/document.css",
+      "sha256": "1cb21338883c2f1060520f4de1154d5b225b337df682bc836628daab19a683fe",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "3067d8a3d71f44db3fbba99d612509f9b4c061bf"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "3067d8a3d71f44db3fbba99d612509f9b4c061bf",
+            "stage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/../tmp.Ji4Ltm1ylD/document.css	2026-12-15 14:09:59
++++ public/document.css	2026-12-15 14:10:14
+@@ -12,6 +12,8 @@
+ html[data-width="full"] #write { width: 100%; }
+ #write > :first-child { margin-top: 0; }
+ @media screen {
++    html[data-kind="markdown"] { scrollbar-width: none; }
++    html[data-kind="markdown"]::-webkit-scrollbar:vertical { width: 0; }
+     #write[data-kind="markdown"] { padding-right: clamp(58px, 6vw, 72px); }
+ }
+ #write[data-kind="markdown"] {
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.dLvM4FARoC/../tmp.Ji4Ltm1ylD/LibraryWindow.swift	2026-12-15 14:09:59
++++ macOS/Presentation/Library/LibraryWindow.swift	2026-12-15 14:12:16
+@@ -509,7 +509,8 @@
+         let opening = inspectorItem.isCollapsed
+         wantsInspector = opening
+         UserDefaults.standard.set(opening, forKey: "NacreInspectorVisible")
+-        arrangeColumns(reading: true, revealInspector: opening)
++        let animate = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
++        arrangeColumns(reading: true, revealInspector: opening, animateToggle: animate)
+         updateToolbar()
+         if opening { refreshInspectorFileInfo() }
+     }
+@@ -824,7 +825,8 @@
+         reader.showsContents = !inspectorItem.isCollapsed && !inspector.showsFileInfo
+     }
+ 
+-    private func arrangeColumns(reading: Bool, revealSidebar: Bool = false, revealInspector: Bool = false) {
++    private func arrangeColumns(reading: Bool, revealSidebar: Bool = false, revealInspector: Bool = false,
++                                animateToggle: Bool = false) {
+         guard layoutReady, !arranging, let window else { return }
+         arranging = true
+         defer { arranging = false }
+@@ -841,11 +843,29 @@
+         let moveFocus = (readingList.hasFocus && (!listVisible || inlineList != useInline)) ||
+             (!sidebarVisible && sidebar.hasKeyboardFocus)
+         let panes = [(sidebarItem, sidebarVisible), (listItem, paired), (inspectorItem, inspectorVisible)]
+-        for (item, visible) in panes where !visible && !item.isCollapsed { item.isCollapsed = true }
+-        for (item, visible) in panes where visible && item.isCollapsed { item.isCollapsed = false }
+-        if paired {
+-            DispatchQueue.main.async { [weak self] in self?.restoreListWidth() }
++        func applyVisibility() {
++            for (item, visible) in panes where !visible && !item.isCollapsed {
++                (animateToggle ? item.animator() : item).isCollapsed = true
++            }
++            for (item, visible) in panes where visible && item.isCollapsed {
++                (animateToggle ? item.animator() : item).isCollapsed = false
++            }
+         }
++        if animateToggle {
++            NSAnimationContext.runAnimationGroup { context in
++                context.duration = 0.22
++                context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
++                applyVisibility()
++            } completionHandler: { [weak self] in
++                DispatchQueue.main.async {
++                    self?.updateChapterVisibility()
++                    self?.restoreListWidth()
++                }
++            }
++        } else {
++            applyVisibility()
++            if paired { DispatchQueue.main.async { [weak self] in self?.restoreListWidth() } }
++        }
+         if inlineList != useInline {
+             inlineList = useInline
+             mountList(in: inlineList ? content : listHost)
+@@ -880,7 +900,7 @@
+ 
+ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemValidation {
+     package func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+-        [.add, .toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .mode, .columnMode, .search, .columnSearch, .listDivider, .documentTitle,
++        [.add, .toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .mode, .search, .columnSearch, .listDivider, .documentTitle,
+          .backToLibrary, .back, .forward, .openDocuments, .pdfOptions, .find, .documentActions,
+          .editMarkdown, .previewMarkdown, .saveMarkdown, .toggleDocumentSidebar, .inspectorTrackingSeparator]
+     }
+@@ -892,7 +912,6 @@
+         var items: [NSToolbarItem.Identifier] = compact ? [.toggleSidebar] : [.add, .toggleSidebar, .sidebarTrackingSeparator]
+         let hasList = usesColumns && !listItem.isCollapsed
+         if usesColumns && (hasList || !showingReader) {
+-            if !compact || !hasList { items.append(.columnMode) }
+             items.append(.columnSearch)
+             if hasList { items.append(.listDivider) }
+         }
+@@ -914,9 +933,10 @@
+             items.append(.documentActions)
+         } else {
+             if workspace.tabs.history.canGoForward { items.append(.forward) }
+-            if !usesColumns { items.append(contentsOf: [.mode, .search]) }
++            if !usesColumns { items.append(.search) }
+         }
+         if showingReader { items.append(.toggleDocumentSidebar) }
++        if !showingReader || usesColumns { items.append(.mode) }
+         items.append(.inspectorTrackingSeparator)
+         return items
+     }
+@@ -973,19 +993,8 @@
+             mode.setAccessibilityLabel(String(localized: "Document View Mode"))
+             mode.selectedSegment = modeIndex
+             item.label = String(localized: "Document View Mode")
++            item.visibilityPriority = .user
+             item.view = mode
+-        case .columnMode:
+-            let button = NSMenuToolbarItem(itemIdentifier: identifier)
+-            button.label = String(localized: "Document View Mode")
+-            button.image = LibraryInk.image("rectangle.split.3x1")
+-            let menu = NSMenu()
+-            for (title, action) in [(String(localized: "List View"), #selector(listView)),
+-                                    (String(localized: "Gallery View"), #selector(galleryView)),
+-                                    (String(localized: "Columns View"), #selector(columnsView))] {
+-                menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
+-            }
+-            button.menu = menu
+-            return button
+         case .columnSearch:
+             item.label = String(localized: "Search Library")
+             item.visibilityPriority = .user
+@@ -1043,7 +1052,6 @@
+         mode.selectedSegment = modeIndex
+         for item in toolbar.items {
+             switch item.itemIdentifier {
+-            case .columnMode: break
+             case .documentTitle:
+                 item.label = window?.title ?? ""
+                 (item.view as? NSTextField)?.stringValue = item.label
+@@ -1166,7 +1174,6 @@
+     static let listDivider = Self("listDivider")
+     static let documentTitle = Self("documentTitle")
+     static let mode = Self("viewMode")
+-    static let columnMode = Self("columnMode")
+     static let columnSearch = Self("columnSearch")
+     static let search = Self("librarySearch")
+     static let openDocuments = Self("openDocuments")
