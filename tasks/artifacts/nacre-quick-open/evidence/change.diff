@@ -1,0 +1,274 @@
+--- a/macOS/App/NacreApp.swift
++++ b/macOS/App/NacreApp.swift
+@@ -125,6 +125,7 @@
+         add(app, "Quit Nacre", #selector(NSApplication.terminate(_:)), "q", target: NSApp)
+ 
+         let file = submenu("File", in: main)
++        add(file, "Quick Open…", #selector(LibraryWindow.quickOpen), "k", target: library)
+         add(file, "Open…", #selector(LibraryWindow.chooseFile), "o", target: library)
+         add(file, "Add Folder…", #selector(LibraryWindow.chooseFolder), "o", [.command, .shift], target: library)
+         file.addItem(.separator())
+--- a/macOS/Application/Library/LibraryCoordinator.swift
++++ b/macOS/Application/Library/LibraryCoordinator.swift
+@@ -23,6 +23,10 @@
+ 
+     deinit { scanTask?.cancel() }
+ 
++    package func quickOpen(headings: [DocumentHeading]) -> QuickOpenIndex {
++        QuickOpenIndex(documents: index.documents, state: store.state, headings: headings)
++    }
++
+     package func result() -> LibraryResult {
+         query.result(in: index, state: store.state, scanning: scanning, notice: scanErrors.first)
+     }
+--- a/macOS/Application/Library/QuickOpenIndex.swift
++++ b/macOS/Application/Library/QuickOpenIndex.swift
+@@ -0,0 +1,54 @@
++import Foundation
++import NacreDomain
++
++package struct QuickOpenIndex {
++    package enum Destination {
++        case document(LibraryItem)
++        case heading(String)
++    }
++
++    package struct Match {
++        package let title: String
++        package let detail: String
++        package let destination: Destination
++        fileprivate let key: String
++    }
++
++    private let files: [Match]
++    private let outline: [Match]
++
++    init(documents: [LibraryDocument], state: LibraryState, headings: [DocumentHeading]) {
++        var seen = Set<String>()
++        let items = state.recents + state.favorites + state.tabs.compactMap(\.item) + documents.map(\.item)
++        files = items.compactMap { item in
++            guard !item.isDirectory, item.isValid, seen.insert(item.path).inserted else { return nil }
++            let detail = (item.url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
++            return Match(title: item.title, detail: detail, destination: .document(LibraryItem(path: item.path, directory: false)),
++                         key: Self.fold(item.path))
++        }
++        outline = headings.map { heading in
++            Match(title: heading.title, detail: "H\(heading.level)", destination: .heading(heading.id), key: Self.fold(heading.title))
++        }
++    }
++
++    private static func fold(_ value: String) -> String {
++        value.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: .current)
++    }
++
++    package func matches(_ input: String) -> [Match] {
++        let query = Self.fold(input).trimmingCharacters(in: .whitespacesAndNewlines)
++        let chapters = query.hasPrefix("#")
++        let terms = query.dropFirst(chapters ? 1 : 0).split(whereSeparator: \.isWhitespace).map(String.init)
++        if chapters { return outline.filter { match in terms.allSatisfy { match.key.contains($0) } } }
++        if terms.isEmpty { return files }
++        var exact: [Match] = [], prefix: [Match] = [], names: [Match] = [], paths: [Match] = []
++        for file in files where terms.allSatisfy({ file.key.contains($0) }) {
++            let name = Self.fold(file.title)
++            if name == query { exact.append(file) }
++            else if name.hasPrefix(query) { prefix.append(file) }
++            else if terms.allSatisfy({ name.contains($0) }) { names.append(file) }
++            else { paths.append(file) }
++        }
++        return exact + prefix + names + paths
++    }
++}
+--- a/macOS/Presentation/Library/LibraryWindow.swift
++++ b/macOS/Presentation/Library/LibraryWindow.swift
+@@ -536,6 +536,42 @@
+         } catch { showAlert(error.localizedDescription) }
+     }
+ 
++    @objc package func quickOpen() {
++        guard let window, window.attachedSheet == nil else { return }
++        appearancePanel.close()
++        let token = ticket
++        let headings = showingReader && activeEditor == nil ? reader.outline : []
++        let picker = QuickOpenPanel(library.quickOpen(headings: headings))
++        let sheet = NSPanel(contentRect: picker.view.bounds, styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
++        sheet.titleVisibility = .hidden
++        sheet.titlebarAppearsTransparent = true
++        sheet.contentViewController = picker
++        sheet.initialFirstResponder = picker.search
++        let prior = window.firstResponder
++        var result: QuickOpenIndex.Destination?
++        picker.onFinish = { [weak window, weak sheet] match in
++            guard let window, let sheet, window.attachedSheet === sheet else { return }
++            result = match
++            window.endSheet(sheet)
++        }
++        window.beginSheet(sheet) { [weak self, weak window, weak prior] _ in
++            guard let self, let window else { return }
++            switch result {
++            case .document(let item):
++                let root = store.roots.filter { LibraryQuery.isInside(item.path, $0) }.max { $0.count < $1.count }
++                interacted = true
++                workspace.open(item, root: root, newTab: false)
++            case .heading(let id):
++                guard token == ticket, showingReader, activeEditor == nil else { return }
++                reader.scrollTo(id)
++                reader.focusContent()
++            case nil:
++                if token == ticket, let prior { window.makeFirstResponder(prior) }
++            }
++        }
++        sheet.makeFirstResponder(picker.search)
++    }
++
+     @objc package func focusLibrarySearch() {
+         interacted = true
+         if showingReader && (!usesColumns || listItem.isCollapsed) {
+@@ -1275,6 +1311,7 @@
+ 
+     package func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+         switch menuItem.action {
++        case #selector(quickOpen): return window?.attachedSheet == nil
+         case #selector(showReadingAppearance): return canAdjustAppearance
+         case #selector(toggleFocusMode):
+             menuItem.state = focusMode.active ? .on : .off
+--- a/macOS/Presentation/Library/QuickOpenPanel.swift
++++ b/macOS/Presentation/Library/QuickOpenPanel.swift
+@@ -0,0 +1,114 @@
++import AppKit
++import NacreApplication
++
++@MainActor
++final class QuickOpenPanel: NSViewController, NSSearchFieldDelegate, NSTableViewDelegate, NSTableViewDataSource {
++    let search = NSSearchField()
++    private let list = NSTableView()
++    private let hint = NSTextField(labelWithString: "")
++    private let index: QuickOpenIndex
++    private var matches: [QuickOpenIndex.Match] = []
++    var onFinish: ((QuickOpenIndex.Destination?) -> Void)?
++
++    init(_ index: QuickOpenIndex) {
++        self.index = index
++        super.init(nibName: nil, bundle: nil)
++    }
++    required init?(coder: NSCoder) { nil }
++
++    override func loadView() {
++        let host = NSView(frame: NSRect(x: 0, y: 0, width: 500, height: 360))
++        search.placeholderString = String(localized: "Search files or type # for headings")
++        search.controlSize = .large
++        search.font = .systemFont(ofSize: 17)
++        search.delegate = self
++        let scroll = NSScrollView()
++        scroll.hasVerticalScroller = true
++        scroll.drawsBackground = false
++        list.headerView = nil
++        list.backgroundColor = .clear
++        list.rowHeight = 42
++        list.style = .inset
++        list.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
++        let column = NSTableColumn(identifier: .init("match"))
++        column.resizingMask = .autoresizingMask
++        list.addTableColumn(column)
++        list.delegate = self
++        list.dataSource = self
++        list.target = self
++        list.action = #selector(choose)
++        scroll.documentView = list
++        hint.font = .systemFont(ofSize: 11)
++        hint.textColor = .secondaryLabelColor
++        for child in [search, scroll, hint] as [NSView] {
++            host.addSubview(child)
++            child.translatesAutoresizingMaskIntoConstraints = false
++            child.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 14).isActive = true
++            child.trailingAnchor.constraint(equalTo: host.trailingAnchor, constant: -14).isActive = true
++        }
++        NSLayoutConstraint.activate([
++            search.topAnchor.constraint(equalTo: host.topAnchor, constant: 14),
++            scroll.topAnchor.constraint(equalTo: search.bottomAnchor, constant: 10),
++            hint.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: 8),
++            hint.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: -10)
++        ])
++        view = host
++        refresh()
++    }
++
++    private func refresh() {
++        matches = index.matches(search.stringValue)
++        list.reloadData()
++        hint.stringValue = matches.isEmpty ? String(localized: "No matches") : String(localized: "↑↓ Select    ↩ Open    Esc Cancel")
++        if !matches.isEmpty { select(0) }
++    }
++
++    private func select(_ proposed: Int) {
++        guard !matches.isEmpty else { return }
++        let row = min(matches.count - 1, max(0, proposed))
++        list.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
++        list.scrollRowToVisible(row)
++    }
++
++    @objc private func choose() {
++        guard matches.indices.contains(list.selectedRow) else { return }
++        onFinish?(matches[list.selectedRow].destination)
++    }
++
++    override func cancelOperation(_ sender: Any?) { onFinish?(nil) }
++    func controlTextDidChange(_ notification: Notification) { refresh() }
++    func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
++        guard !textView.hasMarkedText() else { return false }
++        switch command {
++        case #selector(moveDown(_:)): select(list.selectedRow + 1)
++        case #selector(moveUp(_:)): select(list.selectedRow - 1)
++        case #selector(insertNewline(_:)): choose()
++        case #selector(cancelOperation(_:)): onFinish?(nil)
++        default: return false
++        }
++        return true
++    }
++
++    func numberOfRows(in tableView: NSTableView) -> Int { matches.count }
++    func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
++        guard matches.indices.contains(row) else { return nil }
++        let match = matches[row]
++        let title = NSTextField(labelWithString: match.title)
++        title.font = .systemFont(ofSize: 13, weight: .medium)
++        title.lineBreakMode = .byTruncatingMiddle
++        let detail = NSTextField(labelWithString: match.detail)
++        detail.font = .systemFont(ofSize: 11)
++        detail.textColor = .secondaryLabelColor
++        detail.lineBreakMode = .byTruncatingMiddle
++        let stack = NSStackView(views: [title, detail])
++        stack.orientation = .vertical
++        stack.alignment = .leading
++        stack.spacing = 2
++        for label in [title, detail] {
++            label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
++            label.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor).isActive = true
++        }
++        stack.toolTip = match.detail
++        return stack
++    }
++}
+--- a/macOS/Resources/en.lproj/Localizable.strings
++++ b/macOS/Resources/en.lproj/Localizable.strings
+@@ -159,6 +159,9 @@
+ "Undated" = "Undated";
+ "Unsupported document request." = "Unsupported document request.";
+ "Use an opaque sidebar" = "Use an opaque sidebar";
++"Quick Open…" = "Quick Open…";
++"Search files or type # for headings" = "Search files or type # for headings";
++"↑↓ Select    ↩ Open    Esc Cancel" = "↑↓ Select    ↩ Open    Esc Cancel";
+ "Read" = "Read";
+ "Unread" = "Unread";
+ "Updated" = "Updated";
+--- a/macOS/Resources/zh-Hans.lproj/Localizable.strings
++++ b/macOS/Resources/zh-Hans.lproj/Localizable.strings
+@@ -159,6 +159,9 @@
+ "Undated" = "无日期";
+ "Unsupported document request." = "不支持此文档请求。";
+ "Use an opaque sidebar" = "使用不透明侧栏";
++"Quick Open…" = "快速打开…";
++"Search files or type # for headings" = "查找文件，或输入 # 查找当前文档章节";
++"↑↓ Select    ↩ Open    Esc Cancel" = "↑↓ 选择    ↩ 打开    Esc 取消";
+ "Read" = "已读";
+ "Unread" = "未读";
+ "Updated" = "已更新";

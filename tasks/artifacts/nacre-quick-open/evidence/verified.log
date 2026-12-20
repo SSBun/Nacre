@@ -1,0 +1,11 @@
+macOS/App/NacreApp.swift: OK
+macOS/Application/Library/LibraryCoordinator.swift: OK
+macOS/Application/Library/QuickOpenIndex.swift: OK
+macOS/Presentation/Library/LibraryWindow.swift: OK
+macOS/Presentation/Library/QuickOpenPanel.swift: OK
+macOS/Resources/en.lproj/Localizable.strings: OK
+macOS/Resources/zh-Hans.lproj/Localizable.strings: OK
+370cac9303d9937efb8dddb9fb72a963f59426c7d30cc4d60c55cefba06ece20  tasks/artifacts/nacre-quick-open/evidence/opened.png
+17123043ce9b850b419bb76ec51ffbdba0ed8c8988d2f2c11625fa24fbc55e63  tasks/artifacts/nacre-quick-open/evidence/pick.png
+2e8121345fd4cc803d45c7406cbc18f1f8586b7680fea4c0163c429da75c16e9  tasks/artifacts/nacre-quick-open/evidence/qheading.png
+90eaea576fca770c9229c7008aceb73f4050320817bde9d56d776e0dd12e4883  tasks/artifacts/nacre-quick-open/evidence/qjump.png

@@ -1,0 +1,104 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-quick-open",
+  "files": [
+    {
+      "path": "macOS/App/NacreApp.swift",
+      "sha256": "37355a0c487a8e814baafdc3d8297fc8d102945bb18cfbf6a9f9c530fba4995f",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/LibraryCoordinator.swift",
+      "sha256": "3a69c9065829ed4525be24ab31481c1f1508d8cd6964e8fc78414fbf4a919c5e",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/QuickOpenIndex.swift",
+      "sha256": "7f5cdbafcb56b8522996b34496286871ddb4bf932440e074b6ac2ecf710a77ff",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "sha256": "df2e8ba3cff032fb7b323487f2c36da036ed18c4eb56ad528333f8a909857b98",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/QuickOpenPanel.swift",
+      "sha256": "42ef4fbc302a21876fc34817f4e82806642ac2260240cb6d9b238c833587ae6b",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "sha256": "3cb036830d43a20c09d7c1fec5e81ce64e3b83be5f81d96916a773a4689e9919",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "2a566385000f41872a0f4cca279e44db8a4fc093"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "b6278510b2aad964a57de0c2a32609be2b399842",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "sha256": "7c91cce77962a1ca9b8d25e53d17255fe6a6af6c0efdf899a1e542e1093b6d57",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "83e0c9e0896fc7bb1aa940c31ad9629185091b23"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "cbf911b7ee472632130a0b7b2be058c6f58bb577",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-quick-open/evidence/change.diff",
+      "sha256": "65efda8d3477a0126662fe5cc84e4146e8148d12b19466fd2dbd0fd977a296eb",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-quick-open/evidence/current.sha256",
+      "sha256": "01a41f40278e5f6edade0dd3df375b5300f72660318be34e729d5187ae815852",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-quick-open/evidence/verified.log",
+      "sha256": "4e3c2fd8be05740af82f8003fbfe319b98aa3b32da455a38fe7aa41bfe92f1cf",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    }
+  ]
+}

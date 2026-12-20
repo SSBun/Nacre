@@ -10,6 +10,8 @@
 
 - [侧栏文件组织与管理前三阶段](tasks/nacre-organize.md) — Completed (2026-12-15 17:35)
 
+- [跨资料库快速打开](tasks/nacre-quick-open.md) — Completed (2026-12-15 16:36)
+
 - [分栏文件树默认显示文件并增加悬停反馈](tasks/nacre-sidebar-hover.md) — Completed (2026-12-15 15:55)
 
 - [固定布局切换控件位置](tasks/nacre-layout-position.md) — Completed (2026-12-15 14:14)
