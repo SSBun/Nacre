@@ -9,6 +9,7 @@
 | `npm run check` | 正文模块 TypeScript 类型检查 |
 | `npm run build` | 生成应用内使用的正文资源 `dist/` |
 | `swift build` | 构建 Debug 原生可执行文件 |
+| `swift test` | 运行 Markdown 排版与文件保存的单元测试 |
 | `npm run dev` | 组装并启动 `.build/debug-app/Nacre.app` |
 | `npm run build:mac` | 组装 Release `.build/Nacre.app` |
 | `npm run build:icons` | 从 macOS 图标母版生成 `AppIcon.icns` |
@@ -19,7 +20,7 @@
 
 ## 原生与正文边界
 
-AppKit 承担应用导航、窗口级状态、设置和文件选择。以 `open -n` 打开打包后的应用走正常入口。正文模块在 WebKit 中执行，构建时由 esbuild 处理。PDFKit 直接读取已授权的 PDF 数据。源文档保持只读。
+AppKit 承担应用导航、窗口级状态、设置和文件选择。以 `open -n` 打开打包后的应用走正常入口。正文模块在 WebKit 中执行，构建时由 esbuild 处理。PDFKit 直接读取已授权的 PDF 数据。Markdown 源文由原生编辑器维护，保存通过原生文件服务执行。
 
 ## macOS 图标
 

@@ -1,5 +1,9 @@
 # 任务索引
 
+- [实现 Markdown 即时排版编辑](tasks/nacre-markdown-live-editor.md) — Blocked (2026-12-12 23:16)
+
+- [规划 Markdown 文档编辑](tasks/nacre-markdown-editor.md) — Pending (2026-12-12 22:36)
+
 - [启动开发版前退出旧 Nacre 实例](tasks/nacre-dev-single-instance.md) — Completed (2026-12-13 00:54)
 
 - [用 AppKit 重写 Nacre 阅读器](tasks/nacre-appkit-rewrite.md) — Blocked (2026-12-12 16:27)

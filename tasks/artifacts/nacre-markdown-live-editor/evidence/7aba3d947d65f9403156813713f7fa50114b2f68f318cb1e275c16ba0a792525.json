@@ -1,0 +1,274 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-markdown-live-editor",
+  "files": [
+    {
+      "path": "Package.swift",
+      "sha256": "482598c7e1d3a8977cd64d1320a90bf85dda014333ff341ac19f5ddcfcdec6ef",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "414144a1975d3f2cf4ee3b288f3f622d9e677438"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "414144a1975d3f2cf4ee3b288f3f622d9e677438",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "README.md",
+      "sha256": "ed50ce961f6eec12e86fde22c7d361637599081c4853005ecee2c9c0d572606e",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "5e41b93bcfb42f1e99d0bd5acbab1e28675a376a"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "5e41b93bcfb42f1e99d0bd5acbab1e28675a376a",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "Tests/MarkdownEditorTests.swift",
+      "sha256": "d729b25a26216a7a84771362d9ff7fc4015cb91b0ce4ccf2b9fdce8ccf0a25d0",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "Tests/MarkdownFileTests.swift",
+      "sha256": "51b8986e02043133257e9c14e5791a5c8861fa5884081815f57ab00346b802d2",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "Tests/MarkdownLineTests.swift",
+      "sha256": "598a84b00307fca0589f7bd607733a64530be4295186d0506e4e7b32ef2ccdf8",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "docs/architecture.md",
+      "sha256": "98b77cab79b31859ae470ed2606f74194bae117494ef9c6698a131dfe95c16c7",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "159592fd818519881cad3c55578e7c83e98a591f"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "159592fd818519881cad3c55578e7c83e98a591f",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/development.md",
+      "sha256": "5e9d08f680461e2401135a9b646183c2071c2f191ed487899265fe59d44ef829",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "14064d5bf3aa50c534b022971f4dbc31a74ac7bf"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "14064d5bf3aa50c534b022971f4dbc31a74ac7bf",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/security.md",
+      "sha256": "ed46079681c0e922b538eda27fa3bdc76524ff25b69b800e36a4a908d313650b",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "9f1889e6dcd77cc215980d209cc5f6495f091ea1"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "9f1889e6dcd77cc215980d209cc5f6495f091ea1",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "docs/usage.md",
+      "sha256": "7210a32372110d622240fe0062349db110f2fa6b19140b14327ec976e72da722",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "a3e7741a3e3c4f7fe4cb64d227c843b9f3bb245d"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "a3e7741a3e3c4f7fe4cb64d227c843b9f3bb245d",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/FileAccess.swift",
+      "sha256": "2bfcb172bd9839b682beb96a4330962bf43f529e91737028e00076db2cee2cb2",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "3b82023ae9f51482cff2a6248f039b831d3798ed"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "3b82023ae9f51482cff2a6248f039b831d3798ed",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/LibraryWindow.swift",
+      "sha256": "45c763c2fcd21d0ec66c8b065823f383398f83733c48612360d72d312d036b8f",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "e95f3d6db0236adb678d009bf1a641f112753d8b"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "e95f3d6db0236adb678d009bf1a641f112753d8b",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/MarkdownEditor.swift",
+      "sha256": "bd8ad4afb82d1bc126408aee5ace2e7a481a02f9d52c53ad86e9de7cd49a16ab",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/MarkdownLine.swift",
+      "sha256": "43ea6f551d826131da66675ffd982c30e4a8d6dd6c7e2788285334ebdb380ca4",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/NacreApp.swift",
+      "sha256": "d0af5b937db28b481438dffd7f1eb7a32d5c151fbfc31d50e8616ffbdfc814c0",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "185382bcd3ef9ea4015030dc76af858d28f85939"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "185382bcd3ef9ea4015030dc76af858d28f85939",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/ReadingPane.swift",
+      "sha256": "4f6b09bc7303ea12102e3fa87cbbd7855d84cbf4f8560ff76a0223894f56a792",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "88d751f57a4e8f06115daa6c479dddf2c6538c71"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "88d751f57a4e8f06115daa6c479dddf2c6538c71",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "sha256": "6e812c09f0b0a4cfb7f3765bda166b7804e9c573e213d67e5d7c26e45d180a54",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "2a566385000f41872a0f4cca279e44db8a4fc093"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "2a566385000f41872a0f4cca279e44db8a4fc093",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "sha256": "0f64cc1419866e7c7c8e4ca47aacd1f920e5c9b8779bd19cdbdd4a5f0f5ded2d",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "83e0c9e0896fc7bb1aa940c31ad9629185091b23"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "83e0c9e0896fc7bb1aa940c31ad9629185091b23",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-markdown-live-editor/evidence/complex-targeted-preview.png",
+      "sha256": "2f51971bf71da00f96924ba1af009e660528027d1374fe7fb991cce023c2f3ea",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-markdown-live-editor/evidence/final-active.png",
+      "sha256": "28a60c4eada3aae9fdd7e4016fd641e504e4b2c7994679c37f5dfa183db266b8",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-markdown-live-editor/evidence/final-formatted.png",
+      "sha256": "26a49c28fd7d324cc3f62a86967e814e39b7cd3118ef390c257b63c626921284",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    }
+  ]
+}
