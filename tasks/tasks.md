@@ -2,6 +2,10 @@
 
 - [设置窗口多语言与品牌导航](tasks/nacre-settings-language.md) — Completed (2026-12-15 17:08)
 
+- [分栏文件树默认显示文件并增加悬停反馈](tasks/nacre-sidebar-hover.md) — Completed (2026-12-15 15:55)
+
+- [从单文件浏览所在目录](tasks/nacre-file-parent.md) — Completed (2026-12-15 13:49)
+
 - [设置窗口改用原生副标题](tasks/nacre-settings-subtitle.md) — Completed (2026-12-15 02:03)
 
 - [设置侧栏显示 Nacre 图标与名称](tasks/nacre-settings-brand.md) — Completed (2026-12-15 01:55)
@@ -20,6 +24,8 @@
 
 - [架构与阅读体验演进分析](tasks/nacre-design-exploration.md) — Completed (2026-12-14 19:42)
 
+- [侧栏文件树直接预览文件](tasks/nacre-sidebar-file-tree.md) — Blocked (2026-12-13 10:02)
+
 - [用 AppKit 改版 Nacre 设置窗口](tasks/nacre-full-size-settings.md) — Blocked (2026-12-13 00:41)
 
 - [设计可开关的本地开发诊断日志](tasks/nacre-development-logs.md) — Blocked (2026-12-13 00:29)
@@ -27,6 +33,8 @@
 - [实现 Markdown 即时排版编辑](tasks/nacre-markdown-live-editor.md) — Blocked (2026-12-12 23:16)
 
 - [规划 Markdown 文档编辑](tasks/nacre-markdown-editor.md) — Pending (2026-12-12 22:36)
+
+- [支持拖动调整 Nacre 侧栏宽度](tasks/nacre-sidebar-width.md) — Completed (2026-12-12 22:30)
 
 - [启动开发版前退出旧 Nacre 实例](tasks/nacre-dev-single-instance.md) — Completed (2026-12-13 00:54)
 
