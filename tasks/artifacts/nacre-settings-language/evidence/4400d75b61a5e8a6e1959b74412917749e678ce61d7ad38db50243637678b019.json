@@ -1,0 +1,113 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-settings-language",
+  "files": [
+    {
+      "path": "docs/settings-plan.md",
+      "sha256": "97fe488d5149ecf69de72879571a9b3ec38f8b3b2187e9898344b2c2fa619d68",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "docs/usage.md",
+      "sha256": "8b9736464a697b91d2f7af86d3c75f38035ed5a1be3f40b6b3e7f1775c6e95bf",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "a3e7741a3e3c4f7fe4cb64d227c843b9f3bb245d"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "c4e9d6ad5ff0b8bff8bb2e2e7057328d5e2fc54b",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Presentation/Settings/NacreSettings.swift",
+      "sha256": "58909f4a0b1c3c84aac9d9d270b3d34a162db0653eb82b63c14bb6cda53d4492",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "sha256": "e4b8ac77d112e3114df6103b337aed1678f183cc406ae32bb502bec27976fab0",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "2a566385000f41872a0f4cca279e44db8a4fc093"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "b6278510b2aad964a57de0c2a32609be2b399842",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "sha256": "1f1667a0d2845a1b82a91937c41acb76da9e0c873f6c4d920b95a06fe564919f",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "83e0c9e0896fc7bb1aa940c31ad9629185091b23"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "cbf911b7ee472632130a0b7b2be058c6f58bb577",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-settings-language/evidence/chinese-small.png",
+      "sha256": "a585edcbe9151f3fe663c874b416cb26a5e99ad205be3add980b6a57dc00e341",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-settings-language/evidence/en2-small.png",
+      "sha256": "8fd2d2329044e07919fc83af1294fafd368206916b5f27b8712b169eb4cafe0e",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-settings-language/evidence/explicit-small.png",
+      "sha256": "c2a7aacc35e419a697c2aa3c3f06e8d17171206ad05f4443c5b8532f05d4d562",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-settings-language/evidence/other-small.png",
+      "sha256": "91a6dcd86b08a5a8daa1638856a13a72052fa62d3aaf3c06c7975342c78cf38f",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-settings-language/evidence/zh-small.png",
+      "sha256": "174920bfdf2ffc02c3b880cccfc48f9d1dc1b9f0b4657d700037bb1d65a36547",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    }
+  ]
+}

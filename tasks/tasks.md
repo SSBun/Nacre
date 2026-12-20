@@ -1,5 +1,13 @@
 # 任务索引
 
+- [设置窗口多语言与品牌导航](tasks/nacre-settings-language.md) — Completed (2026-12-15 17:08)
+
+- [设置窗口改用原生副标题](tasks/nacre-settings-subtitle.md) — Completed (2026-12-15 02:03)
+
+- [设置侧栏显示 Nacre 图标与名称](tasks/nacre-settings-brand.md) — Completed (2026-12-15 01:55)
+
+- [用 AppKit 改版 Nacre 设置窗口](tasks/nacre-full-size-settings.md) — Blocked (2026-12-13 00:41)
+
 - [设计可开关的本地开发诊断日志](tasks/nacre-development-logs.md) — Blocked (2026-12-13 00:29)
 
 - [实现 Markdown 即时排版编辑](tasks/nacre-markdown-live-editor.md) — Blocked (2026-12-12 23:16)
