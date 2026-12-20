@@ -2,7 +2,23 @@ import AppKit
 import NacreDomain
 
 @MainActor
+private final class ArtifactTable: NSTableView {
+    var navigate: (() -> Void)?
+
+    override func keyDown(with event: NSEvent) {
+        let previous = selectedRow
+        super.keyDown(with: event)
+        if selectedRow != previous { navigate?() }
+    }
+}
+
+@MainActor
 final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate {
+    var embedded = false
+    private let category = NSTextField(labelWithString: "")
+    var hasFocus: Bool { table.window?.firstResponder === table }
+    func focusSearch() { search.window?.makeFirstResponder(search) }
+
     var onQuery: ((Int, String) -> Void)?
     var onOpen: ((Int) -> Void)?
     var onSkim: ((Int) -> Void)?
@@ -11,7 +27,9 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
 
     private var rows = [ArtifactRow]()
     private let search = NSSearchField()
-    private let table = NSTableView()
+    private let notice = NSTextField(wrappingLabelWithString: "")
+    private let table = ArtifactTable()
+    private var returnToList: (Int, String)?
     private let tabs = NSSegmentedControl(labels: [
         String(localized: "Home"), String(localized: "Inbox"),
         String(localized: "Updated"), String(localized: "Skim")
@@ -22,7 +40,7 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
     override func loadView() {
         let size = NSSize(width: 740, height: 480)
         view = NSView(frame: NSRect(origin: .zero, size: size))
-        preferredContentSize = size
+        if !embedded { preferredContentSize = size }
         tabs.target = self
         tabs.action = #selector(switchTab)
         tabs.selectedSegment = 0
@@ -35,13 +53,20 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
         scroll.borderType = .bezelBorder
         table.headerView = nil
         table.rowHeight = 60
-        table.usesAlternatingRowBackgroundColors = true
+        table.usesAlternatingRowBackgroundColors = !embedded
+        if embedded {
+            scroll.borderType = .noBorder
+            table.style = .inset
+            table.rowHeight = 74
+            table.action = #selector(openRow)
+            table.navigate = { [weak self] in self?.openRow() }
+        }
         table.addTableColumn(NSTableColumn(identifier: .init("artifact")))
         table.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
         table.delegate = self
         table.dataSource = self
         table.target = self
-        table.doubleAction = #selector(openRow)
+        if !embedded { table.doubleAction = #selector(openRow) }
         scroll.documentView = table
 
         func button(_ title: String, _ action: Selector) -> NSButton {
@@ -58,40 +83,78 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
         status.lineBreakMode = .byTruncatingTail
         status.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         status.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let header = NSStackView(views: [tabs, search])
+        let header = NSStackView(views: embedded ? [search] : [tabs, search])
+        if embedded {
+            category.font = .systemFont(ofSize: 13, weight: .semibold)
+            category.lineBreakMode = .byTruncatingTail
+            category.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            header.orientation = .vertical
+            header.alignment = .leading
+            header.insertArrangedSubview(category, at: 0)
+            search.widthAnchor.constraint(equalTo: header.widthAnchor).isActive = true
+            for (button, symbol) in zip([close] + actions, ["xmark", "checkmark.circle", "text.alignleft", "arrow.right"]) {
+                button.toolTip = button.title
+                button.setAccessibilityLabel(button.title)
+                button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: button.title)
+                button.imagePosition = .imageOnly
+                button.bezelStyle = .accessoryBarAction
+                button.keyEquivalent = ""
+            }
+        }
         let footer = NSStackView(views: [status, close] + actions)
         search.setContentHuggingPriority(.defaultLow, for: .horizontal)
         for item in [header, scroll, footer] {
             item.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(item)
-            item.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 18).isActive = true
-            item.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -18).isActive = true
+            let edge = view.safeAreaLayoutGuide
+            let inset: CGFloat = embedded && item === scroll ? 0 : 12
+            item.leadingAnchor.constraint(equalTo: edge.leadingAnchor, constant: inset).isActive = true
+            item.trailingAnchor.constraint(equalTo: edge.trailingAnchor, constant: -inset).isActive = true
+        }
+        if embedded {
+            notice.translatesAutoresizingMaskIntoConstraints = false
+            notice.textColor = .secondaryLabelColor
+            notice.alignment = .center
+            view.addSubview(notice)
+            NSLayoutConstraint.activate([
+                notice.centerYAnchor.constraint(equalTo: scroll.centerYAnchor),
+                notice.leadingAnchor.constraint(equalTo: scroll.leadingAnchor, constant: 14),
+                notice.trailingAnchor.constraint(equalTo: scroll.trailingAnchor, constant: -14)
+            ])
         }
         NSLayoutConstraint.activate([
-            header.topAnchor.constraint(equalTo: view.topAnchor, constant: 18),
+            header.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
             scroll.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 12),
             scroll.bottomAnchor.constraint(equalTo: footer.topAnchor, constant: -12),
             footer.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -18)
         ])
     }
 
-    func show(_ rows: [ArtifactRow], status: String) {
+    var selectedIndex: Int { table.selectedRow }
+    func show(_ rows: [ArtifactRow], status: String, selection: Int? = 0) {
         _ = view
         table.deselectAll(nil)
         self.rows = rows
-        self.status.stringValue = status
-        if let column = table.tableColumns.first { column.width = table.bounds.width }
+        notice.stringValue = status
+        notice.isHidden = !rows.isEmpty
+        self.status.toolTip = status
+        self.status.stringValue = embedded && rows.isEmpty ? "" : status
+        if !embedded, let column = table.tableColumns.first { column.width = table.bounds.width }
         table.reloadData()
-        if !rows.isEmpty {
-            table.selectRowIndexes([0], byExtendingSelection: false)
-            table.scrollRowToVisible(0)
+        if let selected = selection, rows.indices.contains(selected) {
+            table.selectRowIndexes(IndexSet(integer: selected), byExtendingSelection: false)
+            table.scrollRowToVisible(selected)
         }
         updateActions()
     }
 
     func select(_ segment: Int) {
         _ = view
+        if embedded, segment == 3, tabs.selectedSegment != 3 {
+            returnToList = (tabs.selectedSegment, search.stringValue)
+        }
         tabs.selectedSegment = segment
+        category.stringValue = tabs.label(forSegment: segment) ?? ""
         search.stringValue = ""
         table.deselectAll(nil)
     }
@@ -99,6 +162,17 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
     @objc private func switchTab() {
         select(tabs.selectedSegment)
         onQuery?(tabs.selectedSegment, "")
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        guard embedded, !textView.hasMarkedText(), !rows.isEmpty else { return false }
+        switch selector {
+        case #selector(NSResponder.insertNewline(_:)), #selector(NSResponder.moveDown(_:)):
+            table.window?.makeFirstResponder(table)
+            openRow()
+            return true
+        default: return false
+        }
     }
 
     func controlTextDidChange(_ notification: Notification) {
@@ -117,6 +191,12 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
         detail.font = .systemFont(ofSize: 12)
         detail.textColor = .secondaryLabelColor
         detail.maximumNumberOfLines = 2
+        if let preview = item.preview {
+            Task { [weak detail] in
+                let text = await preview()
+                if !text.isEmpty { detail?.stringValue = text }
+            }
+        }
         let cell = NSStackView(views: [title, detail])
         cell.orientation = .vertical
         cell.alignment = .leading
@@ -141,5 +221,12 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
     @objc private func openRow() { performRow(onOpen) }
     @objc private func skim() { performRow(onSkim) }
     @objc private func review() { performRow(onDismissItem) }
-    @objc private func closePanel() { onClose?() }
+    @objc private func closePanel() {
+        if let (segment, text) = returnToList {
+            returnToList = nil
+            select(segment)
+            search.stringValue = text
+            onQuery?(segment, text)
+        } else { onClose?() }
+    }
 }

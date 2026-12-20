@@ -2,6 +2,7 @@ import Foundation
 import NacreDomain
 
 package enum LibraryDestination: Equatable {
+    case artifacts(Int)
     case tag(UUID), untagged
     case all, favorites, later, recent, folder(String), file(String), heading, status
 }
@@ -33,7 +34,7 @@ package struct LibraryQuery {
             let tag = state.organization.tags.first { $0.id == id }
             title = tag?.name ?? String(localized: "Tags")
             documents = (tag?.paths ?? []).sorted().map { index.document(for: LibraryItem(path: $0)) }
-        case .all, .heading, .file, .status, .untagged:
+        case .artifacts, .all, .heading, .file, .status, .untagged:
             title = location == .untagged ? String(localized: "Untagged") : String(localized: "All Documents")
             let indexed = Set(index.documents.map(\.item))
             let direct = (state.recents + state.favorites).filter { !$0.isDirectory && $0.bookmark == nil && !indexed.contains($0) }

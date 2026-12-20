@@ -5,6 +5,7 @@ import NacreApplication
 struct ArtifactRow {
     let title: String
     let detail: String
+    var preview: (@MainActor () async -> String)? = nil
 }
 
 @MainActor
@@ -18,7 +19,9 @@ final class ArtifactWorkspace {
     private var lookup: Task<Void, Never>?
     private var segment = 0
     private var query = ""
+    private weak var library: LibraryCoordinator?
     private var skimPath: String?
+    private var restoring: (path: String, section: ArtifactSection?)?
     private var ready = false
     private var skipped = 0
     private let reviewKey = "NacreArtifactReviews"
@@ -32,8 +35,10 @@ final class ArtifactWorkspace {
     }
 
     func start(library: LibraryCoordinator, current: String?, open: @escaping (NacreDomain.LibraryItem, ArtifactSection?, String) -> Void) {
+        self.library = library
         skimPath = current
         panel?.onQuery = { [self] tab, text in
+            restoring = nil
             segment = tab
             query = text.trimmingCharacters(in: .whitespacesAndNewlines)
             reload()
@@ -46,10 +51,25 @@ final class ArtifactWorkspace {
         panel?.onOpen = { [self] i in open(rows[i].0.item, rows[i].1, query) }
         panel?.onDismissItem = { [self] i in
             let document = rows[i].0
+            reviewed = UserDefaults.standard.dictionary(forKey: reviewKey) as? [String: String] ?? [:]
             reviewed[document.item.path] = stamp(document)
             UserDefaults.standard.set(reviewed, forKey: reviewKey)
             reload()
         }
+        refresh()
+    }
+
+    func refresh() {
+        guard let library else { return }
+        stop()
+        if let index = panel?.selectedIndex, rows.indices.contains(index) {
+            let (doc, section) = rows[index]
+            restoring = (doc.item.path, section)
+        }
+        ready = false
+        rows = []
+        documents = [:]
+        reviewed = UserDefaults.standard.dictionary(forKey: reviewKey) as? [String: String] ?? [:]
         panel?.show([], status: String(localized: "Indexing local documents…"))
         indexing = Task { [self] in
             do {
@@ -111,7 +131,18 @@ final class ArtifactWorkspace {
                 rows = matches
                 if status.isEmpty { status = matches.isEmpty ? String(localized: "No results") : String(matches.count) }
                 if skipped > 0 { status += " · \(skipped) " + String(localized: "unavailable") }
-                panel?.show(matches.map { row($0.0, $0.1, query) }, status: status)
+                var selected: Int? = 0
+                if let target = restoring {
+                    // Markdown ordinals shift when new headings are inserted.
+                    let candidates = matches.indices.filter { i in
+                        let (doc, section) = matches[i]
+                        return doc.item.path == target.path && section?.page == target.section?.page &&
+                            section?.title == target.section?.title && section?.text == target.section?.text
+                    }
+                    selected = candidates.count == 1 ? candidates.first : nil
+                }
+                restoring = nil
+                panel?.show(matches.map { row($0.0, $0.1, query) }, status: status, selection: selected)
             } catch { if !Task.isCancelled { panel?.show([], status: error.localizedDescription) } }
         }
     }
@@ -119,7 +150,11 @@ final class ArtifactWorkspace {
     private func row(_ doc: LibraryDocument, _ section: ArtifactSection?, _ query: String) -> ArtifactRow {
         guard let section else {
             let progress = doc.record.map { "\(Int($0.fraction * 100))% · " } ?? ""
-            return ArtifactRow(title: progress + doc.item.title, detail: doc.item.path)
+            guard panel?.embedded == true else { return ArtifactRow(title: progress + doc.item.title, detail: doc.item.path) }
+            let folder = doc.item.url.deletingLastPathComponent().lastPathComponent
+            return ArtifactRow(title: progress + doc.item.title, detail: folder + " · " + doc.shortType) { [weak library] in
+                await library?.preview(for: doc) ?? ""
+            }
         }
         let body: String
         if query.isEmpty, section.heading != nil, let newline = section.text.firstIndex(where: \.isNewline) {
@@ -128,7 +163,7 @@ final class ArtifactWorkspace {
         let hit = query.split(whereSeparator: \.isWhitespace).lazy.compactMap { body.range(of: String($0), options: .caseInsensitive) }.first
         let start = hit.flatMap { body.index($0.lowerBound, offsetBy: -40, limitedBy: body.startIndex) } ?? body.startIndex
         let excerpt = body[start...].prefix(210).split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        let title = section.title == doc.item.title ? section.title : doc.item.title + " › " + section.title
+        let title = section.title == doc.item.title ? section.title : section.title + " · " + doc.item.title
         return ArtifactRow(title: title, detail: (start == body.startIndex ? "" : "…") + excerpt)
     }
 }

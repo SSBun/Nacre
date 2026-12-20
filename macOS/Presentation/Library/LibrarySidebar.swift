@@ -254,6 +254,9 @@ final class LibrarySidebar: NSViewController {
         loads.removeAll()
         sources = [
             LibrarySource(String(localized: "Library"), .heading, children: [
+                LibrarySource(String(localized: "Home"), .artifacts(0), symbol: "house"),
+                LibrarySource(String(localized: "Inbox"), .artifacts(1), symbol: "tray"),
+                LibrarySource(String(localized: "Updated"), .artifacts(2), symbol: "arrow.triangle.2.circlepath"),
                 LibrarySource(String(localized: "All Documents"), .all, symbol: "square.stack"),
                 LibrarySource(String(localized: "Favorites"), .favorites, symbol: "star"),
                 LibrarySource(String(localized: "Recent Reading"), .recent, symbol: "clock"),

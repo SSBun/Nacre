@@ -59,7 +59,10 @@ package final class LibraryWindow: NSWindowController {
 
     private let focusMode = FocusMode()
     private let readingList = ReadingList()
-    private var usesColumns: Bool { store.state.columns == true }
+    private var artifactList: ArtifactPanel?
+    private var artifactSession: ArtifactWorkspace?
+    private var artifactCategory = 0
+    private var usesColumns: Bool { artifactList != nil || store.state.columns == true }
     private var modeIndex: Int { usesColumns ? 2 : (store.state.gallery ? 0 : 1) }
     private let reader: DocumentReader
     private let reading = ReadingPane()
@@ -392,6 +395,7 @@ package final class LibraryWindow: NSWindowController {
             guard let self else { return }
             let previous = toolbarItems
             updateBrowser(incremental: true)
+            artifactSession?.refresh()
             if previous != toolbarItems { updateToolbar() }
         }
     }
@@ -490,7 +494,10 @@ package final class LibraryWindow: NSWindowController {
     private func refreshFolders() {
         updateObservation()
         if !changingFiles { trackOrganizedItems() }
-        library.refresh { [weak self] in self?.reflectState() }
+        library.refresh { [weak self] in
+            self?.reflectState()
+            self?.artifactSession?.refresh()
+        }
     }
 
     private var enclosingFolder: String? {
@@ -502,7 +509,8 @@ package final class LibraryWindow: NSWindowController {
     private func reflectSidebar() {
         updateObservation()
         let parent = enclosingFolder
-        let selection = showingReader && (!usesColumns || showFiles || parent != nil) ? currentItem.map { LibrarySource.Destination.file($0.path) } : nil
+        let selection: LibrarySource.Destination? = artifactList != nil ? .artifacts(artifactCategory) :
+            (showingReader && (!usesColumns || showFiles || parent != nil) ? currentItem.map { .file($0.path) } : nil)
         sidebar.update(roots: store.roots, enclosingFolder: parent, showHidden: store.state.showHidden, foldersOnly: usesColumns && !showFiles,
                        selection: selection ?? library.query.location)
         if case .file(let path) = selection, parent == nil { sidebar.reveal(path) }
@@ -531,7 +539,45 @@ package final class LibraryWindow: NSWindowController {
         updateWindowHeading()
     }
 
+    private func closeArtifactList() {
+        guard let panel = artifactList else { return }
+        artifactSession?.stop()
+        artifactSession = nil
+        panel.view.removeFromSuperview()
+        panel.removeFromParent()
+        artifactList = nil
+        mountList(in: inlineList ? content : listHost)
+    }
+
+    private func showArtifactList(_ category: Int) {
+        if focusMode.active { toggleFocusMode() }
+        interacted = true
+        closeArtifactList()
+        let panel = ArtifactPanel()
+        panel.embedded = true
+        artifactList = panel
+        artifactCategory = category
+        library.query.location = .all
+        library.query.text = ""
+        readingList.view.removeFromSuperview()
+        readingList.removeFromParent()
+        mountList(in: inlineList ? content : listHost)
+        let session = ArtifactWorkspace(panel: panel, store: artifactStore, index: artifactIndex)
+        artifactSession = session
+        panel.onClose = { [weak self] in self?.selectLocation(.all) }
+        session.start(library: library, current: currentItem?.path) { [weak self] item, section, query in
+            self?.openArtifact(item, section: section, query: query)
+        }
+        panel.select(category)
+        panel.onQuery?(category, "")
+        reflectState()
+        if showingReader && listItem.isCollapsed { workspace.backToLibrary(focus: false) }
+        panel.focusSearch()
+    }
+
     private func selectLocation(_ destination: LibrarySource.Destination) {
+        if case .artifacts(let category) = destination { showArtifactList(category); return }
+        closeArtifactList()
         if case .file(let path) = destination {
             openFromBrowser(LibraryItem(path: path))
             return
@@ -667,8 +713,7 @@ package final class LibraryWindow: NSWindowController {
                     guard try await allowPath(item.path, valid: { true }) else { return }
                     if !store.roots.contains(where: { LibraryQuery.isInside(item.path, $0) }) { store.addRoot(item.path) }
                     store.recordRecent(item)
-                    library.query.location = .folder(item.path)
-                    workspace.backToLibrary(focus: true)
+                    selectLocation(.folder(item.path))
                     refreshFolders()
                 } catch { showAlert(error.localizedDescription) }
             }
@@ -815,12 +860,17 @@ package final class LibraryWindow: NSWindowController {
         }
         window.beginSheet(sheet) { [weak self] _ in
             session.stop()
-            guard let self, let (item, section, query) = result,
-                  let root = store.roots.filter({ LibraryQuery.isInside(item.path, $0) }).max(by: { $0.count < $1.count }) else { return }
-            interacted = true
-            workspace.open(item, root: root, newTab: false, revisit: section != nil)
-            artifactTarget = section.map { (self.ticket, item.path, $0, query) }
+            self?.artifactSession?.refresh()
+            guard let (item, section, query) = result else { return }
+            self?.openArtifact(item, section: section, query: query)
         }
+    }
+
+    private func openArtifact(_ item: LibraryItem, section: ArtifactSection?, query: String) {
+        guard let root = store.roots.filter({ LibraryQuery.isInside(item.path, $0) }).max(by: { $0.count < $1.count }) else { return }
+        interacted = true
+        workspace.open(item, root: root, newTab: false, revisit: section != nil)
+        artifactTarget = section.map { (self.ticket, item.path, $0, query) }
     }
 
     @objc package func quickOpen() {
@@ -864,6 +914,7 @@ package final class LibraryWindow: NSWindowController {
         if showingReader && (!usesColumns || listItem.isCollapsed) {
             workspace.backToLibrary(focus: false)
         }
+        if let artifactList { artifactList.focusSearch(); return }
         if usesColumns {
             window?.makeFirstResponder(columnSearch)
             columnSearch.selectText(nil)
@@ -961,6 +1012,7 @@ package final class LibraryWindow: NSWindowController {
     private func changeMode(to index: Int) {
         guard (0...2).contains(index) else { return }
         if focusMode.active { toggleFocusMode() }
+        closeArtifactList()
         let originalFrame = window?.frame
         store.update { state in
             state.columns = index == 2
@@ -1191,7 +1243,7 @@ extension LibraryWindow: WorkspacePresentation {
         appearancePanel.close()
         if currentDraft?.isEditing == true { focusMode.leave() }
         if focusMode.active { focusMode.list.select(currentItem) }
-        let keepListFocus = usesColumns && readingList.hasFocus && !focusEditor
+        let keepListFocus = usesColumns && (artifactList?.hasFocus ?? readingList.hasFocus) && !focusEditor
         let keepSidebarFocus = sidebar.hasKeyboardFocus && !focusEditor
         if usesColumns { readingList.select(currentItem) }
         arrangeColumns(reading: true)
@@ -1266,7 +1318,8 @@ extension LibraryWindow: WorkspacePresentation {
         if !usesColumns, let item = currentItem { browser.prefer(item) }
         reflectState()
         if focus {
-            if usesColumns { readingList.focus() }
+            if let artifactList { artifactList.focusSearch() }
+            else if usesColumns { readingList.focus() }
             else { browser.focusDocuments() }
         }
     }
@@ -1328,10 +1381,11 @@ extension LibraryWindow: NSWindowDelegate {
     }
 
     private func mountList(in host: NSViewController) {
-        let view = readingList.view
+        let controller: NSViewController = artifactList ?? readingList
+        let view = controller.view
         view.removeFromSuperview()
-        if readingList.parent != nil { readingList.removeFromParent() }
-        host.addChild(readingList)
+        if controller.parent != nil { controller.removeFromParent() }
+        host.addChild(controller)
         host.view.addSubview(view)
         view.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
@@ -1352,7 +1406,7 @@ extension LibraryWindow: NSWindowDelegate {
         arranging = true
         defer { arranging = false }
         let width = window.frame.width
-        let columns = !focusMode.active && usesColumns && readingList.hasDocuments
+        let columns = !focusMode.active && usesColumns && (artifactList != nil || readingList.hasDocuments)
         let inspectorVisible = !focusMode.active && reading && wantsInspector && width >= 650 &&
             (revealInspector || !columns || width >= 900)
         let available = width - (inspectorVisible ? 241 : 0)
@@ -1361,7 +1415,7 @@ extension LibraryWindow: NSWindowDelegate {
         let paired = columns && available - (sidebarVisible ? 181 : 0) >= 630
         let listVisible = columns && (paired || !reading)
         let useInline = columns && !paired && !reading
-        let moveFocus = (readingList.hasFocus && (!listVisible || inlineList != useInline)) ||
+        let moveFocus = ((artifactList?.hasFocus ?? readingList.hasFocus) && (!listVisible || inlineList != useInline)) ||
             (!sidebarVisible && sidebar.hasKeyboardFocus)
         let panes = [(sidebarItem, sidebarVisible), (listItem, paired), (inspectorItem, inspectorVisible)]
         func applyVisibility() {
@@ -1394,7 +1448,8 @@ extension LibraryWindow: NSWindowDelegate {
         updateChapterVisibility()
         surfaces.display(columns: columns, reading: reading, inlineList: inlineList)
         if moveFocus {
-            if listVisible { readingList.focus() }
+            if listVisible, let artifactList { artifactList.focusSearch() }
+            else if listVisible { readingList.focus() }
             else if let activeEditor { _ = activeEditor.focus() }
             else if reading { reader.focusContent() }
         }
@@ -1490,7 +1545,7 @@ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemVal
         items.append(.mode)
         let hasList = usesColumns && !listItem.isCollapsed
         if usesColumns && (hasList || !showingReader) {
-            items.append(.columnSearch)
+            if artifactList == nil { items.append(.columnSearch) }
             if hasList { items.append(.listDivider) }
         }
         if showingReader {
@@ -1694,7 +1749,7 @@ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemVal
     private func updateWindowHeading() {
         guard let window else { return }
         let heading = browser.libraryHeading
-        let browsingColumns = usesColumns && readingList.hasDocuments
+        let browsingColumns = usesColumns && (artifactList != nil || readingList.hasDocuments)
         let title = showingReader ? currentItem?.url.lastPathComponent ?? "Nacre" : (browsingColumns ? "Nacre" : heading.title)
         let subtitle = showingReader || browsingColumns ? "" : heading.subtitle
         window.title = title.isEmpty ? "Nacre" : title
