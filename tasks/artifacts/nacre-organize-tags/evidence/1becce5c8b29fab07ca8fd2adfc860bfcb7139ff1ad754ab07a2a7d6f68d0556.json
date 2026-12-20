@@ -1,0 +1,79 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-organize-tags",
+  "files": [
+    {
+      "path": "macOS/Application/Library/LibraryOrganization.swift",
+      "sha256": "37d689857ea23a82d0e7980481d4c071ec67e8d06505536de2a7b73d3d9d1c89",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/LibraryQuery.swift",
+      "sha256": "56b0cac856495001492f178d3cab0bf2518758874140a3f035148f968500b7d7",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "sha256": "dce12a021a71b522425480323fc0471c96ad1f3fef45b8c877e96f2e1d0de6a7",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibraryTags.swift",
+      "sha256": "6d59eca8f5376d267a0e49aeb48ff5a3949e2ceb2c59be9aa859b472a109e61c",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "sha256": "38951fd781549406e2e1a55c9bb7609a3b99fbf628f549b3cced3ce0c554f786",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/ReadingList.swift",
+      "sha256": "c58bacc278abc3c3c0939537f57dfdb408a23da8a84e8a1d74e2364875ad0e37",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Reading/DocumentInspector.swift",
+      "sha256": "f88dcba6d480ff9782a17187c4bccb6dfde4723d2e91b9798c5ae91bbedd7297",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "sha256": "fc5f5c9b9cb6e7b1b6ac8843b4f12704b353e63751ee536c2675515e7b8a8cad",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "83e0c9e0896fc7bb1aa940c31ad9629185091b23"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "cbf911b7ee472632130a0b7b2be058c6f58bb577",
+            "stage": 0
+          }
+        ]
+      }
+    }
+  ]
+}
