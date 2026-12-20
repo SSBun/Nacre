@@ -1,0 +1,14 @@
+# Review round 02
+
+- Schema: task-review-report/v1
+- Task: nacre-continue-reading
+- Round: 02
+- Snapshot: snapshot:tasks/artifacts/nacre-continue-reading/evidence/003aee1dcea7dfeaf72ab3317ad7fc3eb6b5d387dfa32f0987d612873d572f7c.json#003aee1dcea7dfeaf72ab3317ad7fc3eb6b5d387dfa32f0987d612873d572f7c
+- Task fingerprint: afb809d72c17d3b5c271854df9826e9f980fa03473e46c114e892efa2c834e46
+- Outcome: no blocking findings
+- Mode: independent subagent
+- Run: 98c9ecd7-fd54-4266-9a70-0c600972086e
+
+## Reviewer feedback
+
+{"taskId":"nacre-continue-reading","snapshot":"snapshot:tasks/artifacts/nacre-continue-reading/evidence/003aee1dcea7dfeaf72ab3317ad7fc3eb6b5d387dfa32f0987d612873d572f7c.json#003aee1dcea7dfeaf72ab3317ad7fc3eb6b5d387dfa32f0987d612873d572f7c","model":"magpie/codex/gpt-6.1-sol:low","fingerprint":"afb809d72c17d3b5c271854df9826e9f980fa03473e46c114e892efa2c834e46","files":["macOS/App/NacreApp.swift","macOS/Application/Library/LibraryQuery.swift","macOS/Application/Library/LibraryState.swift","macOS/Application/Reading/ReadingJournal.swift","macOS/Application/Reading/TabController.swift","macOS/Application/Workspace/WorkspaceCoordinator.swift","macOS/Domain/Library.swift","macOS/Presentation/Library/LibraryBrowser.swift","macOS/Presentation/Library/LibraryWindow.swift","macOS/Presentation/Library/ReadingBadge.swift","macOS/Presentation/Library/ReadingList.swift","macOS/Resources/en.lproj/Localizable.strings","macOS/Resources/zh-Hans.lproj/Localizable.strings","tasks/artifacts/nacre-continue-reading/evidence/change.diff","tasks/artifacts/nacre-continue-reading/evidence/current.sha256","tasks/artifacts/nacre-continue-reading/evidence/verified.log"],"runId":"98c9ecd7-fd54-4266-9a70-0c600972086e","mode":"independent subagent","workspaceEvidence":[{"file":"macOS/Application/Reading/ReadingSession.swift","sha256":"e7fe8c5c461c3f0a258fc36610b6bfb6dece4e2e8a28d9dd4f1394347e1bd904"}],"outcome":"no blocking findings","findings":[],"risks":["PDF 未实测；本次静态检查不能证明 PDF 页码、进度和续读的运行时表现，不阻断本次限定的静态复审。"],"previous":["TR-1：已解决（静态路径）。LibraryWindow.swift:1001 关闭时刷新记录并暂停定时器，保留 journal 与阅读会话；:48 重新成为主窗口时恢复定时器并重新开始计时。NacreApp.swift:64、85 重用原窗口；位置回调仍经 LibraryWindow.swift:279 更新标签位置和 journal，后续定时保存继续有效。作者报告修正后关闭窗口重开、翻页并关闭标签再开仍为 40% / Tide tables，与代码路径一致。"],"checks":"独立只读静态复审；完整顺序读取全部 16 个 review.files 及所有续页，检查 change.diff 全文，并额外读取 ReadingSession.swift，追踪打开、渲染、位置更新、关闭标签、关闭窗口和重开路径。现有标签由 TabController.open 优先复用自身位置，新标签读取文档记录；检查了章节、时长、状态及列表/图库徽标消费者。未运行测试或修改文件。","authorEvidence":"已读取 current.sha256 和 verified.log：包含 13 个源码文件的 OK 记录及截图哈希，日志本身不包含操作过程或构建输出。Swift 严格构建、TS 通过以及 27% / 1810px、重启后时长增长、更新提示和修正后 40% / Tide tables 的实测均为用户转述的作者证据，未由本次复审重跑。","limits":"范围为所供 snapshot 003aee1dcea7dfeaf72ab3317ad7fc3eb6b5d387dfa32f0987d612873d572f7c 的清单及必要调用路径，未做全库扫描。快照访问哈希由宿主自动复核；本次未独立计算哈希或查看截图。结论仅覆盖静态检查，不构成完成授权。"}

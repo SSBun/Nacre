@@ -1,0 +1,424 @@
+--- a/macOS/App/NacreApp.swift
++++ b/macOS/App/NacreApp.swift
+@@ -67,6 +67,7 @@
+     }
+ 
+     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
++        library?.flushReadingTime()
+         let diagnostics = DiagnosticLog.shared
+         let hasDrafts = library?.hasUnsavedMarkdown == true
+         guard hasDrafts || diagnostics.hasPendingSession else { return .terminateNow }
+--- a/macOS/Application/Library/LibraryQuery.swift
++++ b/macOS/Application/Library/LibraryQuery.swift
+@@ -46,7 +46,11 @@
+             if query.isEmpty { documents = index.folderDocuments[path] ?? [] }
+             else { documents = index.documents.filter { Self.isInside($0.item.path, path) } }
+         }
+-        let filtered = documents.filter { query.isEmpty || $0.item.title.localizedStandardContains(query) }
++        let filtered = documents.filter { query.isEmpty || $0.item.title.localizedStandardContains(query) }.map { document in
++            var row = document
++            row.record = state.records?[document.item.path]
++            return row
++        }
+         let grouped = sections(filtered, state: state)
+         let browsingFolders = location != .favorites && location != .recent
+         return LibraryResult(title: title, sections: grouped, query: query,
+--- a/macOS/Application/Library/LibraryState.swift
++++ b/macOS/Application/Library/LibraryState.swift
+@@ -19,6 +19,7 @@
+ package struct LibraryState: Codable {
+     package var favorites: [LibraryItem] = []
+     package var recents: [LibraryItem] = []
++    package var records: [String: ReadingRecord]?
+     package var tabs: [ReadingTab] = []
+     package var activeIndex: Int?
+     package var preferences = ReaderPreferences()
+--- a/macOS/Application/Reading/ReadingJournal.swift
++++ b/macOS/Application/Reading/ReadingJournal.swift
+@@ -0,0 +1,66 @@
++import Foundation
++import NacreDomain
++
++/// Tracks the last successfully rendered document independently of tab lifetime.
++@MainActor
++package final class ReadingJournal {
++    private let store: any LibraryRepository
++    private var current: (path: String, record: ReadingRecord)?
++    private var since: TimeInterval?
++    private var dirty = false
++    private var lastWrite: TimeInterval = 0
++    package var didSave: ((String, ReadingRecord) -> Void)?
++
++    package init(store: any LibraryRepository) { self.store = store }
++
++    package func begin(_ path: String, position: ReadingPosition, active: Bool) {
++        end()
++        var record = store.state.records?[path] ?? ReadingRecord()
++        record.position = position
++        record.lastRead = Date()
++        current = (path, record)
++        dirty = true
++        since = active ? ProcessInfo.processInfo.systemUptime : nil
++    }
++
++    package func update(position: ReadingPosition) {
++        guard current != nil else { return }
++        current?.record.position = position
++        dirty = true
++    }
++
++    package func update(_ progress: ChapterProgress?, outline: [DocumentHeading]) {
++        guard let progress, var entry = current else { return }
++        entry.record.fraction = progress.scrollable ? max(0, min(1, progress.fraction)) : 1
++        if let page = entry.record.position.pdf?.page {
++            entry.record.chapter = String(localized: "Page \(page)")
++        } else {
++            entry.record.chapter = outline.indices.contains(progress.current) ? String(outline[progress.current].title.prefix(240)) : nil
++        }
++        current = entry
++        dirty = true
++    }
++
++    package func tick(active: Bool) {
++        guard current != nil else { return }
++        let now = ProcessInfo.processInfo.systemUptime
++        if let since, now > since, now - since < 10 {
++            current?.record.seconds += now - since
++            dirty = true
++        }
++        since = active ? now : nil
++        guard dirty, !active || now - lastWrite >= 4, let entry = current else { return }
++        lastWrite = now
++        dirty = false
++        store.update { state in
++            if state.records == nil { state.records = [:] }
++            state.records?[entry.path] = entry.record
++        }
++        didSave?(entry.path, entry.record)
++    }
++
++    package func end() {
++        tick(active: false)
++        current = nil
++    }
++}
+--- a/macOS/Application/Reading/TabController.swift
++++ b/macOS/Application/Reading/TabController.swift
+@@ -27,8 +27,10 @@
+         items = saved
+     }
+ 
+-    package func include(_ item: LibraryItem) {
+-        if !items.contains(where: { $0.item == item }) { items.append(ReadingTab(item: item)) }
++    package func include(_ item: LibraryItem, position: ReadingPosition = .init()) {
++        if !items.contains(where: { $0.item == item }) {
++            items.append(ReadingTab(item: item, scrollTop: position.scrollTop, pdf: position.pdf))
++        }
+     }
+ 
+     func newTab() {
+@@ -37,7 +39,7 @@
+         activeID = tab.id
+     }
+ 
+-    func open(_ item: LibraryItem, root: String?, newTab: Bool, fromLibrary: Bool) -> ReadingTab? {
++    func open(_ item: LibraryItem, root: String?, newTab: Bool, fromLibrary: Bool, position: ReadingPosition = .init()) -> ReadingTab? {
+         if fromLibrary { history = ReadingHistory() }
+         if !newTab, let existing = items.first(where: { $0.item == item }) {
+             return visit(existing)
+@@ -45,9 +47,11 @@
+         if let index = currentIndex, items[index].item == nil {
+             items[index].item = item
+             items[index].root = root
++            items[index].scrollTop = position.scrollTop
++            items[index].pdf = position.pdf
+             return visit(items[index])
+         }
+-        let tab = ReadingTab(item: item, root: root)
++        let tab = ReadingTab(item: item, root: root, scrollTop: position.scrollTop, pdf: position.pdf)
+         items.append(tab)
+         return visit(tab)
+     }
+--- a/macOS/Application/Workspace/WorkspaceCoordinator.swift
++++ b/macOS/Application/Workspace/WorkspaceCoordinator.swift
+@@ -46,7 +46,9 @@
+     }
+ 
+     package func open(_ item: LibraryItem, root: String?, newTab: Bool) {
+-        if let tab = tabs.open(item, root: root, newTab: newTab, fromLibrary: !showingReader) {
++        let saved = (store as? any LibraryRepository)?.state.records?[item.path]?.position
++        let start = item.bookmark == nil ? saved ?? ReadingPosition() : ReadingPosition()
++        if let tab = tabs.open(item, root: root, newTab: newTab, fromLibrary: !showingReader, position: start) {
+             load(tab, access: true)
+         }
+     }
+--- a/macOS/Domain/Library.swift
++++ b/macOS/Domain/Library.swift
+@@ -77,7 +77,7 @@
+     }
+ }
+ 
+-package struct PDFPosition: Codable, Equatable {
++package struct PDFPosition: Codable, Hashable {
+     package var page: Int
+     package var mode: String
+     package var zoom: String
+@@ -89,7 +89,7 @@
+     }
+ }
+ 
+-package struct ReadingPosition: Codable, Equatable {
++package struct ReadingPosition: Codable, Hashable {
+     package var scrollTop: Double
+     package var pdf: PDFPosition?
+ 
+@@ -153,7 +153,17 @@
+     case modified, name, kind
+ }
+ 
++package struct ReadingRecord: Codable, Hashable {
++    package var position = ReadingPosition()
++    package var fraction: Double = 0
++    package var chapter: String?
++    package var seconds: TimeInterval = 0
++    package var lastRead = Date()
++    package init() {}
++}
++
+ package struct LibraryDocument: Hashable {
++    package var record: ReadingRecord?
+     package let item: LibraryItem
+     package var modified: Date?
+ 
+--- a/macOS/Presentation/Library/LibraryBrowser.swift
++++ b/macOS/Presentation/Library/LibraryBrowser.swift
+@@ -329,8 +329,16 @@
+             image.contentTintColor = LibraryInk.accent
+             let label = NSTextField(labelWithString: document.item.title)
+             label.lineBreakMode = .byTruncatingMiddle
+-            label.toolTip = document.item.path
++            label.toolTip = document.readingDetail
+             let cell = NSStackView(views: [image, label])
++            if let badge = document.readingBadge {
++                let progress = NSTextField(labelWithString: badge)
++                progress.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
++                progress.textColor = LibraryInk.accent
++                progress.toolTip = document.readingDetail
++                label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
++                cell.addArrangedSubview(progress)
++            }
+             cell.alignment = .centerY
+             cell.spacing = 8
+             return cell
+@@ -505,7 +513,8 @@
+         format.stringValue = document.shortType
+         titleLabel.stringValue = document.item.title
+         date.stringValue = document.modified?.formatted(date: .abbreviated, time: .omitted) ?? document.directoryName
+-        view.toolTip = document.item.path
++        if let badge = document.readingBadge { date.stringValue = badge }
++        view.toolTip = document.readingDetail
+         view.setAccessibilityLabel(document.item.title)
+         (view as? CardSurface)?.onOpen = onOpen
+         guard let loadPreview, ["markdown", "json"].contains(document.kind) else { return }
+--- a/macOS/Presentation/Library/LibraryWindow.swift
++++ b/macOS/Presentation/Library/LibraryWindow.swift
+@@ -33,6 +33,29 @@
+                              of: host, preferredEdge: .minY)
+     }
+ 
++    private lazy var journal = ReadingJournal(store: store)
++    private var readingClock: Timer?
++    private var countingTime: Bool {
++        window?.isKeyWindow == true && window?.occlusionState.contains(.visible) == true &&
++            NSApp.isActive && showingReader && activeEditor == nil &&
++            [CGEventType.keyDown, .leftMouseDown, .scrollWheel, .mouseMoved].contains {
++                CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) < 180
++            }
++    }
++
++    package func flushReadingTime() { journal.tick(active: false) }
++    package func windowDidResignKey(_ notification: Notification) { flushReadingTime() }
++    package func windowDidBecomeKey(_ notification: Notification) {
++        readingClock?.fireDate = Date(timeIntervalSinceNow: 2)
++        journal.tick(active: countingTime)
++    }
++
++    private func finishReading() {
++        readingClock?.invalidate()
++        readingClock = nil
++        journal.end()
++    }
++
+     private let focusMode = FocusMode()
+     private let readingList = ReadingList()
+     private var usesColumns: Bool { store.state.columns == true }
+@@ -223,7 +246,15 @@
+             guard let self, document.item != currentItem else { return }
+             openFromBrowser(document.item)
+         }
+-        reader.onProgress = { [weak self] state in self?.focusMode.update(state) }
++        journal.didSave = { [weak self] path, record in
++            self?.readingList.updateRecord(path, record)
++            self?.focusMode.list.updateRecord(path, record)
++        }
++        reader.onProgress = { [weak self] state in
++            guard let self else { return }
++            focusMode.update(state)
++            journal.update(state, outline: reader.outline)
++        }
+         readingList.onMenu = { [weak self] document in self?.documentMenu(document.item) ?? NSMenu() }
+         readingList.onOpen = { [weak self] document in
+             guard let self, usesColumns else { return }
+@@ -246,7 +277,9 @@
+         inspector.onChangeTab = { [weak self] in self?.updateChapterVisibility() }
+         inspector.onSelectFileInfo = { [weak self] in self?.refreshInspectorFileInfo() }
+         reader.onPosition = { [weak self] token, position in
+-            self?.workspace.updatePosition(position, ticket: token)
++            guard let self, token == self.ticket else { return }
++            workspace.updatePosition(position, ticket: token)
++            journal.update(position: position)
+         }
+         reading.onFind = { [weak self] query, previous in self?.find(query, previous: previous) }
+     }
+@@ -376,7 +409,7 @@
+                     guard let canonical = selection["path"] else { continue }
+                     let item = LibraryItem(path: canonical, directory: selection["kind"] == "directory")
+                     if item.isDirectory { store.addRoot(canonical) }
+-                    else { workspace.tabs.include(item) }
++                    else { workspace.tabs.include(item, position: store.state.records?[item.path]?.position ?? .init()) }
+                     last = item
+                 } catch { errors.append(error.localizedDescription) }
+             }
+@@ -761,6 +794,7 @@
+ 
+ extension LibraryWindow: WorkspacePresentation {
+     package func presentDocument(_ position: ReadingPosition, ticket: Int, focusEditor: Bool, context: DiagnosticContext?) {
++        finishReading()
+         appearancePanel.close()
+         if currentDraft?.isEditing == true { focusMode.leave() }
+         if focusMode.active { focusMode.list.select(currentItem) }
+@@ -789,6 +823,19 @@
+ 
+     package func render(_ document: DocumentData, ticket: Int, bookmark: ReadingBookmark?, preferences: ReaderPreferences) async throws {
+         try await reader.show(document, ticket: ticket, bookmark: bookmark, preferences: readingPreferences)
++        guard ticket == self.ticket, let tab = workspace.tabs.current, let item = tab.item else { return }
++        if currentDraft?.isDirty != true {
++            journal.begin(item.path, position: tab.position, active: countingTime)
++            journal.update(reader.readingProgress ?? (document.kind == "image" ? ChapterProgress(fraction: 1, current: -1, scrollable: false) : nil),
++                           outline: reader.outline)
++            journal.tick(active: countingTime)
++            readingClock = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
++                MainActor.assumeIsolated {
++                    guard let self else { return }
++                    self.journal.tick(active: self.countingTime)
++                }
++            }
++        }
+         if ticket == self.ticket, usesColumns, listItem.isCollapsed, activeEditor == nil,
+            let window, window.firstResponder === window {
+             reader.focusContent()
+@@ -800,6 +847,7 @@
+     }
+ 
+     package func presentLibrary(ticket: Int, focus: Bool) {
++        finishReading()
+         appearancePanel.close()
+         focusMode.leave()
+         reader.clear(ticket)
+@@ -950,7 +998,17 @@
+         updateToolbar()
+     }
+ 
+-    package func windowWillClose(_ notification: Notification) { focusMode.leave() }
++    package func windowWillClose(_ notification: Notification) {
++        // The app retains this window and its live tab for Dock reopen.
++        flushReadingTime()
++        readingClock?.fireDate = .distantFuture
++        if focusMode.active {
++            focusMode.leave()
++            arrangeColumns(reading: showingReader)
++            reader.changePreferences(readingPreferences)
++            updateToolbar()
++        }
++    }
+ 
+     package func windowShouldClose(_ sender: NSWindow) -> Bool {
+         guard hasUnsavedMarkdown else { return true }
+--- a/macOS/Presentation/Library/ReadingBadge.swift
++++ b/macOS/Presentation/Library/ReadingBadge.swift
+@@ -0,0 +1,18 @@
++import Foundation
++import NacreDomain
++
++extension LibraryDocument {
++    var readingBadge: String? {
++        guard let record else { return nil }
++        let percent = record.fraction >= 1 ? String(localized: "Read") : "\(Int(record.fraction * 100))%"
++        return (modified ?? .distantPast) > record.lastRead ? String(localized: "Updated") + " · " + percent : percent
++    }
++
++    var readingDetail: String {
++        guard let record, let readingBadge else {
++            return item.isDirectory ? item.path : item.path + "\n" + String(localized: "Unread")
++        }
++        let time = Duration.seconds(record.seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], maximumUnitCount: 2))
++        return item.path + "\n" + [readingBadge, record.chapter, time].compactMap { $0 }.joined(separator: " · ")
++    }
++}
+--- a/macOS/Presentation/Library/ReadingList.swift
++++ b/macOS/Presentation/Library/ReadingList.swift
+@@ -122,6 +122,14 @@
+         if table.selectedRow == -1 { table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false) }
+         table.scrollRowToVisible(table.selectedRow)
+         activateRow()
++    }
++
++    func updateRecord(_ path: String, _ record: ReadingRecord) {
++        guard isViewLoaded, let row = rows.indices.first(where: { document(at: $0)?.item.path == path }),
++              var item = document(at: row) else { return }
++        item.record = record
++        rows[row] = .document(item)
++        table.reloadData(forRowIndexes: IndexSet(integer: row), columnIndexes: IndexSet(integer: 0))
+     }
+ 
+     private func document(at row: Int) -> LibraryDocument? {
+@@ -279,7 +287,14 @@
+             if calendar.isDate(date, equalTo: Date(), toGranularity: .year) { return date.formatted(.dateTime.month(.abbreviated).day()) }
+             return date.formatted(date: .numeric, time: .omitted)
+         } ?? ""
+-        toolTip = document.item.path
++        toolTip = document.readingDetail
++        if let badge = document.readingBadge {
++            metadata.stringValue = badge
++            if let chapter = document.record?.chapter {
++                summary.stringValue = chapter
++                return
++            }
++        }
+         guard let preview, document.kind == "markdown" else { return }
+         task = Task { [weak self] in
+             let text = await preview(document)
+--- a/macOS/Resources/en.lproj/Localizable.strings
++++ b/macOS/Resources/en.lproj/Localizable.strings
+@@ -159,6 +159,9 @@
+ "Undated" = "Undated";
+ "Unsupported document request." = "Unsupported document request.";
+ "Use an opaque sidebar" = "Use an opaque sidebar";
++"Read" = "Read";
++"Unread" = "Unread";
++"Updated" = "Updated";
+ "Reading Appearance" = "Reading Appearance";
+ "Classic" = "Classic";
+ "Paper" = "Paper";
+--- a/macOS/Resources/zh-Hans.lproj/Localizable.strings
++++ b/macOS/Resources/zh-Hans.lproj/Localizable.strings
+@@ -159,6 +159,9 @@
+ "Undated" = "无日期";
+ "Unsupported document request." = "不支持此文档请求。";
+ "Use an opaque sidebar" = "使用不透明侧栏";
++"Read" = "已读";
++"Unread" = "未读";
++"Updated" = "已更新";
+ "Reading Appearance" = "阅读外观";
+ "Classic" = "经典";
+ "Paper" = "纸张";

@@ -1,0 +1,152 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-continue-reading",
+  "files": [
+    {
+      "path": "macOS/App/NacreApp.swift",
+      "sha256": "e91a0759fa6be7703ae6b0a0993f17f4d643b57b2ea929bc6fb4a7346421c346",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/LibraryQuery.swift",
+      "sha256": "3bbfa6319de127a0f074b43b9c3c53bcfff90902261e9b4fbf0fed36c77520ce",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/LibraryState.swift",
+      "sha256": "32364e60d25a40bab5b81da0e2467d94fbb1bdef9cd5f639a3efeb80308f6e6d",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Reading/ReadingJournal.swift",
+      "sha256": "943eb218b89d95bb558d423ffe65b2779d9342203d2199f8e947d82167a5ab51",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Reading/TabController.swift",
+      "sha256": "9a44ea597bcbb69c2708ffc3be7f4ff4aadb222342efadea3897d53f23da43e3",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Workspace/WorkspaceCoordinator.swift",
+      "sha256": "6627d1e3b8532a8a91500032d35a9bc4c69732f98495af6c4d006a14514fd96d",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Domain/Library.swift",
+      "sha256": "4fc5159494e8e4336b800b16683aa290b6a9d575e6897181d4fedf3c8a2ddbd8",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibraryBrowser.swift",
+      "sha256": "7ea4ce6609ae98367cfe189f24787afc127ea3db9eca048b23e4316947a36103",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "sha256": "8f50bff9565398e3db1ebaf85de4ac40122ceb98af0348f756b0ad772460dc17",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/ReadingBadge.swift",
+      "sha256": "50d31583ec04af2cbdea903ead245abf5fbcb09f52f6acaff4c7c273d8b7b38b",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/ReadingList.swift",
+      "sha256": "78f22e5277c1b16e3151bba6b5851814cbecd7a674cf3295dd79614aa5ccdbab",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "sha256": "c0d98ec92b8681506bcf8f4eb8ccf824d897a2ad6542d1d6a0175953be38408a",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "2a566385000f41872a0f4cca279e44db8a4fc093"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "b6278510b2aad964a57de0c2a32609be2b399842",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "sha256": "8e33a1b99f6a3294d580b0284ca81b347bbb80f851e2ee189a08182858552884",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "83e0c9e0896fc7bb1aa940c31ad9629185091b23"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "cbf911b7ee472632130a0b7b2be058c6f58bb577",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-continue-reading/evidence/change.diff",
+      "sha256": "cb043bb39ee1627e3ae7ae9a4f24549087c38619038b180ecf5fc3605c5828f0",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-continue-reading/evidence/current.sha256",
+      "sha256": "edab60e0433c9b087a96411acb4bb3728ebd86aee6343b138bad537bba0a2c4b",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-continue-reading/evidence/verified.log",
+      "sha256": "d2f167d0fb6c305064bd644ea50fbeba1073c7ea4dd5e9c22022a61b3f3a11f0",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    }
+  ]
+}
