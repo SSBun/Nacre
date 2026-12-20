@@ -1,0 +1,13 @@
+macOS/App/NacreApp.swift: OK
+macOS/Application/Reading/DocumentRenderer.swift: OK
+macOS/Infrastructure/Rendering/PDFRenderer.swift: OK
+macOS/Infrastructure/Rendering/WebRenderer.swift: OK
+macOS/Presentation/Library/LibraryWindow.swift: OK
+macOS/Presentation/Reading/DocumentReader.swift: OK
+macOS/Presentation/Reading/FocusMode.swift: OK
+macOS/Resources/en.lproj/Localizable.strings: OK
+macOS/Resources/zh-Hans.lproj/Localizable.strings: OK
+src/chapters.ts: OK
+src/main.ts: OK
+1d0b554b94edd0f1e5ef6fab315513fa91b0d922eec54758a2be87f924028d8f  tasks/artifacts/nacre-focus-mode/evidence/focus.png
+8ddadeda9106493329660060884ef41f78bcb53ab23dd09ab51552b04da8dbbb  tasks/artifacts/nacre-focus-mode/evidence/restored.png

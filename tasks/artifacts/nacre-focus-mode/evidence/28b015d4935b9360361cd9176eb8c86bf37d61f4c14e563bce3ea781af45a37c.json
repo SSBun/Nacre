@@ -1,0 +1,145 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-focus-mode",
+  "files": [
+    {
+      "path": "macOS/App/NacreApp.swift",
+      "sha256": "5cfba73ef14e232f8d0ffef55e15e8453cd709293848a944ba5bfb10d77ef9ef",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Reading/DocumentRenderer.swift",
+      "sha256": "931cc703a341148f0ab588ffea93ef7d1e6ae9a2e06fda6526036d581a9a5495",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Infrastructure/Rendering/PDFRenderer.swift",
+      "sha256": "7f5b83ebd70eb5bb6262f61c82c401b42916ceb6367142e2bef22c490aa08e7a",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Infrastructure/Rendering/WebRenderer.swift",
+      "sha256": "786f44ca28c6aa60dc1d4b0babaa4e2f4167fd4c96a6c1f9f5edc95978d216bf",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "sha256": "31a213586119ed10f417363459fbbeebb5d61984750cca6f754288649a8d4b1d",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Reading/DocumentReader.swift",
+      "sha256": "383af7e5318ff73a5d536179ad1287b63398d6f6dc05838e7fd6baf7c1df5fe4",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Reading/FocusMode.swift",
+      "sha256": "1bfd7fcbb541195712bb2823ec354909bf163088065f813d00218589f79c7531",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "sha256": "5b2c358a62abf88402ee432e3b1885e9fb02056c5ac8076d9732bce1f9c3b48b",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "2a566385000f41872a0f4cca279e44db8a4fc093"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "b6278510b2aad964a57de0c2a32609be2b399842",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "sha256": "110517f54a90a3e2be118f5939932c47be7f4c0ebb7d00b940c51255c16acc5f",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "83e0c9e0896fc7bb1aa940c31ad9629185091b23"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "cbf911b7ee472632130a0b7b2be058c6f58bb577",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "src/chapters.ts",
+      "sha256": "cd05c5e36e606488e7c93d4cc6cda8d2b06cbe7208a9b04dee6554f02b1d58fc",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "src/main.ts",
+      "sha256": "e78e3b3ed04aa0ae57185f59e603a079b6464abd534f9f8d079612b2d620e5f2",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "2618d9c07da73f666ee73fd34e8d5db6dc547b24"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "ba280258c85f601927ba79ce7a021b63f616bb1d",
+            "stage": 0
+          }
+        ]
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-focus-mode/evidence/change.diff",
+      "sha256": "c797854dc108eb739187f3f461537cd2d2496e974e23b63d1eff1811dc58fd8f",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-focus-mode/evidence/current.sha256",
+      "sha256": "75a3f380c629380a98cda24db749450ce8f84cdccd37810668f5ce92cafc61bd",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "tasks/artifacts/nacre-focus-mode/evidence/verified.log",
+      "sha256": "3d8c200b0a27921160dffbb434d0b1a63ab0fc682806d8cd0e8971f7c0552af4",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    }
+  ]
+}

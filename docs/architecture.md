@@ -72,6 +72,8 @@ Nacre 使用 AppKit 管理窗口、菜单和原生编辑器。应用入口选择
 
 ## 阅读工作区联动
 
+`FocusMode` 临时控制窗口工具栏、边缘列表和状态提示。`LibraryWindow` 复用分栏布局判断，保留用户的侧栏偏好。`ReadingAppearance` 将排版选项写入 `ReaderPreferences`，通过可选的 `ReaderPreferenceApplying` 即时应用。PDF 上报页码和总页数换算的进度，章节短线仅挂载于 Markdown。
+
 `ReadingJournal` 仅在成功渲染后登记当前文档，在窗口失焦或切换文档时写回 `LibraryState.records`。记录按文件路径区分，窗口内的 `ReadingTab` 仍独立持有位置。WebKit 按当前可滚动距离报告比例，恢复时按新布局计算像素位置，避免从窄栏切到专注模式时越过文末。旧记录仍能读取。
 
 `QuickOpenIndex` 在面板打开时合并索引、最近阅读、收藏和标签，使用原有 `WorkspaceCoordinator.open` 加载文档。章节结果使用当前文档的渲染票据，切换后丢弃旧跳转。查询不读取文件内容。

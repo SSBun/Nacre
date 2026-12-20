@@ -1,0 +1,482 @@
+--- a/macOS/App/NacreApp.swift
++++ b/macOS/App/NacreApp.swift
+@@ -153,6 +153,7 @@
+         add(edit, "Find Previous", #selector(LibraryWindow.findPrevious), "g", [.command, .shift], target: library)
+ 
+         let view = submenu("View", in: main)
++        add(view, "Focus Mode", #selector(LibraryWindow.toggleFocusMode), "f", [.command, .shift], target: library)
+         add(view, "Gallery View", #selector(LibraryWindow.galleryView), "2", target: library)
+         add(view, "List View", #selector(LibraryWindow.listView), "1", target: library)
+         add(view, "Columns View", #selector(LibraryWindow.columnsView), "3", target: library)
+--- a/macOS/Application/Reading/DocumentRenderer.swift
++++ b/macOS/Application/Reading/DocumentRenderer.swift
+@@ -60,8 +60,10 @@
+     package let current: Int
+     package let scrollable: Bool
+     package let offsets: [Double]?
++    package let minutes: Double?
+ 
+-    package init(fraction: Double, current: Int, scrollable: Bool, offsets: [Double]? = nil) {
++    package init(fraction: Double, current: Int, scrollable: Bool, offsets: [Double]? = nil, minutes: Double? = nil) {
++        self.minutes = minutes
+         self.fraction = fraction
+         self.current = current
+         self.scrollable = scrollable
+--- a/macOS/Infrastructure/Rendering/PDFRenderer.swift
++++ b/macOS/Infrastructure/Rendering/PDFRenderer.swift
+@@ -30,7 +30,9 @@
+         if let pdfObserver { NotificationCenter.default.removeObserver(pdfObserver) }
+     }
+ 
++    package var onChapterProgress: ((ChapterProgress) -> Void)?
+     package func reset() {
++        onChapterProgress = nil
+         request = nil
+         pdfView.highlightedSelections = nil
+         pdfView.clearSelection()
+@@ -87,12 +89,16 @@
+         var position = request.position
+         position.pdf = pdf
+         request.reportPosition(position)
++        if let count = pdfView.document?.pageCount, count > 0 {
++            onChapterProgress?(.init(fraction: Double(pdf.page) / Double(count), current: pdf.page - 1,
++                                    scrollable: count > 1, minutes: Double(count) * 1.5))
++        }
+     }
+ }
+ 
+ // MARK: - OutlineNavigating
+ 
+-extension PDFRenderer: OutlineNavigating {
++extension PDFRenderer: ChapterProgressProviding {
+     package func scrollTo(_ heading: String) {
+         guard let index = Int(heading), pdfOutlineDestinations.indices.contains(index) else { return }
+         pdfView.go(to: pdfOutlineDestinations[index])
+--- a/macOS/Infrastructure/Rendering/WebRenderer.swift
++++ b/macOS/Infrastructure/Rendering/WebRenderer.swift
+@@ -100,7 +100,7 @@
+         }
+         switch command {
+         case "chapters":
+-            guard request.document.kind == "markdown", let update: ChapterProgress = decode(payload["value"]),
++            guard let update: ChapterProgress = decode(payload["value"]),
+                   (0...1).contains(update.fraction) else { return nil }
+             onChapterProgress?(update)
+         case "position":
+--- a/macOS/Presentation/Library/LibraryWindow.swift
++++ b/macOS/Presentation/Library/LibraryWindow.swift
+@@ -12,6 +12,7 @@
+     private let split = NSSplitViewController()
+     private let sidebar = LibrarySidebar()
+     private let browser = LibraryBrowser()
++    private let focusMode = FocusMode()
+     private let readingList = ReadingList()
+     private var usesColumns: Bool { store.state.columns == true }
+     private var modeIndex: Int { usesColumns ? 2 : (store.state.gallery ? 0 : 1) }
+@@ -119,6 +120,7 @@
+         reading.install(reader.view)
+         surfaces.install(browser.view, reading.view)
+         surfaces.onDrop = { [weak self] urls in self?.receive(urls) }
++        focusMode.install(in: reading, window: window)
+         installActions()
+         let toolbar = NSToolbar(identifier: "Nacre.AppKit.Library")
+         toolbar.delegate = self
+@@ -194,6 +196,13 @@
+         }
+         sidebar.onRefresh = { [weak self] in self?.refreshFolders() }
+         readingList.loadPreview = { [library] document in await library.preview(for: document) }
++        focusMode.exit = { [weak self] in self?.toggleFocusMode() }
++        focusMode.list.loadPreview = readingList.loadPreview
++        focusMode.list.onOpen = { [weak self] document in
++            guard let self, document.item != currentItem else { return }
++            openFromBrowser(document.item)
++        }
++        reader.onProgress = { [weak self] state in self?.focusMode.update(state) }
+         readingList.onMenu = { [weak self] document in self?.documentMenu(document.item) ?? NSMenu() }
+         readingList.onOpen = { [weak self] document in
+             guard let self, usesColumns else { return }
+@@ -248,6 +257,7 @@
+ 
+     private func updateBrowser() {
+         let result = library.result()
++        if focusMode.active { focusMode.list.present(result, location: library.query.location, selection: currentItem) }
+         if usesColumns {
+             readingList.present(result, location: library.query.location, selection: showingReader ? currentItem : nil)
+         }
+@@ -278,8 +288,29 @@
+         if item?.isDirectory != false { reflectState() }
+     }
+ 
++    private var readingPreferences: ReaderPreferences {
++        var preferences = store.state.preferences
++        if focusMode.active { preferences.readingWidth = "fixed" }
++        return preferences
++    }
++
++    @objc package func toggleFocusMode() {
++        guard showingReader, activeEditor == nil else { return }
++        if focusMode.active { focusMode.leave() }
++        else {
++            reading.closeFind()
++            focusMode.enter()
++            focusMode.list.present(library.result(), location: library.query.location, selection: currentItem)
++            focusMode.update(reader.readingProgress)
++        }
++        reader.changePreferences(readingPreferences)
++        arrangeColumns(reading: true, animateToggle: !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
++        updateToolbar()
++        reader.focusContent()
++    }
++
+     package func applyPreferences() {
+-        let preferences = store.state.preferences
++        let preferences = readingPreferences
+         switch preferences.appearance {
+         case "light": window?.appearance = NSAppearance(named: .aqua)
+         case "dark": window?.appearance = NSAppearance(named: .darkAqua)
+@@ -546,6 +577,7 @@
+ 
+     private func changeMode(to index: Int) {
+         guard (0...2).contains(index) else { return }
++        if focusMode.active { toggleFocusMode() }
+         let originalFrame = window?.frame
+         store.update { state in
+             state.columns = index == 2
+@@ -708,6 +740,8 @@
+ 
+ extension LibraryWindow: WorkspacePresentation {
+     package func presentDocument(_ position: ReadingPosition, ticket: Int, focusEditor: Bool, context: DiagnosticContext?) {
++        if currentDraft?.isEditing == true { focusMode.leave() }
++        if focusMode.active { focusMode.list.select(currentItem) }
+         let keepListFocus = usesColumns && readingList.hasFocus && !focusEditor
+         let keepSidebarFocus = sidebar.hasKeyboardFocus && !focusEditor
+         if usesColumns { readingList.select(currentItem) }
+@@ -732,7 +766,7 @@
+     }
+ 
+     package func render(_ document: DocumentData, ticket: Int, bookmark: ReadingBookmark?, preferences: ReaderPreferences) async throws {
+-        try await reader.show(document, ticket: ticket, bookmark: bookmark, preferences: preferences)
++        try await reader.show(document, ticket: ticket, bookmark: bookmark, preferences: readingPreferences)
+         if ticket == self.ticket, usesColumns, listItem.isCollapsed, activeEditor == nil,
+            let window, window.firstResponder === window {
+             reader.focusContent()
+@@ -744,6 +778,7 @@
+     }
+ 
+     package func presentLibrary(ticket: Int, focus: Bool) {
++        focusMode.leave()
+         reader.clear(ticket)
+         refreshInspectorFileInfo()
+         reading.closeFind()
+@@ -838,11 +873,11 @@
+         arranging = true
+         defer { arranging = false }
+         let width = window.frame.width
+-        let columns = usesColumns && readingList.hasDocuments
+-        let inspectorVisible = reading && wantsInspector && width >= 650 &&
++        let columns = !focusMode.active && usesColumns && readingList.hasDocuments
++        let inspectorVisible = !focusMode.active && reading && wantsInspector && width >= 650 &&
+             (revealInspector || !columns || width >= 900)
+         let available = width - (inspectorVisible ? 241 : 0)
+-        let sidebarVisible = wantsSidebar && available >= 541 &&
++        let sidebarVisible = !focusMode.active && wantsSidebar && available >= 541 &&
+             (revealSidebar || !columns || available >= 830)
+         let paired = columns && available - (sidebarVisible ? 181 : 0) >= 630
+         let listVisible = columns && (paired || !reading)
+@@ -892,6 +927,8 @@
+         updateToolbar()
+     }
+ 
++    package func windowWillClose(_ notification: Notification) { focusMode.leave() }
++
+     package func windowShouldClose(_ sender: NSWindow) -> Bool {
+         guard hasUnsavedMarkdown else { return true }
+         Task {
+@@ -907,7 +944,7 @@
+ 
+ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemValidation {
+     package func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+-        [.add, .toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .mode, .search, .columnSearch, .listDivider, .documentTitle,
++        [.focusMode, .add, .toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .mode, .search, .columnSearch, .listDivider, .documentTitle,
+          .backToLibrary, .back, .forward, .openDocuments, .pdfOptions, .find, .documentActions,
+          .editMarkdown, .previewMarkdown, .saveMarkdown, .toggleDocumentSidebar, .inspectorTrackingSeparator]
+     }
+@@ -915,6 +952,12 @@
+     package func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarItems }
+ 
+     private var toolbarItems: [NSToolbarItem.Identifier] {
++        if focusMode.active {
++            var controls: [NSToolbarItem.Identifier] = [.focusMode, .flexibleSpace]
++            if reader.supportsPageControls { controls.append(.pdfOptions) }
++            if canSearchDocument { controls.append(.find) }
++            return controls + [.documentActions]
++        }
+         let compact = usesColumns && sidebarItem.isCollapsed
+         var items: [NSToolbarItem.Identifier] = compact ? [.toggleSidebar] : [.add, .toggleSidebar, .sidebarTrackingSeparator]
+         let hasList = usesColumns && !listItem.isCollapsed
+@@ -936,6 +979,7 @@
+                 items.append(activeEditor == nil ? .editMarkdown : .previewMarkdown)
+                 if currentDraft != nil { items.append(.saveMarkdown) }
+             }
++            if activeEditor == nil { items.append(.focusMode) }
+             if canSearchDocument { items.append(.find) }
+             items.append(.documentActions)
+         } else {
+@@ -989,6 +1033,9 @@
+             configure(item, "square.and.arrow.down", String(localized: "Save Markdown"), #selector(saveMarkdown))
+             item.visibilityPriority = .high
+             item.autovalidates = false
++        case .focusMode:
++            configure(item, focusMode.active ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
++                      String(localized: "Focus Mode"), #selector(toggleFocusMode))
+         case .find: configure(item, "magnifyingglass", String(localized: "Find in Document"), #selector(findInDocument as () -> Void))
+         case .mode:
+             mode.target = self
+@@ -1143,6 +1190,9 @@
+ 
+     package func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+         switch menuItem.action {
++        case #selector(toggleFocusMode):
++            menuItem.state = focusMode.active ? .on : .off
++            return showingReader && activeEditor == nil
+         case #selector(goBack): return showingReader
+         case #selector(goForward): return workspace.tabs.history.canGoForward
+         case #selector(toggleFavorite): return showingReader && currentItem != nil
+@@ -1186,6 +1236,7 @@
+     static let openDocuments = Self("openDocuments")
+     static let toggleDocumentSidebar = Self("toggleDocumentSidebar")
+     static let pdfOptions = Self("pdfOptions")
++    static let focusMode = Self("focusMode")
+     static let find = Self("findInDocument")
+     static let documentActions = Self("documentActions")
+     static let editMarkdown = Self("editMarkdown")
+--- a/macOS/Presentation/Reading/DocumentReader.swift
++++ b/macOS/Presentation/Reading/DocumentReader.swift
+@@ -8,6 +8,9 @@
+     var onFollowLink: ((String, String) async throws -> Void)?
+     var onReadImage: ((String, String, @escaping () -> Bool) async throws -> String)?
+     var onPosition: ((Int, ReadingPosition) -> Void)?
++    private(set) var readingProgress: ChapterProgress?
++    private(set) var outline: [DocumentHeading] = []
++    var onProgress: ((ChapterProgress?) -> Void)?
+     private let rail = ChapterProgressRail()
+     var showsContents: Bool = false { didSet { rail.suppressed = showsContents } }
+     var onOutline: (([DocumentHeading]) -> Void)?
+@@ -73,6 +76,9 @@
+         diagnosticContext = nil
+         let previous = active
+         active = nil
++        readingProgress = nil
++        outline = []
++        onProgress?(nil)
+         rail.reset()
+         rail.scrollTarget = nil
+         (previous as? any ChapterProgressProviding)?.onChapterProgress = nil
+@@ -108,11 +114,13 @@
+         view.layoutSubtreeIfNeeded()
+         let source = data.url.path
+         let isCurrent = { [weak self] in self?.ticket == ticket && self?.active != nil }
+-        if data.kind == "markdown", let provider = renderer as? any ChapterProgressProviding {
++        if let provider = renderer as? any ChapterProgressProviding {
+             rail.scrollTarget = surface
+             provider.onChapterProgress = { [weak self] progress in
+                 guard isCurrent() else { return }
+-                self?.rail.update(progress)
++                self?.readingProgress = progress
++                self?.onProgress?(progress)
++                if data.kind == "markdown" { self?.rail.update(progress) }
+             }
+         }
+         let request = RenderRequest(
+@@ -144,7 +152,8 @@
+         progress.stopAnimation(nil)
+         progress.isHidden = true
+         if data.kind == "markdown", renderer is any ChapterProgressProviding { rail.setOutline(headings) }
+-        onOutline?(renderer is any OutlineNavigating ? headings : [])
++        outline = renderer is any OutlineNavigating ? headings : []
++        onOutline?(outline)
+     }
+ 
+     func changePreferences(_ preferences: ReaderPreferences) {
+--- a/macOS/Presentation/Reading/FocusMode.swift
++++ b/macOS/Presentation/Reading/FocusMode.swift
+@@ -0,0 +1,98 @@
++import AppKit
++import NacreDomain
++import NacreApplication
++
++@MainActor
++final class FocusMode {
++    let list = ReadingList()
++    private let panel = NSVisualEffectView()
++    private let footer = NSVisualEffectView()
++    private let status = NSTextField(labelWithString: "")
++    private var monitor: Any?
++    private var savedToolbar = true
++    private var savedMoves = false
++    private weak var window: NSWindow?
++    var active: Bool { monitor != nil }
++    var exit: (() -> Void)?
++
++    func install(in parent: NSViewController, window: NSWindow) {
++        self.window = window
++        parent.addChild(list)
++        let host = parent.view
++        for view in [panel, footer] {
++            view.material = .popover
++            view.blendingMode = .withinWindow
++            view.wantsLayer = true
++            view.layer?.cornerRadius = 12
++            view.layer?.masksToBounds = true
++            view.isHidden = true
++            view.translatesAutoresizingMaskIntoConstraints = false
++            host.addSubview(view)
++        }
++        panel.addSubview(list.view)
++        list.view.translatesAutoresizingMaskIntoConstraints = false
++        status.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
++        status.translatesAutoresizingMaskIntoConstraints = false
++        footer.addSubview(status)
++        NSLayoutConstraint.activate([
++            panel.leadingAnchor.constraint(equalTo: host.leadingAnchor, constant: 6),
++            panel.topAnchor.constraint(equalTo: host.topAnchor, constant: 10),
++            panel.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: -10),
++            panel.widthAnchor.constraint(equalToConstant: 290),
++            list.view.leadingAnchor.constraint(equalTo: panel.leadingAnchor),
++            list.view.trailingAnchor.constraint(equalTo: panel.trailingAnchor),
++            list.view.topAnchor.constraint(equalTo: panel.topAnchor),
++            list.view.bottomAnchor.constraint(equalTo: panel.bottomAnchor),
++            footer.centerXAnchor.constraint(equalTo: host.centerXAnchor),
++            footer.bottomAnchor.constraint(equalTo: host.bottomAnchor, constant: -12),
++            status.leadingAnchor.constraint(equalTo: footer.leadingAnchor, constant: 14),
++            status.trailingAnchor.constraint(equalTo: footer.trailingAnchor, constant: -14),
++            status.topAnchor.constraint(equalTo: footer.topAnchor, constant: 6),
++            status.bottomAnchor.constraint(equalTo: footer.bottomAnchor, constant: -6)
++        ])
++    }
++
++    func update(_ state: ChapterProgress?) {
++        footer.isHidden = !active || state == nil
++        guard active, let state else { return }
++        let fraction = state.scrollable ? state.fraction : 1
++        status.stringValue = fraction.formatted(.percent.precision(.fractionLength(0)))
++        if let minutes = state.minutes, minutes.isFinite, minutes > 0 {
++            let remaining = Int(ceil(min(1_000_000, minutes) * (1 - fraction)))
++            status.stringValue += "  ·  " + String(localized: "\(remaining) min left")
++        }
++    }
++
++    func enter() {
++        guard let window, !active else { return }
++        savedToolbar = window.toolbar?.isVisible == true
++        savedMoves = window.acceptsMouseMovedEvents
++        window.acceptsMouseMovedEvents = true
++        window.toolbar?.isVisible = false
++        monitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .keyDown]) { [weak self] event in
++            guard let self, let window = self.window, event.window === window, window.attachedSheet == nil else { return event }
++            if event.type == .keyDown {
++                guard event.keyCode == 53, !(window.firstResponder is NSTextView) else { return event }
++                self.exit?()
++                return nil
++            }
++            let point = event.locationInWindow
++            let distance = window.frame.height - point.y
++            if distance < 36 { window.toolbar?.isVisible = true }
++            else if distance > 90 && !(window.firstResponder is NSTextView) { window.toolbar?.isVisible = false }
++            if point.x < 16 && distance > 60 && self.list.hasDocuments { self.panel.isHidden = false }
++            else if point.x > 310 { self.panel.isHidden = true }
++            return event
++        }
++    }
++
++    func leave() {
++        guard let monitor else { return }
++        NSEvent.removeMonitor(monitor)
++        self.monitor = nil
++        panel.isHidden = true
++        footer.isHidden = true
++        window?.acceptsMouseMovedEvents = savedMoves
++        window?.toolbar?.isVisible = savedToolbar
++    }
++}
+--- a/macOS/Resources/en.lproj/Localizable.strings
++++ b/macOS/Resources/en.lproj/Localizable.strings
+@@ -159,6 +159,8 @@
+ "Undated" = "Undated";
+ "Unsupported document request." = "Unsupported document request.";
+ "Use an opaque sidebar" = "Use an opaque sidebar";
++"Focus Mode" = "Focus Mode";
++"%lld min left" = "%lld min left";
+ "View" = "View";
+ "Window" = "Window";
+ "Yesterday" = "Yesterday";
+--- a/macOS/Resources/zh-Hans.lproj/Localizable.strings
++++ b/macOS/Resources/zh-Hans.lproj/Localizable.strings
+@@ -159,6 +159,8 @@
+ "Undated" = "无日期";
+ "Unsupported document request." = "不支持此文档请求。";
+ "Use an opaque sidebar" = "使用不透明侧栏";
++"Focus Mode" = "专注模式";
++"%lld min left" = "约剩 %lld 分钟";
+ "View" = "显示";
+ "Window" = "窗口";
+ "Yesterday" = "昨天";
+--- a/src/chapters.ts
++++ b/src/chapters.ts
+@@ -2,13 +2,23 @@
+   current: number;
+   fraction: number;
+   scrollable: boolean;
++  minutes: number;
+   offsets?: number[];
+ }
+ 
+ // Measure on reflow, not on each scroll. Indices match the outline returned by render().
+ export function observeChapters(article: HTMLElement, report: (state: ChapterProgress) => void) {
+   const nodes = [...article.querySelectorAll("h1,h2,h3,h4,h5,h6")];
++  const text = article.textContent ?? "";
++  const cjk = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu;
++  let characters = 0;
++  for (const _ of text.matchAll(cjk)) characters++;
++  let words = 0;
++  for (const _ of text.replace(cjk, " ").matchAll(/\S+/g)) words++;
++  const minutes = characters / 400 + words / 220;
+   let positions: number[] = [];
++  let previousRange = 0;
++  let previousTop = 0;
+   let dirty = true;
+   let timer = 0;
+   let last = "";
+@@ -18,7 +28,12 @@
+     if (!article.isConnected) return;
+     const height = document.documentElement.scrollHeight;
+     const range = Math.max(0, height - innerHeight);
++    if (dirty && previousRange > 0 && range !== previousRange && Math.abs(scrollY - Math.min(range, previousTop)) < 2) {
++      window.scrollTo(0, range * previousTop / previousRange);
++    }
+     const top = Math.min(range, Math.max(0, scrollY));
++    previousRange = range;
++    previousTop = top;
+     const fraction = range ? top / range : 0;
+     if (dirty) positions = nodes.map(node => node.getBoundingClientRect().top + scrollY);
+     let low = 0, high = positions.length;
+@@ -34,7 +49,7 @@
+     const key = `${current}/${Math.round(fraction * 1000)}`;
+     if (!dirty && key === last) return;
+     last = key;
+-    const state: ChapterProgress = { current, fraction, scrollable: range > 1 };
++    const state: ChapterProgress = { current, fraction, minutes, scrollable: range > 1 };
+     if (dirty) state.offsets = positions.map(y => Math.max(0, Math.min(1, y / Math.max(1, height))));
+     dirty = false;
+     report(state);
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -156,7 +156,7 @@
+   host.replaceChildren(article);
+   window.scrollTo(0, 0);
+   const isCurrent = () => active === content && article.isConnected;
+-  if (content.kind === "markdown") {
++  if (content.kind !== "image") {
+     chapters = observeChapters(article, state => {
+       if (isCurrent()) void send("chapters", content, state).catch(() => undefined);
+     });

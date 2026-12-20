@@ -1,0 +1,14 @@
+# Review round 04
+
+- Schema: task-review-report/v1
+- Task: nacre-focus-mode
+- Round: 04
+- Snapshot: snapshot:tasks/artifacts/nacre-focus-mode/evidence/28b015d4935b9360361cd9176eb8c86bf37d61f4c14e563bce3ea781af45a37c.json#28b015d4935b9360361cd9176eb8c86bf37d61f4c14e563bce3ea781af45a37c
+- Task fingerprint: dc3933859fded941878e2c284d82963604312d2e844cff28c74a96062c3c1835
+- Outcome: no blocking findings
+- Mode: independent subagent
+- Run: aa6da29b-b671-423c-be38-9f54ff8118d8
+
+## Reviewer feedback
+
+{"taskId":"nacre-focus-mode","snapshot":"snapshot:tasks/artifacts/nacre-focus-mode/evidence/28b015d4935b9360361cd9176eb8c86bf37d61f4c14e563bce3ea781af45a37c.json#28b015d4935b9360361cd9176eb8c86bf37d61f4c14e563bce3ea781af45a37c","model":"magpie/codex/gpt-6.1-sol:low","fingerprint":"dc3933859fded941878e2c284d82963604312d2e844cff28c74a96062c3c1835","files":["macOS/App/NacreApp.swift","macOS/Application/Reading/DocumentRenderer.swift","macOS/Infrastructure/Rendering/PDFRenderer.swift","macOS/Infrastructure/Rendering/WebRenderer.swift","macOS/Presentation/Library/LibraryWindow.swift","macOS/Presentation/Reading/DocumentReader.swift","macOS/Presentation/Reading/FocusMode.swift","macOS/Resources/en.lproj/Localizable.strings","macOS/Resources/zh-Hans.lproj/Localizable.strings","src/chapters.ts","src/main.ts","tasks/artifacts/nacre-focus-mode/evidence/change.diff","tasks/artifacts/nacre-focus-mode/evidence/current.sha256","tasks/artifacts/nacre-focus-mode/evidence/verified.log"],"runId":"aa6da29b-b671-423c-be38-9f54ff8118d8","mode":"independent subagent","workspaceEvidence":[{"file":"tasks/artifacts/nacre-focus-mode/evidence/28b015d4935b9360361cd9176eb8c86bf37d61f4c14e563bce3ea781af45a37c.json","sha256":"28b015d4935b9360361cd9176eb8c86bf37d61f4c14e563bce3ea781af45a37c"}],"outcome":"no blocking findings","findings":[],"risks":["PDF 与鼠标热区未实测，工具栏显隐和边缘列表交互仍有运行时不确定性；本次委托为静态审查，不阻塞静态结论。"],"previous":["TR-1：已解决。LibraryWindow.swift:954–959 在专注模式按 supportsPageControls 加入 pdfOptions；1021、1149–1169 创建菜单并转发 PageCommand，DocumentReader.swift:175 和 PDFRenderer.swift:148–160 实现动作消费。","TR-2：已解决（结合继承证据与宿主校验）。已读取指定快照清单全部14项，源码11项哈希与 current.sha256 一致；14/14复算匹配来自用户提供的 check-evidence verified，访问内容与清单及最终快照身份由宿主 reviewScope.check 校验，本次未独立复算。"],"checks":"实际模式：只读静态复审。完整从头读取全部14个 review.files，按顺序读完所有续页，包括 change.diff；另读指定 28b015d4…a37c 快照清单。核对快捷键入口、专注状态切换、进度与估时传递、布局恢复及 PDF 菜单至渲染器动作路径。未运行测试或修改文件。","authorEvidence":"已阅读 current.sha256 和 verified.log；后者记录11个源码文件 OK 及两张截图哈希。另继承用户提供的严格构建通过、Markdown 显示0%与8分钟、滚动后三栏恢复，以及14/14清单复算匹配结果；这些不是本次自行执行的检查。","limits":"范围为 nacre-focus-mode 指定快照及全部 review.files。未独立运行构建、交互、截图检查或哈希计算；最终访问哈希和快照漂移检查依赖所述宿主校验。未发现有证据支持的阻塞问题。"}
