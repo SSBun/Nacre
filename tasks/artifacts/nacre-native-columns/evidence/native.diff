@@ -1,0 +1,841 @@
+diff -ru /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/App/NacreApp.swift macOS/App/NacreApp.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/App/NacreApp.swift	2026-12-15 01:31:25
++++ macOS/App/NacreApp.swift	2026-12-15 01:33:58
+@@ -156,6 +156,7 @@
+         add(view, "Gallery View", #selector(LibraryWindow.galleryView), "2", target: library)
+         add(view, "List View", #selector(LibraryWindow.listView), "1", target: library)
+         add(view, "Columns View", #selector(LibraryWindow.columnsView), "3", target: library)
++        add(view, "Show Files in Columns Sidebar", #selector(LibraryWindow.toggleSidebarFiles), target: library)
+         add(view, "Toggle Sidebar", #selector(LibraryWindow.toggleSidebar), "s", [.command, .control], target: library)
+         add(view, "Show Document Sidebar", #selector(LibraryWindow.toggleDocumentSidebar), target: library)
+         view.addItem(.separator())
+diff -ru /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Application/Library/LibraryIndex.swift macOS/Application/Library/LibraryIndex.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Application/Library/LibraryIndex.swift	2026-12-15 01:31:25
++++ macOS/Application/Library/LibraryIndex.swift	2026-12-15 01:35:40
+@@ -5,6 +5,7 @@
+ struct LibraryIndex {
+     private(set) var documents: [LibraryDocument] = []
+     private(set) var folderDocuments: [String: [LibraryDocument]] = [:]
++    private var sizes: [String: Int] = [:]
+     private var dates: [String: Date] = [:]
+ 
+     init(roots: [String] = [], listings: [String: WorkspaceListing] = [:]) {
+@@ -16,7 +17,8 @@
+                 if entry.isDirectory {
+                     add(entry.children ?? [], in: entry.path)
+                 } else if entry.fileKind != "other" {
+-                    let document = LibraryDocument(item: LibraryItem(path: entry.path), modified: entry.modified)
++                    sizes[entry.path] = entry.byteCount
++                    let document = LibraryDocument(item: LibraryItem(path: entry.path), modified: entry.modified, byteCount: entry.byteCount)
+                     documents.append(document)
+                     if seen.insert(entry.path).inserted { self.documents.append(document) }
+                 }
+@@ -30,6 +32,6 @@
+     }
+ 
+     func document(for item: LibraryItem) -> LibraryDocument {
+-        LibraryDocument(item: item, modified: dates[item.path])
++        LibraryDocument(item: item, modified: dates[item.path], byteCount: sizes[item.path])
+     }
+ }
+diff -ru /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Domain/Library.swift macOS/Domain/Library.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Domain/Library.swift	2026-12-15 01:31:25
++++ macOS/Domain/Library.swift	2026-12-15 01:35:40
+@@ -6,6 +6,7 @@
+     package let isDirectory: Bool
+     package let fileKind: String
+     package let modified: Date?
++    package let byteCount: Int?
+     package var children: [WorkspaceEntry]?
+ 
+     package init(
+@@ -14,6 +15,7 @@
+         isDirectory: Bool,
+         fileKind: String,
+         modified: Date?,
++        byteCount: Int? = nil,
+         children: [WorkspaceEntry]? = nil
+     ) {
+         self.name = name
+@@ -21,6 +23,7 @@
+         self.isDirectory = isDirectory
+         self.fileKind = fileKind
+         self.modified = modified
++        self.byteCount = byteCount
+         self.children = children
+     }
+ }
+@@ -148,7 +151,10 @@
+     package let item: LibraryItem
+     package var modified: Date?
+ 
+-    package init(item: LibraryItem, modified: Date? = nil) {
++    package let byteCount: Int?
++
++    package init(item: LibraryItem, modified: Date? = nil, byteCount: Int? = nil) {
++        self.byteCount = byteCount
+         self.item = item
+         self.modified = modified
+     }
+diff -ru /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Infrastructure/Files/FileAccess.swift macOS/Infrastructure/Files/FileAccess.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Infrastructure/Files/FileAccess.swift	2026-12-15 01:31:25
++++ macOS/Infrastructure/Files/FileAccess.swift	2026-12-15 01:35:40
+@@ -360,7 +360,7 @@
+               directory.path == root || directory.path.hasPrefix(root == "/" ? root : root + "/") else {
+             throw ReaderError("The folder path changed. Reopen the folder to continue.")
+         }
+-        let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey, .contentModificationDateKey]
++        let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey, .contentModificationDateKey, .fileSizeKey]
+         let urls = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys))
+             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+         let dependencies: Set<String> = ["node_modules", "vendor", "Pods", "Carthage", "DerivedData", "build", "dist", "target", "__pycache__"]
+@@ -395,7 +395,8 @@
+             } else if values.isRegularFile == true {
+                 let kind = DocumentData.kind(of: url)
+                 guard showAll || kind != "other", query.isEmpty || name.localizedStandardContains(query) else { continue }
+-                documents.append(WorkspaceEntry(name: name, path: url.path, isDirectory: false, fileKind: kind, modified: values.contentModificationDate))
++                documents.append(WorkspaceEntry(name: name, path: url.path, isDirectory: false, fileKind: kind,
++                                                modified: values.contentModificationDate, byteCount: values.fileSize))
+             }
+         }
+         return folders + documents
+diff -ru /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Presentation/Library/LibrarySidebar.swift macOS/Presentation/Library/LibrarySidebar.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Presentation/Library/LibrarySidebar.swift	2026-12-15 01:31:25
++++ macOS/Presentation/Library/LibrarySidebar.swift	2026-12-15 01:32:17
+@@ -52,6 +52,7 @@
+     private let outline = SourceOutline()
+     private var sources: [LibrarySource] = []
+     private var roots: [String] = []
++    private var foldersOnly = false
+     private var showHidden = false
+     private var active: LibrarySource.Destination = .all
+     private var isUpdating = false
+@@ -87,16 +88,6 @@
+ 
+     override func loadView() {
+         view = SidebarSurface()
+-        let name = NSTextField(labelWithString: "NACRE")
+-        name.font = .systemFont(ofSize: 13, weight: .bold)
+-        name.textColor = LibraryInk.accent
+-        let caption = NSTextField(labelWithString: String(localized: "READING LIBRARY"))
+-        caption.font = .monospacedSystemFont(ofSize: 9, weight: .medium)
+-        caption.textColor = .secondaryLabelColor
+-        let brand = NSStackView(views: [name, caption])
+-        brand.orientation = .vertical
+-        brand.alignment = .leading
+-        brand.spacing = 3
+         let scroll = NSScrollView()
+         scroll.drawsBackground = false
+         scroll.hasVerticalScroller = true
+@@ -112,14 +103,12 @@
+         let buttons = NSStackView(views: [add, refresh])
+         buttons.alignment = .centerY
+         buttons.spacing = 7
+-        for child in [brand, scroll, buttons] {
++        for child in [scroll, buttons] {
+             child.translatesAutoresizingMaskIntoConstraints = false
+             view.addSubview(child)
+         }
+         NSLayoutConstraint.activate([
+-            brand.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 17),
+-            brand.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
+-            scroll.topAnchor.constraint(equalTo: brand.bottomAnchor, constant: 10),
++            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 6),
+             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 3),
+             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -3),
+             scroll.bottomAnchor.constraint(equalTo: buttons.topAnchor, constant: -10),
+@@ -148,10 +137,10 @@
+     }
+ 
+     /// Updates the tree inputs and highlights the currently displayed source.
+-    func update(roots: [String], showHidden: Bool, selection: LibrarySource.Destination) {
++    func update(roots: [String], showHidden: Bool, foldersOnly: Bool, selection: LibrarySource.Destination) {
+         _ = view
+         active = selection
+-        guard sources.isEmpty || self.roots != roots || self.showHidden != showHidden else {
++        guard sources.isEmpty || self.roots != roots || self.showHidden != showHidden || self.foldersOnly != foldersOnly else {
+             selectCurrentRow()
+             return
+         }
+@@ -160,6 +149,7 @@
+         }
+         expandedPaths.formUnion(roots.filter { !self.roots.contains($0) })
+         self.roots = roots
++        self.foldersOnly = foldersOnly
+         self.showHidden = showHidden
+         refreshTree()
+     }
+@@ -208,12 +198,13 @@
+         let id = ObjectIdentifier(node)
+         guard node.needsLoading, loads[id] == nil, let loadFolder else { return }
+         let generation = self.generation
++        let foldersOnly = self.foldersOnly
+         let showHidden = self.showHidden
+         loads[id] = Task { [weak self, weak node] in
+             let children: [LibrarySource]
+             do {
+                 let entries = try await loadFolder(path, showHidden)
+-                children = entries.map(LibrarySource.init(entry:))
++                children = entries.filter { !foldersOnly || $0.isDirectory }.map(LibrarySource.init(entry:))
+             } catch is CancellationError {
+                 return
+             } catch {
+diff -ru /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Presentation/Library/LibraryWindow.swift macOS/Presentation/Library/LibraryWindow.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Presentation/Library/LibraryWindow.swift	2026-12-15 01:31:25
++++ macOS/Presentation/Library/LibraryWindow.swift	2026-12-15 01:44:21
+@@ -19,24 +19,39 @@
+     private let reading = ReadingPane()
+     private let inspector = DocumentInspector()
+     private let surfaces = LibrarySurface()
++    private let content = NSViewController()
++    private lazy var detailItem = NSSplitViewItem(viewController: content)
++    private let listHost = NSViewController()
++    private lazy var listItem = NSSplitViewItem(contentListWithViewController: listHost)
++    private var inlineList = false
++    private var arranging = false
++    private var layoutReady = false
++    private var wantsSidebar = !UserDefaults.standard.bool(forKey: "NacreSidebarHidden")
++    private var wantsInspector = UserDefaults.standard.bool(forKey: "NacreInspectorVisible")
++    private var showFiles = UserDefaults.standard.bool(forKey: "NacreColumnFiles")
+ 
+     private lazy var sidebarItem: NSSplitViewItem = {
+         let item = NSSplitViewItem(sidebarWithViewController: sidebar)
+-        item.minimumThickness = 185
+-        item.maximumThickness = 340
++        item.minimumThickness = 180
++        item.maximumThickness = 320
++        item.collapseBehavior = .preferResizingSiblingsWithFixedSplitView
+         // Preserve the sidebar width on window resize while allowing divider drags.
+-        item.holdingPriority = .init(rawValue: NSLayoutConstraint.Priority.defaultLow.rawValue + 1)
++        item.holdingPriority = .init(rawValue: 254)
++        item.canCollapseFromWindowResize = true
+         item.canCollapse = true
+         return item
+     }()
+     private lazy var inspectorItem: NSSplitViewItem = {
+         let item = NSSplitViewItem(inspectorWithViewController: inspector)
+         item.collapseBehavior = .preferResizingSiblingsWithFixedSplitView
++        item.minimumThickness = 240
++        item.maximumThickness = 360
+         item.canCollapseFromWindowResize = true
+         item.isCollapsed = true
+         return item
+     }()
+     private let search = NSSearchToolbarItem(itemIdentifier: .search)
++    private let columnSearch = NSSearchField(frame: NSRect(x: 0, y: 0, width: 128, height: 24))
+     private var fileInfoTask: Task<Void, Never>?
+     private let mode = NSSegmentedControl(images: [LibraryInk.image("square.grid.2x2") ?? NSImage(), LibraryInk.image("list.bullet") ?? NSImage(),
+                                                  LibraryInk.image("rectangle.split.3x1") ?? NSImage()],
+@@ -73,25 +88,33 @@
+         window.toolbarStyle = .unified
+ 
+         window.initialFirstResponder = nil
++        split.splitView.isVertical = true
++        split.splitView.dividerStyle = .thin
+         split.addSplitViewItem(sidebarItem)
+-        let content = NSViewController()
++        let listSurface = LibraryDropView()
++        listSurface.onDrop = { [weak self] urls in self?.receive(urls) }
++        listHost.view = listSurface
++        mountList(in: listHost)
++        listItem.minimumThickness = 240
++        listItem.maximumThickness = 420
++        listItem.holdingPriority = .init(rawValue: 252)
++        listItem.collapseBehavior = .preferResizingSiblingsWithFixedSplitView
++        listItem.canCollapse = true
++        listItem.canCollapseFromWindowResize = true
++        listItem.isCollapsed = !usesColumns
++        split.addSplitViewItem(listItem)
+         content.view = surfaces
+-        let detail = NSSplitViewItem(viewController: content)
+-        detail.minimumThickness = 335
+-        split.addSplitViewItem(detail)
++        detailItem.minimumThickness = 360
++        detailItem.canCollapse = false
++        detailItem.collapseBehavior = .preferResizingSiblingsWithFixedSplitView
++        split.addSplitViewItem(detailItem)
+         split.addSplitViewItem(inspectorItem)
+-        split.splitView.autosaveName = "NacreLibrarySplit"
++        split.splitView.autosaveName = "NacreNativeColumns"
+         content.addChild(browser)
+-        content.addChild(readingList)
+         content.addChild(reading)
+         reading.addChild(reader)
+         reading.install(reader.view)
+-        surfaces.onCollapseList = { [weak self] in
+-            guard let self, readingList.hasFocus else { return }
+-            if let activeEditor { _ = activeEditor.focus() }
+-            else { reader.focusContent() }
+-        }
+-        surfaces.install(browser.view, reading.view, readingList.view)
++        surfaces.install(browser.view, reading.view)
+         surfaces.onDrop = { [weak self] urls in self?.receive(urls) }
+         installActions()
+         let toolbar = NSToolbar(identifier: "Nacre.AppKit.Library")
+@@ -102,9 +125,13 @@
+         if !window.setFrameUsingName("NacreLibraryWindow") { window.center() }
+         window.setFrameAutosaveName("NacreLibraryWindow")
+         split.splitView.layoutSubtreeIfNeeded()
+-        if UserDefaults.standard.object(forKey: "NSSplitView Subview Frames NacreLibrarySplit") == nil {
+-            split.splitView.setPosition(211, ofDividerAt: 0)
++        if UserDefaults.standard.object(forKey: "NSSplitView Subview Frames NacreNativeColumns") == nil {
++            split.splitView.setPosition(220, ofDividerAt: 0)
++            if !listItem.isCollapsed { split.splitView.setPosition(521, ofDividerAt: 1) }
+         }
++        NotificationCenter.default.addObserver(self, selector: #selector(recordDividerDrag),
++                                               name: NSSplitView.didResizeSubviewsNotification, object: split.splitView)
++        layoutReady = true
+         applyPreferences()
+         if !showingReader { inspectorItem.isCollapsed = true }
+         refreshFolders()
+@@ -190,7 +217,8 @@
+ 
+     private func reflectSidebar() {
+         let selection = showingReader && !usesColumns ? currentItem.map { LibrarySource.Destination.file($0.path) } : nil
+-        sidebar.update(roots: store.roots, showHidden: store.state.showHidden, selection: selection ?? library.query.location)
++        sidebar.update(roots: store.roots, showHidden: store.state.showHidden, foldersOnly: usesColumns && !showFiles,
++                       selection: selection ?? library.query.location)
+     }
+ 
+     private func reflectState() {
+@@ -208,7 +236,7 @@
+             browser.present(title: result.title, sections: result.sections, gallery: store.state.gallery, query: result.query,
+                             busy: result.busy, notice: result.notice, allowsImport: store.roots.isEmpty)
+         }
+-        surfaces.display(columns: usesColumns && !result.sections.isEmpty, reading: showingReader)
++        arrangeColumns(reading: showingReader)
+         updateWindowHeading()
+     }
+ 
+@@ -406,10 +434,15 @@
+ 
+     @objc package func focusLibrarySearch() {
+         interacted = true
+-        if showingReader && (!usesColumns || surfaces.listIsHidden || (window?.frame.width ?? 0) < 850) {
++        if showingReader && (!usesColumns || listItem.isCollapsed) {
+             workspace.backToLibrary(focus: false)
+         }
+-        search.beginSearchInteraction()
++        if usesColumns {
++            window?.makeFirstResponder(columnSearch)
++            columnSearch.selectText(nil)
++        } else {
++            search.beginSearchInteraction()
++        }
+     }
+ 
+     @objc package func findInDocument() {
+@@ -442,12 +475,26 @@
+         }
+     }
+ 
+-    @objc package func toggleSidebar() { split.toggleSidebar(nil) }
++    @objc package func toggleSidebar() {
++        wantsSidebar = sidebarItem.isCollapsed
++        UserDefaults.standard.set(!wantsSidebar, forKey: "NacreSidebarHidden")
++        arrangeColumns(reading: showingReader, revealSidebar: wantsSidebar)
++        updateToolbar()
++    }
+ 
++    @objc package func toggleSidebarFiles() {
++        showFiles.toggle()
++        UserDefaults.standard.set(showFiles, forKey: "NacreColumnFiles")
++        reflectSidebar()
++    }
++
+     @objc package func toggleDocumentSidebar() {
+         guard showingReader else { return }
+         let opening = inspectorItem.isCollapsed
+-        split.toggleInspector(nil)
++        wantsInspector = opening
++        UserDefaults.standard.set(opening, forKey: "NacreInspectorVisible")
++        arrangeColumns(reading: true, revealInspector: opening)
++        updateToolbar()
+         if opening { refreshInspectorFileInfo() }
+     }
+ 
+@@ -490,7 +537,7 @@
+             reflectState()
+             if usesColumns, readingList.hasDocuments {
+                 if showingReader { readingList.select(currentItem) }
+-                if !surfaces.listIsHidden { readingList.focus() }
++                if inlineList || !listItem.isCollapsed { readingList.focus() }
+             }
+         }
+     }
+@@ -640,13 +687,13 @@
+         let keepListFocus = usesColumns && readingList.hasFocus && !focusEditor
+         let keepSidebarFocus = sidebar.hasKeyboardFocus && !focusEditor
+         if usesColumns { readingList.select(currentItem) }
+-        surfaces.display(columns: usesColumns && readingList.hasDocuments, reading: true)
++        arrangeColumns(reading: true)
+         reading.closeFind()
+         reading.showEditor(nil)
+         reading.view.layoutSubtreeIfNeeded()
+         reader.begin(ticket, position: position)
+         refreshInspectorFileInfo()
+-        let preserveFocus = keepSidebarFocus || (keepListFocus && !surfaces.listIsHidden)
++        let preserveFocus = (keepSidebarFocus && !sidebarItem.isCollapsed) || (keepListFocus && !listItem.isCollapsed)
+         if !preserveFocus { window?.makeFirstResponder(nil) }
+         reflectSidebar()
+         updateToolbar()
+@@ -662,7 +709,7 @@
+ 
+     package func render(_ document: DocumentData, ticket: Int, bookmark: ReadingBookmark?, preferences: ReaderPreferences) async throws {
+         try await reader.show(document, ticket: ticket, bookmark: bookmark, preferences: preferences)
+-        if ticket == self.ticket, usesColumns, surfaces.listIsHidden, activeEditor == nil,
++        if ticket == self.ticket, usesColumns, listItem.isCollapsed, activeEditor == nil,
+            let window, window.firstResponder === window {
+             reader.focusContent()
+         }
+@@ -721,8 +768,80 @@
+ // MARK: - NSWindowDelegate
+ 
+ extension LibraryWindow: NSWindowDelegate {
++    @objc private func recordDividerDrag() {
++        guard layoutReady, !arranging, window?.inLiveResize == false,
++              NSApp.currentEvent?.type == .leftMouseDragged, !listItem.isCollapsed else { return }
++        let width = listHost.view.frame.width
++        if width >= 240 && width <= 420 { UserDefaults.standard.set(width, forKey: "NacrePreferredListWidth") }
++    }
++
++    private func restoreListWidth() {
++        guard !listItem.isCollapsed else { return }
++        let saved = UserDefaults.standard.double(forKey: "NacrePreferredListWidth")
++        guard saved > 0 else { return }
++        let divider = split.splitView
++        divider.layoutSubtreeIfNeeded()
++        let leading = listHost.view.convert(listHost.view.bounds, to: divider).minX
++        let trailing = surfaces.convert(surfaces.bounds, to: divider).maxX
++        let target = min(saved, trailing - leading - detailItem.minimumThickness - divider.dividerThickness)
++        if target >= 240 && abs(listHost.view.frame.width - target) > 1 {
++            divider.setPosition(leading + target, ofDividerAt: 1)
++        }
++    }
++
++    private func mountList(in host: NSViewController) {
++        let view = readingList.view
++        view.removeFromSuperview()
++        if readingList.parent != nil { readingList.removeFromParent() }
++        host.addChild(readingList)
++        host.view.addSubview(view)
++        view.translatesAutoresizingMaskIntoConstraints = false
++        NSLayoutConstraint.activate([
++            view.leadingAnchor.constraint(equalTo: host.view.leadingAnchor),
++            view.trailingAnchor.constraint(equalTo: host.view.trailingAnchor),
++            view.topAnchor.constraint(equalTo: host.view.topAnchor),
++            view.bottomAnchor.constraint(equalTo: host.view.bottomAnchor)
++        ])
++    }
++
++    private func arrangeColumns(reading: Bool, revealSidebar: Bool = false, revealInspector: Bool = false) {
++        guard layoutReady, !arranging, let window else { return }
++        arranging = true
++        defer { arranging = false }
++        let width = window.frame.width
++        let columns = usesColumns && readingList.hasDocuments
++        let inspectorVisible = reading && wantsInspector && width >= 650 &&
++            (revealInspector || !columns || width >= 900)
++        let available = width - (inspectorVisible ? 241 : 0)
++        let sidebarVisible = wantsSidebar && available >= 541 &&
++            (revealSidebar || !columns || available >= 830)
++        let paired = columns && available - (sidebarVisible ? 181 : 0) >= 630
++        let listVisible = columns && (paired || !reading)
++        let useInline = columns && !paired && !reading
++        let moveFocus = (readingList.hasFocus && (!listVisible || inlineList != useInline)) ||
++            (!sidebarVisible && sidebar.hasKeyboardFocus)
++        let panes = [(sidebarItem, sidebarVisible), (listItem, paired), (inspectorItem, inspectorVisible)]
++        for (item, visible) in panes where !visible && !item.isCollapsed { item.isCollapsed = true }
++        for (item, visible) in panes where visible && item.isCollapsed { item.isCollapsed = false }
++        if paired {
++            DispatchQueue.main.async { [weak self] in self?.restoreListWidth() }
++        }
++        if inlineList != useInline {
++            inlineList = useInline
++            mountList(in: inlineList ? content : listHost)
++        }
++        surfaces.display(columns: columns, reading: reading, inlineList: inlineList)
++        if moveFocus {
++            if listVisible { readingList.focus() }
++            else if let activeEditor { _ = activeEditor.focus() }
++            else if reading { reader.focusContent() }
++        }
++    }
++
+     package func windowDidResize(_ notification: Notification) {
+-        if usesColumns && showingReader { updateToolbar() }
++        guard layoutReady, !arranging else { return }
++        arrangeColumns(reading: showingReader)
++        updateToolbar()
+     }
+ 
+     package func windowShouldClose(_ sender: NSWindow) -> Bool {
+@@ -740,7 +859,7 @@
+ 
+ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemValidation {
+     package func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+-        [.add, .toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .mode, .search,
++        [.add, .toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .mode, .columnMode, .search, .columnSearch, .listDivider, .documentTitle,
+          .backToLibrary, .back, .forward, .openDocuments, .pdfOptions, .find, .documentActions,
+          .editMarkdown, .previewMarkdown, .saveMarkdown, .toggleDocumentSidebar, .inspectorTrackingSeparator]
+     }
+@@ -748,10 +867,20 @@
+     package func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarItems }
+ 
+     private var toolbarItems: [NSToolbarItem.Identifier] {
+-        var items: [NSToolbarItem.Identifier] = [.add, .toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace]
++        let compact = usesColumns && sidebarItem.isCollapsed
++        var items: [NSToolbarItem.Identifier] = compact ? [.toggleSidebar] : [.add, .toggleSidebar, .sidebarTrackingSeparator]
++        let hasList = usesColumns && !listItem.isCollapsed
++        if usesColumns && (hasList || !showingReader) {
++            if !compact || !hasList { items.append(.columnMode) }
++            items.append(.columnSearch)
++            if hasList { items.append(.listDivider) }
++        }
+         if showingReader {
+-            items.insert(.backToLibrary, at: 3)
+-            if usesColumns, let window, window.frame.width >= 850 { items.append(contentsOf: [.mode, .search]) }
++            if !hasList || !compact { items.append(.backToLibrary) }
++            if hasList { items.append(.documentTitle) }
++        }
++        items.append(.flexibleSpace)
++        if showingReader {
+             if workspace.tabs.history.canGoBack { items.append(.back) }
+             if workspace.tabs.history.canGoForward { items.append(.forward) }
+             if workspace.tabs.items.count > 1 { items.append(.openDocuments) }
+@@ -764,7 +893,7 @@
+             items.append(.documentActions)
+         } else {
+             if workspace.tabs.history.canGoForward { items.append(.forward) }
+-            items.append(contentsOf: [.mode, .search])
++            if !usesColumns { items.append(contentsOf: [.mode, .search]) }
+         }
+         if showingReader { items.append(.toggleDocumentSidebar) }
+         items.append(.inspectorTrackingSeparator)
+@@ -776,13 +905,21 @@
+         let item = NSToolbarItem(itemIdentifier: identifier)
+         item.target = self
+         switch identifier {
++        case .listDivider:
++            return NSTrackingSeparatorToolbarItem(identifier: identifier, splitView: split.splitView, dividerIndex: 1)
++        case .documentTitle:
++            let label = NSTextField(labelWithString: "")
++            label.font = .systemFont(ofSize: 13, weight: .semibold)
++            label.lineBreakMode = .byTruncatingMiddle
++            label.widthAnchor.constraint(lessThanOrEqualToConstant: 190).isActive = true
++            item.view = label
+         case .toggleSidebar: configure(item, "sidebar.left", String(localized: "Toggle Sidebar"), #selector(toggleSidebar))
+         case .toggleDocumentSidebar:
+             configure(item, "sidebar.right", String(localized: "Toggle Document Sidebar"), #selector(toggleDocumentSidebar))
+             item.visibilityPriority = .high
+         case .backToLibrary:
+             configure(item, "chevron.left", String(localized: "Back to Library"), #selector(backToLibrary as () -> Void))
+-            item.isNavigational = true
++            item.isNavigational = !usesColumns
+             item.visibilityPriority = .user
+         case .back: configure(item, "chevron.left", String(localized: "Back"), #selector(goBack))
+         case .forward: configure(item, "chevron.right", String(localized: "Forward"), #selector(goForward))
+@@ -816,6 +953,25 @@
+             mode.selectedSegment = modeIndex
+             item.label = String(localized: "Document View Mode")
+             item.view = mode
++        case .columnMode:
++            let button = NSMenuToolbarItem(itemIdentifier: identifier)
++            button.label = String(localized: "Document View Mode")
++            button.image = LibraryInk.image("rectangle.split.3x1")
++            let menu = NSMenu()
++            for (title, action) in [(String(localized: "List View"), #selector(listView)),
++                                    (String(localized: "Gallery View"), #selector(galleryView)),
++                                    (String(localized: "Columns View"), #selector(columnsView))] {
++                menu.addItem(withTitle: title, action: action, keyEquivalent: "").target = self
++            }
++            button.menu = menu
++            return button
++        case .columnSearch:
++            item.label = String(localized: "Search Library")
++            item.visibilityPriority = .user
++            columnSearch.placeholderString = String(localized: "Search")
++            columnSearch.setAccessibilityLabel(item.label)
++            columnSearch.delegate = self
++            item.view = columnSearch
+         case .search:
+             search.label = String(localized: "Search Library")
+             search.preferredWidthForSearchField = 210
+@@ -844,7 +1000,7 @@
+         let subtitle = showingReader || browsingColumns ? "" : heading.subtitle
+         window.title = title.isEmpty ? "Nacre" : title
+         window.subtitle = subtitle
+-        window.titleVisibility = !showingReader && !browsingColumns && browser.showsCompactHeading ? .hidden : .visible
++        window.titleVisibility = (browsingColumns && !listItem.isCollapsed) || (!showingReader && browser.showsCompactHeading) ? .hidden : .visible
+     }
+ 
+     package func updateToolbar() {
+@@ -854,12 +1010,23 @@
+         for (index, item) in toolbar.items.enumerated().reversed() where !desired.contains(item.itemIdentifier) {
+             toolbar.removeItem(at: index)
+         }
+-        for (index, identifier) in desired.enumerated() where !toolbar.items.contains(where: { $0.itemIdentifier == identifier }) {
++        if columnSearch.stringValue != library.query.text { columnSearch.stringValue = library.query.text }
++        if search.searchField.stringValue != library.query.text { search.searchField.stringValue = library.query.text }
++        for (index, identifier) in desired.enumerated() {
++            if toolbar.items.indices.contains(index), toolbar.items[index].itemIdentifier == identifier { continue }
++            if let current = toolbar.items.firstIndex(where: { $0.itemIdentifier == identifier }) {
++                toolbar.removeItem(at: current)
++            }
+             toolbar.insertItem(withItemIdentifier: identifier, at: index)
+         }
+         mode.selectedSegment = modeIndex
+         for item in toolbar.items {
+             switch item.itemIdentifier {
++            case .columnMode: break
++            case .documentTitle:
++                item.label = window?.title ?? ""
++                (item.view as? NSTextField)?.stringValue = item.label
++                item.toolTip = item.label
+             case .back: item.isEnabled = workspace.tabs.history.canGoBack
+             case .forward: item.isEnabled = workspace.tabs.history.canGoForward
+             case .editMarkdown: item.isEnabled = canEditMarkdown
+@@ -920,9 +1087,10 @@
+     }
+ 
+     package func controlTextDidChange(_ notification: Notification) {
+-        library.query.text = search.searchField.stringValue
++        guard let field = notification.object as? NSSearchField else { return }
++        library.query.text = field.stringValue
+         if showingReader { workspace.backToLibrary(focus: false) }
+-        else { updateBrowser() }
++        else { updateBrowser(); updateToolbar() }
+     }
+ 
+     package func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+@@ -950,6 +1118,9 @@
+         case #selector(findNext), #selector(findPrevious): return showingReader && canSearchDocument
+         case #selector(galleryView): menuItem.state = modeIndex == 0 ? .on : .off
+         case #selector(listView): menuItem.state = modeIndex == 1 ? .on : .off
++        case #selector(toggleSidebarFiles):
++            menuItem.state = showFiles ? .on : .off
++            return usesColumns
+         case #selector(columnsView): menuItem.state = usesColumns ? .on : .off
+         case #selector(toggleDocumentSidebar):
+             guard showingReader else { return false }
+@@ -971,7 +1142,11 @@
+     static let back = Self("back")
+     static let forward = Self("forward")
+     static let add = Self("addFolder")
++    static let listDivider = Self("listDivider")
++    static let documentTitle = Self("documentTitle")
+     static let mode = Self("viewMode")
++    static let columnMode = Self("columnMode")
++    static let columnSearch = Self("columnSearch")
+     static let search = Self("librarySearch")
+     static let openDocuments = Self("openDocuments")
+     static let toggleDocumentSidebar = Self("toggleDocumentSidebar")
+@@ -987,30 +1162,18 @@
+     var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+ }
+ 
+-private final class LibrarySurface: NSView {
+-    var onDrop: (([URL]) -> Void)?
++private final class LibrarySurface: LibraryDropView {
+     private var browser: NSView?
+     private var reader: NSView?
+-    private var list: NSView?
+-    private let divider = NSBox()
+     private let placeholder = NSStackView()
+     private var columns = false
+     private var reading = false
+-    var onCollapseList: (() -> Void)?
+-    var listIsHidden: Bool { list?.isHidden != false }
+ 
+-    override init(frame frameRect: NSRect) {
+-        super.init(frame: frameRect)
+-        registerForDraggedTypes([.fileURL])
+-    }
++    private var inlineList = false
+ 
+-    required init?(coder: NSCoder) { nil }
+-
+-    func install(_ browser: NSView, _ reader: NSView, _ list: NSView) {
++    func install(_ browser: NSView, _ reader: NSView) {
+         self.browser = browser
+         self.reader = reader
+-        self.list = list
+-        divider.boxType = .separator
+         let icon = NSImageView(image: LibraryInk.image("text.book.closed") ?? NSImage())
+         icon.symbolConfiguration = .init(pointSize: 32, weight: .light)
+         icon.contentTintColor = LibraryInk.accent
+@@ -1022,11 +1185,12 @@
+         placeholder.alignment = .centerX
+         placeholder.spacing = 8
+         for child in [icon, heading, hint] { placeholder.addArrangedSubview(child) }
+-        for pane in [browser, reader, list, divider, placeholder] { addSubview(pane) }
++        for pane in [browser, reader, placeholder] { addSubview(pane) }
+         display(columns: false, reading: false)
+     }
+ 
+-    func display(columns: Bool, reading: Bool) {
++    func display(columns: Bool, reading: Bool, inlineList: Bool = false) {
++        self.inlineList = inlineList
+         self.columns = columns
+         self.reading = reading
+         needsLayout = true
+@@ -1035,24 +1199,28 @@
+ 
+     override func layout() {
+         super.layout()
+-        let area = safeAreaRect
+-        let paired = columns && area.width >= 650
+-        let width = paired ? min(330, max(230, (area.width * 0.31).rounded())) : 0
+-        let detail = NSRect(x: area.minX + width, y: area.minY, width: max(0, area.width - width), height: area.height)
++        let detail = safeAreaRect
+         browser?.isHidden = columns || reading
+         reader?.isHidden = !reading
+-        if columns && !paired && reading && !listIsHidden { onCollapseList?() }
+-        list?.isHidden = !columns || (!paired && reading)
+-        placeholder.isHidden = !paired || reading
+-        divider.isHidden = !paired
+-        browser?.frame = area
++        placeholder.isHidden = !columns || reading || inlineList
++        browser?.frame = detail
+         reader?.frame = detail
+-        list?.frame = paired ? NSRect(x: area.minX, y: area.minY, width: width - 1, height: area.height) : area
+-        divider.frame = NSRect(x: detail.minX - 1, y: area.minY, width: 1, height: area.height)
+         let size = placeholder.fittingSize
+         placeholder.frame = NSRect(x: detail.midX - size.width / 2, y: detail.midY - size.height / 2,
+                                    width: size.width, height: size.height).integral
+     }
++
++}
++
++private class LibraryDropView: NSView {
++    var onDrop: (([URL]) -> Void)?
++
++    override init(frame frameRect: NSRect) {
++        super.init(frame: frameRect)
++        registerForDraggedTypes([.fileURL])
++    }
++
++    required init?(coder: NSCoder) { nil }
+ 
+     package override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { urls(from: sender).isEmpty ? [] : .copy }
+     package override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+diff -ru /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Presentation/Library/ReadingList.swift macOS/Presentation/Library/ReadingList.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Presentation/Library/ReadingList.swift	2026-12-15 01:31:25
++++ macOS/Presentation/Library/ReadingList.swift	2026-12-15 01:35:40
+@@ -73,7 +73,7 @@
+         NSLayoutConstraint.activate([
+             labels.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 18),
+             labels.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -18),
+-            labels.topAnchor.constraint(equalTo: view.topAnchor, constant: 14),
++            labels.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+             scroll.topAnchor.constraint(equalTo: labels.bottomAnchor, constant: 8),
+             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+@@ -137,7 +137,7 @@
+     func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+     func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool { document(at: row) == nil }
+     func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool { document(at: row) != nil }
+-    func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat { document(at: row) == nil ? 26 : 80 }
++    func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat { document(at: row) == nil ? 26 : 56 }
+ 
+     func tableViewSelectionDidChange(_ notification: Notification) {
+         if !restoring, document(at: table.selectedRow)?.item.isDirectory == false { activateRow() }
+@@ -190,24 +190,29 @@
+         summary.font = .systemFont(ofSize: 12)
+         metadata.font = .systemFont(ofSize: 11)
+         for field in [summary, metadata] { field.lineBreakMode = .byTruncatingTail }
+-        for child in [icon, title, summary, metadata] {
++        let separator = NSBox()
++        separator.boxType = .separator
++        for child in [icon, title, summary, metadata, separator] {
+             child.translatesAutoresizingMaskIntoConstraints = false
+             child.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+             addSubview(child)
+         }
++        metadata.setContentCompressionResistancePriority(.required, for: .horizontal)
+         NSLayoutConstraint.activate([
++            separator.bottomAnchor.constraint(equalTo: bottomAnchor),
++            separator.leadingAnchor.constraint(equalTo: title.leadingAnchor),
++            separator.trailingAnchor.constraint(equalTo: trailingAnchor),
+             icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 9),
+             icon.centerYAnchor.constraint(equalTo: title.centerYAnchor),
+             icon.widthAnchor.constraint(equalToConstant: 16),
+             title.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: 7),
+             title.topAnchor.constraint(equalTo: topAnchor, constant: 10),
+-            title.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -9),
++            title.trailingAnchor.constraint(equalTo: metadata.leadingAnchor, constant: -8),
+             summary.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+-            summary.trailingAnchor.constraint(equalTo: title.trailingAnchor),
++            summary.trailingAnchor.constraint(equalTo: metadata.trailingAnchor),
+             summary.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 5),
+-            metadata.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+-            metadata.trailingAnchor.constraint(equalTo: title.trailingAnchor),
+-            metadata.topAnchor.constraint(equalTo: summary.bottomAnchor, constant: 5)
++            metadata.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -9),
++            metadata.firstBaselineAnchor.constraint(equalTo: title.firstBaselineAnchor)
+         ])
+         updateColors()
+     }
+@@ -228,11 +233,20 @@
+         task?.cancel()
+         title.stringValue = document.item.title
+         icon.image = LibraryInk.image(document.symbol)
+-        summary.stringValue = document.directoryName
+-        metadata.stringValue = [document.shortType, document.modified?.formatted(date: .abbreviated, time: .omitted)]
+-            .compactMap { $0 }.joined(separator: "  ·  ")
++        if let bytes = document.byteCount, document.kind != "markdown" {
++            let size = ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
++            summary.stringValue = "\(document.shortType) · \(size)"
++        } else {
++            summary.stringValue = document.directoryName
++        }
++        metadata.stringValue = document.modified.map { date in
++            let calendar = Calendar.current
++            if calendar.isDateInToday(date) { return date.formatted(date: .omitted, time: .shortened) }
++            if calendar.isDate(date, equalTo: Date(), toGranularity: .year) { return date.formatted(.dateTime.month(.abbreviated).day()) }
++            return date.formatted(date: .numeric, time: .omitted)
++        } ?? ""
+         toolTip = document.item.path
+-        guard let preview, ["markdown", "json"].contains(document.kind) else { return }
++        guard let preview, document.kind == "markdown" else { return }
+         task = Task { [weak self] in
+             let text = await preview(document)
+             guard !Task.isCancelled, !text.isEmpty else { return }
+diff -ru /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Resources/en.lproj/Localizable.strings macOS/Resources/en.lproj/Localizable.strings
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Resources/en.lproj/Localizable.strings	2026-12-15 01:31:25
++++ macOS/Resources/en.lproj/Localizable.strings	2026-12-15 01:43:34
+@@ -115,6 +115,7 @@
+ "Restore open documents at launch" = "Restore open documents at launch";
+ "SCANNING FOLDERS" = "SCANNING FOLDERS";
+ "Search Library" = "Search Library";
++"Search" = "Search";
+ "Search filenames" = "Search filenames";
+ "Select All" = "Select All";
+ "Serif" = "Serif";
+@@ -193,6 +194,7 @@
+ "Symbolic links cannot be previewed." = "Symbolic links cannot be previewed.";
+ "This file is binary or uses an unsupported text encoding." = "This file is binary or uses an unsupported text encoding.";
+ "The text preview exceeds 32 MiB." = "The text preview exceeds 32 MiB.";
++"Show Files in Columns Sidebar" = "Show Files in Columns Sidebar";
+ "Columns View" = "Columns View";
+ "Select a document" = "Select a document";
+ "Click a title or use the arrow keys to read." = "Click a title or use the arrow keys to read.";
+diff -ru /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Resources/zh-Hans.lproj/Localizable.strings macOS/Resources/zh-Hans.lproj/Localizable.strings
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.O9YieUDjLv/before/Resources/zh-Hans.lproj/Localizable.strings	2026-12-15 01:31:25
++++ macOS/Resources/zh-Hans.lproj/Localizable.strings	2026-12-15 01:43:34
+@@ -115,6 +115,7 @@
+ "Restore open documents at launch" = "启动时恢复已打开的文档";
+ "SCANNING FOLDERS" = "正在扫描文件夹";
+ "Search Library" = "搜索资料库";
++"Search" = "搜索";
+ "Search filenames" = "搜索文件名";
+ "Select All" = "全选";
+ "Serif" = "衬线字体";
+@@ -194,6 +195,7 @@
+ "Symbolic links cannot be previewed." = "无法预览符号链接。";
+ "This file is binary or uses an unsupported text encoding." = "此文件是二进制文件，或使用了不支持的文本编码。";
+ "The text preview exceeds 32 MiB." = "文本预览超过 32 MiB。";
++"Show Files in Columns Sidebar" = "在分栏侧栏中显示文件";
+ "Columns View" = "分栏视图";
+ "Select a document" = "选择一篇文档";
+ "Click a title or use the arrow keys to read." = "点按标题或使用上下方向键阅读。";

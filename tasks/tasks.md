@@ -12,11 +12,19 @@
 
 - [分栏文件树默认显示文件并增加悬停反馈](tasks/nacre-sidebar-hover.md) — Completed (2026-12-15 15:55)
 
+- [固定布局切换控件位置](tasks/nacre-layout-position.md) — Completed (2026-12-15 14:14)
+
 - [从单文件浏览所在目录](tasks/nacre-file-parent.md) — Completed (2026-12-15 13:49)
 
 - [设置窗口改用原生副标题](tasks/nacre-settings-subtitle.md) — Completed (2026-12-15 02:03)
 
+- [分栏文档列表与 Markdown 摘要优化](tasks/nacre-reading-list-polish.md) — Completed (2026-12-15 02:02)
+
 - [设置侧栏显示 Nacre 图标与名称](tasks/nacre-settings-brand.md) — Completed (2026-12-15 01:55)
+
+- [03.1 原生三栏阅读工作区](tasks/nacre-native-columns.md) — Completed (2026-12-15 01:49)
+
+- [Nacre 资料库分栏与连续阅读体验优化](tasks/nacre-columns-reading.md) — Completed (2026-12-15 01:19)
 
 - [Phase 4 SwiftPM 分层模块与依赖验证](tasks/nacre-swiftpm-boundaries.md) — Completed (2026-12-15 00:45)
 

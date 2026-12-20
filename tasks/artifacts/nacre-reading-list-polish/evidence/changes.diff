@@ -1,0 +1,268 @@
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.DBa2RCfsMl/before/Application/Library/LibraryQuery.swift macOS/Application/Library/LibraryQuery.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.DBa2RCfsMl/before/Application/Library/LibraryQuery.swift	2026-12-15 01:56:31
++++ macOS/Application/Library/LibraryQuery.swift	2026-12-15 01:57:06
+@@ -56,14 +56,14 @@
+     private func sections(_ documents: [LibraryDocument], state: LibraryState) -> [LibrarySection] {
+         guard !documents.isEmpty else { return [] }
+         if location == .recent { return [LibrarySection(title: "", documents: documents)] }
+-        let sort = state.sort
++        let sort = state.activeSort
+         let ordered = documents.sorted { left, right in
+             if sort == .modified, left.modified != right.modified { return (left.modified ?? .distantPast) > (right.modified ?? .distantPast) }
+             if sort == .kind, left.kind != right.kind { return left.kind < right.kind }
+             let compare = left.item.title.localizedStandardCompare(right.item.title)
+             return compare == .orderedSame ? left.item.path < right.item.path : compare == .orderedAscending
+         }
+-        guard sort == .modified, state.groupByDate else { return [LibrarySection(title: "", documents: ordered)] }
++        guard sort == .modified, state.activeDateGroups else { return [LibrarySection(title: "", documents: ordered)] }
+         let now = Date()
+         let calendar = Calendar.current
+         func title(_ date: Date?) -> String {
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.DBa2RCfsMl/before/Application/Library/LibraryState.swift macOS/Application/Library/LibraryState.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.DBa2RCfsMl/before/Application/Library/LibraryState.swift	2026-12-15 01:56:31
++++ macOS/Application/Library/LibraryState.swift	2026-12-15 01:57:50
+@@ -29,6 +29,28 @@
+     package var showHidden = false
+     package var groupByDate = true
+     package var sort = DocumentSort.modified
++    private var columnSort: DocumentSort?
++    private var columnGroups: Bool?
++
++    package var activeSort: DocumentSort {
++        get { columns == true ? (columnSort ?? .name) : sort }
++        set {
++            if columns == true {
++                columnSort = newValue
++                if newValue != .modified { columnGroups = false }
++            } else { sort = newValue }
++        }
++    }
++
++    package var activeDateGroups: Bool {
++        get { columns == true ? (columnGroups ?? false) : groupByDate }
++        set {
++            if columns == true {
++                columnGroups = newValue
++                if newValue { columnSort = .modified }
++            } else { groupByDate = newValue }
++        }
++    }
+ 
+     package init() {}
+ }
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.DBa2RCfsMl/before/Domain/MarkdownSummary.swift macOS/Domain/MarkdownSummary.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.DBa2RCfsMl/before/Domain/MarkdownSummary.swift	1970-01-01 08:00:00
++++ macOS/Domain/MarkdownSummary.swift	2026-12-15 01:58:57
+@@ -0,0 +1,67 @@
++import Foundation
++
++/// Extracts a single preview from a bounded Markdown prefix without parsing the entire document.
++package enum MarkdownSummary {
++    package static func extract(from prefix: String) -> String {
++        let text = prefix.hasPrefix("\u{FEFF}") ? String(prefix.dropFirst()) : prefix
++        let lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
++        var body = lines[...]
++        if body.first?.trimmingCharacters(in: .whitespaces) == "---" {
++            body = body.dropFirst()
++            let fields = body.prefix { !["---", "..."].contains($0.trimmingCharacters(in: .whitespaces)) }
++            if let summary = description(in: fields), !summary.isEmpty { return summary }
++            // A truncated header must not expose metadata as prose.
++            body = body.dropFirst(fields.count + 1)
++        }
++
++        var fence: Substring?
++        var inComment = false
++        var paragraph: [String] = []
++        for index in body.indices {
++            let raw = body[index]
++            let line = raw.trimmingCharacters(in: .whitespaces)
++            if let opening = fence {
++                if line.hasPrefix(opening), line.allSatisfy({ $0 == opening.first }) { fence = nil }
++                continue
++            }
++            if line.hasPrefix("```") || line.hasPrefix("~~~") {
++                if !paragraph.isEmpty { break }
++                fence = line.prefix { $0 == line.first }
++                continue
++            }
++            if inComment || line.hasPrefix("<!--") {
++                if !paragraph.isEmpty { break }
++                inComment = !line.contains("-->")
++                continue
++            }
++            let next = body.index(after: index)
++            let underline = next < body.endIndex ? body[next].trimmingCharacters(in: .whitespaces) : ""
++            let setext = !underline.isEmpty && (underline.allSatisfy { $0 == "=" } || underline.allSatisfy { $0 == "-" })
++            if line.isEmpty || line.hasPrefix("#") || line.hasPrefix("![") ||
++                line.hasPrefix("|") || raw.hasPrefix("    ") || raw.hasPrefix("\t") || setext ||
++                line.range(of: #"^(?:[-=*_]{3,}|(?:allowed-tools|tools|name|model|agent|tags|title):.*)$"#, options: .regularExpression) != nil {
++                if !paragraph.isEmpty { break }
++                continue
++            }
++            let prose = line.trimmingCharacters(in: CharacterSet(charactersIn: ">*- `\t"))
++            if !prose.isEmpty { paragraph.append(prose) }
++        }
++        return paragraph.joined(separator: " ")
++    }
++
++    private static func description(in fields: ArraySlice<Substring>) -> String? {
++        guard let index = fields.firstIndex(where: { $0.hasPrefix("description:") }) else { return nil }
++        let value = fields[index].dropFirst("description:".count).trimmingCharacters(in: .whitespaces)
++        if [">", "|", ">-", "|-", ">+", "|+", ""].contains(value) {
++            return fields.dropFirst(index - fields.startIndex + 1)
++                .prefix { $0.isEmpty || $0.first?.isWhitespace == true }
++                .map { $0.trimmingCharacters(in: .whitespaces) }
++                .filter { !$0.isEmpty }.joined(separator: " ")
++        }
++        if value.count >= 2, let first = value.first, first == value.last, first == "\"" || first == "'" {
++            return String(value.dropFirst().dropLast())
++        }
++        guard !value.hasPrefix("#"), !["null", "~", "[]", "{}"].contains(value) else { return nil }
++        return value.components(separatedBy: " #").first
++    }
++}
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.DBa2RCfsMl/before/Infrastructure/Files/FileAccess.swift macOS/Infrastructure/Files/FileAccess.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.DBa2RCfsMl/before/Infrastructure/Files/FileAccess.swift	2026-12-15 01:56:31
++++ macOS/Infrastructure/Files/FileAccess.swift	2026-12-15 01:57:50
+@@ -262,8 +262,9 @@
+         guard !entry.directory, ["markdown", "json"].contains(DocumentData.kind(of: entry.url)) else { return "" }
+         let (handle, _) = try openFile(entry.url)
+         let prefix = try handle.read(upToCount: 2_048) ?? Data()
+-        return String(decoding: prefix, as: UTF8.self)
+-            .split(whereSeparator: \.isNewline)
++        let text = String(decoding: prefix, as: UTF8.self)
++        if DocumentData.kind(of: entry.url) == "markdown" { return MarkdownSummary.extract(from: text) }
++        return text.split(whereSeparator: \.isNewline)
+             .filter { !$0.hasPrefix("```") && !$0.hasPrefix("---") }
+             .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "#>*- \t")) }
+             .filter { !$0.isEmpty }
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.DBa2RCfsMl/before/Presentation/Library/LibraryWindow.swift macOS/Presentation/Library/LibraryWindow.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.DBa2RCfsMl/before/Presentation/Library/LibraryWindow.swift	2026-12-15 01:56:31
++++ macOS/Presentation/Library/LibraryWindow.swift	2026-12-15 01:57:06
+@@ -634,7 +634,7 @@
+     }
+ 
+     @objc package func toggleDateGroups() {
+-        store.update { $0.groupByDate.toggle() }
++        store.update { $0.activeDateGroups.toggle() }
+         updateBrowser()
+     }
+ 
+@@ -643,7 +643,7 @@
+     @objc package func sortByKind() { changeSort(.kind) }
+ 
+     private func changeSort(_ sort: DocumentSort) {
+-        store.update { $0.sort = sort }
++        store.update { $0.activeSort = sort }
+         updateBrowser()
+     }
+ 
+@@ -1127,10 +1127,10 @@
+             menuItem.title = inspectorItem.isCollapsed ? String(localized: "Show Document Sidebar")
+                                                        : String(localized: "Hide Document Sidebar")
+         case #selector(toggleHiddenFiles): menuItem.state = store.state.showHidden ? .on : .off
+-        case #selector(toggleDateGroups): menuItem.state = store.state.groupByDate ? .on : .off
+-        case #selector(sortByDate): menuItem.state = store.state.sort == .modified ? .on : .off
+-        case #selector(sortByName): menuItem.state = store.state.sort == .name ? .on : .off
+-        case #selector(sortByKind): menuItem.state = store.state.sort == .kind ? .on : .off
++        case #selector(toggleDateGroups): menuItem.state = store.state.activeDateGroups ? .on : .off
++        case #selector(sortByDate): menuItem.state = store.state.activeSort == .modified ? .on : .off
++        case #selector(sortByName): menuItem.state = store.state.activeSort == .name ? .on : .off
++        case #selector(sortByKind): menuItem.state = store.state.activeSort == .kind ? .on : .off
+         default: break
+         }
+         return true
+diff -ruN /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.DBa2RCfsMl/before/Presentation/Library/ReadingList.swift macOS/Presentation/Library/ReadingList.swift
+--- /var/folders/lr/zrjft2s57_38p9t1ctj4_57m0000gn/T/tmp.Fxp9jdmmtH/../tmp.DBa2RCfsMl/before/Presentation/Library/ReadingList.swift	2026-12-15 01:56:31
++++ macOS/Presentation/Library/ReadingList.swift	2026-12-15 01:58:46
+@@ -49,7 +49,7 @@
+         table.headerView = nil
+         table.style = .inset
+         table.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
+-        table.intercellSpacing = NSSize(width: 0, height: 3)
++        table.intercellSpacing = NSSize(width: 0, height: 4)
+         table.focusRingType = .none
+         table.setAccessibilityLabel(String(localized: "Document List"))
+         table.delegate = self
+@@ -139,6 +139,14 @@
+     func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool { document(at: row) != nil }
+     func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat { document(at: row) == nil ? 26 : 56 }
+ 
++    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
++        guard document(at: row) != nil else { return nil }
++        let id = NSUserInterfaceItemIdentifier("ReadingRow")
++        let view = tableView.makeView(withIdentifier: id, owner: self) as? ReadingRow ?? ReadingRow()
++        view.identifier = id
++        return view
++    }
++
+     func tableViewSelectionDidChange(_ notification: Notification) {
+         if !restoring, document(at: table.selectedRow)?.item.isDirectory == false { activateRow() }
+     }
+@@ -173,6 +181,37 @@
+     }
+ }
+ 
++private final class ReadingRow: NSTableRowView {
++    private var hoverArea: NSTrackingArea?
++    private var hovered = false { didSet { needsDisplay = true } }
++
++    override func updateTrackingAreas() {
++        super.updateTrackingAreas()
++        if let hoverArea { removeTrackingArea(hoverArea) }
++        let area = NSTrackingArea(rect: .zero, options: [.inVisibleRect, .activeInKeyWindow, .mouseEnteredAndExited],
++                                  owner: self, userInfo: nil)
++        addTrackingArea(area)
++        hoverArea = area
++        hovered = window.map { $0.isKeyWindow && visibleRect.contains(convert($0.mouseLocationOutsideOfEventStream, from: nil)) } ?? false
++    }
++
++    override func mouseEntered(with event: NSEvent) { hovered = true }
++    override func mouseExited(with event: NSEvent) { hovered = false }
++
++    override func drawBackground(in dirtyRect: NSRect) {
++        if hovered && !isSelected && window?.isKeyWindow == true { fill(.quaternaryLabelColor) }
++    }
++
++    override func drawSelection(in dirtyRect: NSRect) {
++        fill(isEmphasized ? .selectedContentBackgroundColor : .unemphasizedSelectedContentBackgroundColor)
++    }
++
++    private func fill(_ color: NSColor) {
++        color.setFill()
++        NSBezierPath(roundedRect: bounds.insetBy(dx: 10, dy: 2), xRadius: 8, yRadius: 8).fill()
++    }
++}
++
+ private final class ReadingCell: NSTableCellView {
+     static let id = NSUserInterfaceItemIdentifier("ReadingCell")
+     private let title = NSTextField(labelWithString: "")
+@@ -190,18 +229,13 @@
+         summary.font = .systemFont(ofSize: 12)
+         metadata.font = .systemFont(ofSize: 11)
+         for field in [summary, metadata] { field.lineBreakMode = .byTruncatingTail }
+-        let separator = NSBox()
+-        separator.boxType = .separator
+-        for child in [icon, title, summary, metadata, separator] {
++        for child in [icon, title, summary, metadata] {
+             child.translatesAutoresizingMaskIntoConstraints = false
+             child.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+             addSubview(child)
+         }
+         metadata.setContentCompressionResistancePriority(.required, for: .horizontal)
+         NSLayoutConstraint.activate([
+-            separator.bottomAnchor.constraint(equalTo: bottomAnchor),
+-            separator.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+-            separator.trailingAnchor.constraint(equalTo: trailingAnchor),
+             icon.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 9),
+             icon.centerYAnchor.constraint(equalTo: title.centerYAnchor),
+             icon.widthAnchor.constraint(equalToConstant: 16),
+@@ -225,7 +259,7 @@
+         let selected = backgroundStyle == .emphasized
+         title.textColor = selected ? .alternateSelectedControlTextColor : .labelColor
+         summary.textColor = selected ? .alternateSelectedControlTextColor : .secondaryLabelColor
+-        metadata.textColor = selected ? .alternateSelectedControlTextColor : .secondaryLabelColor
++        metadata.textColor = selected ? .alternateSelectedControlTextColor : .tertiaryLabelColor
+         icon.contentTintColor = selected ? .alternateSelectedControlTextColor : LibraryInk.accent
+     }
+ 
