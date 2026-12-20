@@ -1,0 +1,87 @@
+{
+  "schema": "task-snapshot/v1",
+  "taskId": "nacre-organize-navigation",
+  "files": [
+    {
+      "path": "macOS/Application/Library/LibraryOrganization.swift",
+      "sha256": "dc0c34988cf23fedda0ea9968a60a3a5aa66b4f7f7f92b3918656eecf1c0e7ba",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/LibraryQuery.swift",
+      "sha256": "42399817e090ef1279696ad518983dbb3e38503d934d9718b7805f4aacf805a7",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/LibraryServices.swift",
+      "sha256": "afe5e144a5916bc199d9f1e1534a902200c573501437c8b9f9ad571eccb9e5ef",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Application/Library/LibraryState.swift",
+      "sha256": "ad68351e736840340f6691859a0221ebb96343fc056278142f4717eb2d19e642",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Infrastructure/Persistence/LibraryStore.swift",
+      "sha256": "3e8a06cc1e71aef46e85e2803f8b2a854afc695938c96d318634377cc8394505",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibraryActions.swift",
+      "sha256": "5bee2122d93e23593715eb5ef5eeca005f19aa026c4c82c37a4751b4dff13083",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "sha256": "45f2f59f664ce329f753ba9c6739cfc580786ade08ce422b3b0d95b741e3bde5",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "sha256": "e16a07e5fe22b261be6411470572306472da1ff2168cbf50b683ad2bf93b5732",
+      "git": {
+        "head": null,
+        "index": []
+      }
+    },
+    {
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "sha256": "1f1667a0d2845a1b82a91937c41acb76da9e0c873f6c4d920b95a06fe564919f",
+      "git": {
+        "head": {
+          "mode": "100644",
+          "object": "83e0c9e0896fc7bb1aa940c31ad9629185091b23"
+        },
+        "index": [
+          {
+            "mode": "100644",
+            "object": "cbf911b7ee472632130a0b7b2be058c6f58bb577",
+            "stage": 0
+          }
+        ]
+      }
+    }
+  ]
+}

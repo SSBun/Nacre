@@ -2,6 +2,8 @@
 
 - [设置窗口多语言与品牌导航](tasks/nacre-settings-language.md) — Completed (2026-12-15 17:08)
 
+- [侧栏分区与固定导航](tasks/nacre-organize-navigation.md) — Completed (2026-12-15 17:10)
+
 - [分栏文件树默认显示文件并增加悬停反馈](tasks/nacre-sidebar-hover.md) — Completed (2026-12-15 15:55)
 
 - [从单文件浏览所在目录](tasks/nacre-file-parent.md) — Completed (2026-12-15 13:49)
