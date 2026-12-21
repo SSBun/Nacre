@@ -18,6 +18,9 @@ package final class LibraryCoordinator {
     private var pendingDirectories = Set<String>()
     private var index = LibraryIndex()
 
+    package var artifactRoots: [String] { store.roots }
+    package var artifactRecords: [String: ReadingRecord] { store.state.records ?? [:] }
+
     package var artifacts: [LibraryDocument] {
         let records = store.state.records
         return index.documents.compactMap { entry in
@@ -113,8 +116,9 @@ package final class LibraryCoordinator {
             if changed {
                 self.listings = updated
                 index = LibraryIndex(roots: roots, listings: updated)
-                onChange()
             }
+            // A replacement may preserve every visible directory attribute.
+            onChange()
             if !pendingDirectories.isEmpty { refresh(directories: [], onChange: onChange) }
         }
     }

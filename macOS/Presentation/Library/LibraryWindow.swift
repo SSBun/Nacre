@@ -564,6 +564,10 @@ package final class LibraryWindow: NSWindowController {
         mountList(in: inlineList ? content : listHost)
         let session = ArtifactWorkspace(panel: panel, store: artifactStore, index: artifactIndex)
         artifactSession = session
+        panel.onCategory = { [weak self] scope in
+            self?.artifactCategory = scope
+            self?.reflectSidebar()
+        }
         panel.onClose = { [weak self] in self?.selectLocation(.all) }
         session.start(library: library, current: currentItem?.path) { [weak self] item, section, query in
             self?.openArtifact(item, section: section, query: query)

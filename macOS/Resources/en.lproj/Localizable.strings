@@ -218,6 +218,16 @@
 "Artifact Workspace…" = "Artifact Workspace…";
 "Artifact Workspace" = "Artifact Workspace";
 "Home" = "Home";
+"Filters" = "Filters";
+"Source" = "Source";
+"Any" = "Any";
+"Last 7 Days" = "Last 7 Days";
+"Last 30 Days" = "Last 30 Days";
+"In Progress" = "In Progress";
+"Clear Filters" = "Clear Filters";
+"Save Search" = "Save Search";
+"Smart Collections" = "Smart Collections";
+"Remove Saved Search" = "Remove Saved Search";
 "Inbox" = "Inbox";
 "Skim" = "Skim";
 "Search all" = "Search all";

@@ -253,6 +253,16 @@
 "Artifact Workspace…" = "资料工作台…";
 "Artifact Workspace" = "资料工作台";
 "Home" = "首页";
+"Filters" = "筛选";
+"Source" = "来源";
+"Any" = "不限";
+"Last 7 Days" = "最近 7 天";
+"Last 30 Days" = "最近 30 天";
+"In Progress" = "在读";
+"Clear Filters" = "清除筛选";
+"Save Search" = "保存搜索";
+"Smart Collections" = "智能集合";
+"Remove Saved Search" = "移除已保存的搜索";
 "Inbox" = "收件箱";
 "Skim" = "速览";
 "Search all" = "搜索全部资料";

@@ -19,6 +19,13 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
     var hasFocus: Bool { table.window?.firstResponder === table }
     func focusSearch() { search.window?.makeFirstResponder(search) }
 
+    var onCategory: ((Int) -> Void)?
+    func applyCategory(_ scope: Int) {
+        returnToList = nil
+        select(scope)
+        onCategory?(scope)
+    }
+
     var onQuery: ((Int, String) -> Void)?
     var onOpen: ((Int) -> Void)?
     var onSkim: ((Int) -> Void)?
@@ -26,11 +33,14 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
     var onClose: (() -> Void)?
 
     private var rows = [ArtifactRow]()
-    private let search = NSSearchField()
+    let search = NSSearchField()
+    let filterButton = NSButton()
+    var filters = ArtifactFilters()
+    var roots: [String] = []
     private let notice = NSTextField(wrappingLabelWithString: "")
     private let table = ArtifactTable()
-    private var returnToList: (Int, String)?
-    private let tabs = NSSegmentedControl(labels: [
+    private var returnToList: (Int, String, ArtifactFilters)?
+    let tabs = NSSegmentedControl(labels: [
         String(localized: "Home"), String(localized: "Inbox"),
         String(localized: "Updated"), String(localized: "Skim")
     ], trackingMode: .selectOne, target: nil, action: nil)
@@ -83,7 +93,16 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
         status.lineBreakMode = .byTruncatingTail
         status.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         status.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        let header = NSStackView(views: embedded ? [search] : [tabs, search])
+        filterButton.isBordered = false
+        filterButton.target = self
+        filterButton.action = #selector(chooseFilter)
+        filterButton.widthAnchor.constraint(equalToConstant: 26).isActive = true
+        filterButton.heightAnchor.constraint(equalToConstant: 24).isActive = true
+        filterButton.imageScaling = .scaleProportionallyUpOrDown
+        updateFilterIcon()
+        let bar = NSStackView(views: [search, filterButton])
+        bar.spacing = 4
+        let header = NSStackView(views: embedded ? [bar] : [tabs, bar])
         if embedded {
             category.font = .systemFont(ofSize: 13, weight: .semibold)
             category.lineBreakMode = .byTruncatingTail
@@ -91,7 +110,7 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
             header.orientation = .vertical
             header.alignment = .leading
             header.insertArrangedSubview(category, at: 0)
-            search.widthAnchor.constraint(equalTo: header.widthAnchor).isActive = true
+            bar.widthAnchor.constraint(equalTo: header.widthAnchor).isActive = true
             for (button, symbol) in zip([close] + actions, ["xmark", "checkmark.circle", "text.alignleft", "arrow.right"]) {
                 button.toolTip = button.title
                 button.setAccessibilityLabel(button.title)
@@ -151,7 +170,7 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
     func select(_ segment: Int) {
         _ = view
         if embedded, segment == 3, tabs.selectedSegment != 3 {
-            returnToList = (tabs.selectedSegment, search.stringValue)
+            returnToList = (tabs.selectedSegment, search.stringValue, filters)
         }
         tabs.selectedSegment = segment
         category.stringValue = tabs.label(forSegment: segment) ?? ""
@@ -191,6 +210,24 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
         detail.font = .systemFont(ofSize: 12)
         detail.textColor = .secondaryLabelColor
         detail.maximumNumberOfLines = 2
+        let terms = search.stringValue.split(whereSeparator: \.isWhitespace)
+        if !terms.isEmpty {
+            for label in [title, detail] {
+                let value = NSMutableAttributedString(attributedString: label.attributedStringValue)
+                let text = value.string as NSString
+                for term in terms {
+                    var start = 0
+                    while start < text.length {
+                        let range = text.range(of: String(term), options: .caseInsensitive,
+                                               range: NSRange(location: start, length: text.length - start))
+                        guard range.location != NSNotFound, range.length > 0 else { break }
+                        value.addAttribute(.backgroundColor, value: NSColor.systemYellow.withAlphaComponent(0.44), range: range)
+                        start = NSMaxRange(range)
+                    }
+                }
+                label.attributedStringValue = value
+            }
+        }
         if let preview = item.preview {
             Task { [weak detail] in
                 let text = await preview()
@@ -222,7 +259,9 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
     @objc private func skim() { performRow(onSkim) }
     @objc private func review() { performRow(onDismissItem) }
     @objc private func closePanel() {
-        if let (segment, text) = returnToList {
+        if let (segment, text, priorFilters) = returnToList {
+            filters = priorFilters
+            updateFilterIcon()
             returnToList = nil
             select(segment)
             search.stringValue = text

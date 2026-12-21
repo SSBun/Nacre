@@ -1,0 +1,25 @@
+63bed23f1634673a4a3b788de1005a7b99b25c61
+snapshot:nacre-search-21:e0f4ad6e77f9ef61f7a4ada08b8001f37848d50da986d45dd3def2898f57e1c7
+[
+  {
+    "id": "search",
+    "description": "可按相关性查看高亮结果、按条件过滤并保存动态集合，使用本地 FTS5"
+  }
+]
+{
+  "search": "隔离 AppKit local index 文件名和标题排在正文前，知识高亮5条，数据库完整性 ok。早一版验证 Markdown 筛选4→3，重启恢复、文件增删改和独立面板来源+在读+7日筛选。"
+}
+macOS/Application/Library/LibraryCoordinator.swift: OK
+macOS/Domain/Artifact.swift: OK
+macOS/Infrastructure/Persistence/ArtifactStore.swift: OK
+macOS/Presentation/Library/ArtifactFilters.swift: OK
+macOS/Presentation/Library/ArtifactPanel.swift: OK
+macOS/Presentation/Library/ArtifactWorkspace.swift: OK
+macOS/Presentation/Library/LibraryWindow.swift: OK
+macOS/Resources/en.lproj/Localizable.strings: OK
+macOS/Resources/zh-Hans.lproj/Localizable.strings: OK
+Building for debugging...
+[0/3] Write swift-version--FE76C4972A19952.txt
+Build complete! (0.84s)
+macOS/Resources/en.lproj/Localizable.strings: OK
+macOS/Resources/zh-Hans.lproj/Localizable.strings: OK

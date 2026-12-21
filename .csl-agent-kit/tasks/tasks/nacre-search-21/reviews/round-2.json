@@ -1,0 +1,97 @@
+{
+  "taskId": "nacre-search-21",
+  "snapshot": "snapshot:nacre-search-21:0bae3f41de17a3d52468ead2dce45476e89200f42f70efcfeb6af4c2a0f04071",
+  "model": "magpie/codex/gpt-6.1-sol:low",
+  "fingerprint": "0bae3f41de17a3d52468ead2dce45476e89200f42f70efcfeb6af4c2a0f04071",
+  "files": [
+    "macOS/Application/Library/LibraryCoordinator.swift",
+    "macOS/Domain/Artifact.swift",
+    "macOS/Infrastructure/Files/FileAccess.swift",
+    "macOS/Infrastructure/Persistence/ArtifactStore.swift",
+    "macOS/Presentation/Library/ArtifactFilters.swift",
+    "macOS/Presentation/Library/ArtifactPanel.swift",
+    "macOS/Presentation/Library/ArtifactWorkspace.swift",
+    "macOS/Presentation/Library/LibraryWindow.swift",
+    "macOS/Resources/en.lproj/Localizable.strings",
+    "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+  ],
+  "structured": {
+    "outcome": "no blocking findings",
+    "findings": [],
+    "evidence": [
+      {
+        "requirement": "Use local FTS5, support short Chinese queries, and rank filename matches before title matches and BM25.",
+        "location": "macOS/Infrastructure/Persistence/ArtifactStore.swift:54,148",
+        "observed": "Opening creates an FTS5 trigram table. Search quotes and binds long terms for MATCH, checks short terms with instr, and validates remaining substrings before appending results. A two-character query such as 知识 bypasses MATCH and can match name, title or body. Ordering counts filename matches first, title matches second, then uses weighted BM25 and deterministic path/ordinal ties. Filename-only matches are deduplicated by path."
+      },
+      {
+        "requirement": "TR-1: Search supported documents by filename even when extracted content is empty.",
+        "location": "macOS/Infrastructure/Persistence/ArtifactStore.swift:101; macOS/Presentation/Library/ArtifactWorkspace.swift:160; macOS/Presentation/Library/LibraryWindow.swift:873",
+        "observed": "put substitutes one section containing the filename and empty body when extraction returns no sections, and stores that same section in both artifacts and passages. Consequently ordinal zero is valid when search reconstructs the hit. The result displays the filename and opens through openArtifact; nil heading and page require no section navigation. Documents with actual sections do not receive an extra filename-only section. Older revision strings differ from the expanded FileAccess revision, forcing re-extraction on refresh."
+      },
+      {
+        "requirement": "TR-2: Refresh searches after a replacement preserving byte length and modification timestamp.",
+        "location": "macOS/Infrastructure/Files/FileAccess.swift:217,354; macOS/Application/Library/ArtifactIndex.swift:16; macOS/Application/Library/LibraryCoordinator.swift:114; macOS/Presentation/Library/LibraryWindow.swift:367,494",
+        "observed": "The cached revision now includes device, inode and nanosecond change time in addition to modification time and size. An ordinary atomic replacement therefore invalidates the cache despite equal size and mtime. ArtifactIndex reads and stores changed content before returning availability. Incremental directory refresh calls onChange even when visible directory entries compare equal, and explicit refresh also refreshes the embedded artifact session. Both panel types use the same index implementation."
+      },
+      {
+        "requirement": "Highlight query matches in search results.",
+        "location": "macOS/Presentation/Library/ArtifactWorkspace.swift:160; macOS/Presentation/Library/ArtifactPanel.swift:204",
+        "observed": "Search rows construct a body excerpt near a query term and include section/document titles. The table highlights all case-insensitive occurrences of each whitespace-delimited query term in both displayed labels. Search rows have no asynchronous preview closure, so the preview update path cannot overwrite their highlighted detail. Filename-only hits likewise expose the searchable filename as a highlighted title."
+      },
+      {
+        "requirement": "Apply format, source, modification-date and reading-state filters before the result cap.",
+        "location": "macOS/Presentation/Library/ArtifactFilters.swift:5; macOS/Presentation/Library/ArtifactWorkspace.swift:103; macOS/Infrastructure/Persistence/ArtifactStore.swift:170",
+        "observed": "All four predicates are applied while constructing eligible document paths. SQL restricts passages to those paths before ordering and collection. The store returns at most 201 accepted hits; the workspace displays the first 200 and indicates truncation. Reading records are refreshed before filtering. Thus an excluded document cannot consume the displayed-result budget."
+      },
+      {
+        "requirement": "Persist dynamic searches and apply them in both embedded and sheet panels.",
+        "location": "macOS/Presentation/Library/ArtifactFilters.swift:31,54,106; macOS/Presentation/Library/LibraryWindow.swift:552,850",
+        "observed": "Saved entries encode query, filters and optional category in shared UserDefaults data. Applying an entry restores its filters and query and invokes onQuery, which recomputes results rather than loading saved document IDs. Embedded and sheet entry points instantiate the same ArtifactPanel and ArtifactWorkspace implementations. The sheet stops its session on dismissal and refreshes the embedded session."
+      },
+      {
+        "requirement": "Preserve persistent index consistency through initialization, updates, cancellation and overlapping callers.",
+        "location": "macOS/Infrastructure/Persistence/ArtifactStore.swift:54,90,101,134; macOS/Application/Library/ArtifactIndex.swift:16; macOS/Presentation/Library/ArtifactWorkspace.swift:62,98",
+        "observed": "Initialization uses repeatable CREATE IF NOT EXISTS statements; pre-FTS artifacts without range markers are excluded from cached revisions and re-extracted. put holds BEGIN IMMEDIATE across artifact updates, old-passage deletion, contiguous passage insertion and range replacement, with rollback on error or cancellation. No await occurs inside those synchronous actor operations. Separate writers serialize at SQLite's write transaction. Workspace refresh and lookup cancel predecessors, and cancellation is checked after awaited indexing/search work before publishing rows. The active search statement retains its SQLite read snapshot while overview reconstructs sections."
+      },
+      {
+        "requirement": "Restrict indexed results to readable documents within current library scope.",
+        "location": "macOS/Infrastructure/Files/FileAccess.swift:33,217,408; macOS/Application/Library/ArtifactIndex.swift:16; macOS/Application/Library/LibraryCoordinator.swift:24; macOS/Presentation/Library/LibraryWindow.swift:873",
+        "observed": "Index refresh revalidates file authorization even for cached revisions. Failed reads are omitted from availability and subsequently pruned. Library artifacts are restricted to supported kinds inside current roots, and searches receive only available filtered paths. Opening rechecks current root membership. File reads reject terminal symlinks and validate the opened descriptor's path and regular-file metadata."
+      }
+    ],
+    "risks": [],
+    "previous": [
+      "TR-1 — resolved in the inspected snapshot. Empty extraction now produces a stored filename-only section and searchable passage with a valid ordinal; its result can open without a heading or page.",
+      "TR-2 — resolved in the inspected snapshot. Revision identity now includes device, inode and change time, and incremental refresh propagates unchanged-visible-metadata events to artifact refresh. The reported ordinary metadata-preserving replacement no longer equals the cached revision."
+    ],
+    "authorEvidence": "Examined verification-30.log in full after tracing the implementation. It identifies the supplied snapshot, reports a successful debug build, records an empty Chinese-named document result, and reports automatic index replacement from bravo to delta with unchanged five-byte length and mtime_ns. These are inherited owner observations, not checks executed during this review. Its statement that earlier ranking, highlight, filter and collection verification remains valid supplies no detailed procedures for those checks.",
+    "limits": "Read-only source review: read every review.files file from the beginning through all continuations, plus the complete owner log, ArtifactIndex.swift and ArtifactExtractor.swift; inspected the ArtifactStore diff. No tests, builds or interactive UI checks were run. Snapshot hash validation is assigned to the host. Findings: none. Conclusions cover the supplied Search 2.1 requirements and the two reported regressions; they do not establish behavior under privileged filesystem metadata manipulation or provide an independent runtime reproduction."
+  },
+  "runId": "8f3b23b0-64d0-448e-9d05-46d2c28b5f64",
+  "mode": "independent subagent",
+  "workspaceEvidence": [
+    {
+      "file": ".csl-agent-kit/tasks/tasks/nacre-search-21/evidence/verification-30.log",
+      "sha256": "6717b53727b9ee37cc85fb6736c65eab809436058f6bad6351b516c8f2f8049d"
+    },
+    {
+      "file": "macOS/Application/Library/ArtifactIndex.swift",
+      "sha256": "ee27def69f690f454e545c9b3aef25ae27ba2edc92a4bdd62b0b3938f7521217"
+    },
+    {
+      "file": "macOS/Infrastructure/Rendering/ArtifactExtractor.swift",
+      "sha256": "9560158cc6420bc89e75d895720912fdd557bf15a877df3210461dc683e5aa17"
+    }
+  ],
+  "outcome": "no blocking findings",
+  "findings": [],
+  "risks": [],
+  "previous": [
+    "TR-1 — resolved in the inspected snapshot. Empty extraction now produces a stored filename-only section and searchable passage with a valid ordinal; its result can open without a heading or page.",
+    "TR-2 — resolved in the inspected snapshot. Revision identity now includes device, inode and change time, and incremental refresh propagates unchanged-visible-metadata events to artifact refresh. The reported ordinary metadata-preserving replacement no longer equals the cached revision."
+  ],
+  "checks": "Use local FTS5, support short Chinese queries, and rank filename matches before title matches and BM25. (macOS/Infrastructure/Persistence/ArtifactStore.swift:54,148): Opening creates an FTS5 trigram table. Search quotes and binds long terms for MATCH, checks short terms with instr, and validates remaining substrings before appending results. A two-character query such as 知识 bypasses MATCH and can match name, title or body. Ordering counts filename matches first, title matches second, then uses weighted BM25 and deterministic path/ordinal ties. Filename-only matches are deduplicated by path.\nTR-1: Search supported documents by filename even when extracted content is empty. (macOS/Infrastructure/Persistence/ArtifactStore.swift:101; macOS/Presentation/Library/ArtifactWorkspace.swift:160; macOS/Presentation/Library/LibraryWindow.swift:873): put substitutes one section containing the filename and empty body when extraction returns no sections, and stores that same section in both artifacts and passages. Consequently ordinal zero is valid when search reconstructs the hit. The result displays the filename and opens through openArtifact; nil heading and page require no section navigation. Documents with actual sections do not receive an extra filename-only section. Older revision strings differ from the expanded FileAccess revision, forcing re-extraction on refresh.\nTR-2: Refresh searches after a replacement preserving byte length and modification timestamp. (macOS/Infrastructure/Files/FileAccess.swift:217,354; macOS/Application/Library/ArtifactIndex.swift:16; macOS/Application/Library/LibraryCoordinator.swift:114; macOS/Presentation/Library/LibraryWindow.swift:367,494): The cached revision now includes device, inode and nanosecond change time in addition to modification time and size. An ordinary atomic replacement therefore invalidates the cache despite equal size and mtime. ArtifactIndex reads and stores changed content before returning availability. Incremental directory refresh calls onChange even when visible directory entries compare equal, and explicit refresh also refreshes the embedded artifact session. Both panel types use the same index implementation.\nHighlight query matches in search results. (macOS/Presentation/Library/ArtifactWorkspace.swift:160; macOS/Presentation/Library/ArtifactPanel.swift:204): Search rows construct a body excerpt near a query term and include section/document titles. The table highlights all case-insensitive occurrences of each whitespace-delimited query term in both displayed labels. Search rows have no asynchronous preview closure, so the preview update path cannot overwrite their highlighted detail. Filename-only hits likewise expose the searchable filename as a highlighted title.\nApply format, source, modification-date and reading-state filters before the result cap. (macOS/Presentation/Library/ArtifactFilters.swift:5; macOS/Presentation/Library/ArtifactWorkspace.swift:103; macOS/Infrastructure/Persistence/ArtifactStore.swift:170): All four predicates are applied while constructing eligible document paths. SQL restricts passages to those paths before ordering and collection. The store returns at most 201 accepted hits; the workspace displays the first 200 and indicates truncation. Reading records are refreshed before filtering. Thus an excluded document cannot consume the displayed-result budget.\nPersist dynamic searches and apply them in both embedded and sheet panels. (macOS/Presentation/Library/ArtifactFilters.swift:31,54,106; macOS/Presentation/Library/LibraryWindow.swift:552,850): Saved entries encode query, filters and optional category in shared UserDefaults data. Applying an entry restores its filters and query and invokes onQuery, which recomputes results rather than loading saved document IDs. Embedded and sheet entry points instantiate the same ArtifactPanel and ArtifactWorkspace implementations. The sheet stops its session on dismissal and refreshes the embedded session.\nPreserve persistent index consistency through initialization, updates, cancellation and overlapping callers. (macOS/Infrastructure/Persistence/ArtifactStore.swift:54,90,101,134; macOS/Application/Library/ArtifactIndex.swift:16; macOS/Presentation/Library/ArtifactWorkspace.swift:62,98): Initialization uses repeatable CREATE IF NOT EXISTS statements; pre-FTS artifacts without range markers are excluded from cached revisions and re-extracted. put holds BEGIN IMMEDIATE across artifact updates, old-passage deletion, contiguous passage insertion and range replacement, with rollback on error or cancellation. No await occurs inside those synchronous actor operations. Separate writers serialize at SQLite's write transaction. Workspace refresh and lookup cancel predecessors, and cancellation is checked after awaited indexing/search work before publishing rows. The active search statement retains its SQLite read snapshot while overview reconstructs sections.\nRestrict indexed results to readable documents within current library scope. (macOS/Infrastructure/Files/FileAccess.swift:33,217,408; macOS/Application/Library/ArtifactIndex.swift:16; macOS/Application/Library/LibraryCoordinator.swift:24; macOS/Presentation/Library/LibraryWindow.swift:873): Index refresh revalidates file authorization even for cached revisions. Failed reads are omitted from availability and subsequently pruned. Library artifacts are restricted to supported kinds inside current roots, and searches receive only available filtered paths. Opening rechecks current root membership. File reads reject terminal symlinks and validate the opened descriptor's path and regular-file metadata.",
+  "authorEvidence": "Examined verification-30.log in full after tracing the implementation. It identifies the supplied snapshot, reports a successful debug build, records an empty Chinese-named document result, and reports automatic index replacement from bravo to delta with unchanged five-byte length and mtime_ns. These are inherited owner observations, not checks executed during this review. Its statement that earlier ranking, highlight, filter and collection verification remains valid supplies no detailed procedures for those checks.",
+  "limits": "Read-only source review: read every review.files file from the beginning through all continuations, plus the complete owner log, ArtifactIndex.swift and ArtifactExtractor.swift; inspected the ArtifactStore diff. No tests, builds or interactive UI checks were run. Snapshot hash validation is assigned to the host. Findings: none. Conclusions cover the supplied Search 2.1 requirements and the two reported regressions; they do not establish behavior under privileged filesystem metadata manipulation or provide an independent runtime reproduction."
+}

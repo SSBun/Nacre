@@ -1,0 +1,184 @@
+{
+  "schema": "task/v2",
+  "id": "nacre-search-21",
+  "title": "Search 2.1 高级搜索",
+  "version": 34,
+  "updatedAt": "2026-12-21T09:33:55.558Z",
+  "status": "completed",
+  "createdAt": "2026-12-21T07:59:47.173Z",
+  "scope": "排序、高亮、筛选、FTS5 和智能集合",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "search",
+      "description": "可按相关性查看高亮结果、按条件过滤并保存动态集合，使用本地 FTS5"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "base",
+      "description": "核实上版提交"
+    },
+    {
+      "id": "build",
+      "description": "实现检索与界面"
+    },
+    {
+      "id": "check",
+      "description": "验证交互与数据库"
+    }
+  ],
+  "startedAt": "2026-12-21T07:59:47.300Z",
+  "states": {
+    "base": {
+      "status": "completed",
+      "startedAt": "2026-12-21T08:12:00.132Z",
+      "result": "确认63bed23仍为基线。",
+      "finishedAt": "2026-12-21T08:12:00.295Z"
+    },
+    "build": {
+      "status": "completed",
+      "startedAt": "2026-12-21T08:12:00.476Z",
+      "result": "三字符FTS5与短词过滤、按词排序、双端高亮和筛选、集合持久化已实现，补充检查后完善速览与多词排序。",
+      "finishedAt": "2026-12-21T08:13:20.644Z"
+    },
+    "check": {
+      "status": "completed",
+      "startedAt": "2026-12-21T08:13:20.819Z",
+      "result": "最终隔离界面确认分散文件名关键词优先、中文双字5条匹配；构建、资源与差异验证通过。",
+      "finishedAt": "2026-12-21T08:13:21.645Z"
+    }
+  },
+  "results": {
+    "search": "原有排序、高亮、筛选与集合验证保留。TR-1 空白知识.md 实测出现且高亮。TR-2 保持 mtime_ns=1797845365382839390 和5字节不变，原子替换 bravo 为 delta，旧关键词消失，SQLite 自动更新。"
+  },
+  "required": true,
+  "notes": [
+    {
+      "at": "2026-12-21T08:11:46.208Z",
+      "kind": "reset",
+      "text": "补充检查发现速览筛选和短词排序问题，修复并重验",
+      "planRevision": 1
+    },
+    {
+      "at": "2026-12-21T08:13:36.833Z",
+      "kind": "block",
+      "text": "正式 Reviewer 两次初始化失败 Invalid or unauthorized agent profile。需要 Pi 加载与当前 reviewer.md 兼容的扩展后重启独立审查。",
+      "planRevision": 1
+    },
+    {
+      "at": "2026-12-21T09:28:54.467Z",
+      "kind": "review",
+      "text": "TR-1 空数组无 FTS 行，TR-2 文件版本仅依赖修改时间和大小，已核对两项均成立。",
+      "planRevision": 1
+    },
+    {
+      "at": "2026-12-21T09:33:41.619Z",
+      "kind": "review",
+      "text": "TR-1 文件名兜底及 TR-2 替换后自动重建均经隔离运行及 SQLite 复核，与独立复审一致。",
+      "planRevision": 1
+    }
+  ],
+  "childVersions": {},
+  "reviewLedger": {
+    "entries": [],
+    "pass": 2,
+    "nextFinding": 3
+  },
+  "reports": [
+    {
+      "runId": "13c64d65-a03e-43f5-bd8c-4bd7db917db4",
+      "snapshot": "snapshot:nacre-search-21:e0f4ad6e77f9ef61f7a4ada08b8001f37848d50da986d45dd3def2898f57e1c7",
+      "outcome": "findings",
+      "archiveHash": "bfae7d58451dcfa45db2a9d630c006625903b33bdf26304dee8160dfb74ce14c"
+    },
+    {
+      "runId": "8f3b23b0-64d0-448e-9d05-46d2c28b5f64",
+      "snapshot": "snapshot:nacre-search-21:0bae3f41de17a3d52468ead2dce45476e89200f42f70efcfeb6af4c2a0f04071",
+      "outcome": "no blocking findings",
+      "archiveHash": "c92192863210026d07a32e45654fb6c00f30c86f9e9fe888ee827db49a152cb0"
+    }
+  ],
+  "summary": "修复无正文文件检索、文件身份和变更时间校验、目录属性不变时的刷新。小样本验证，未运行单元测试与大型库压测。",
+  "review": {
+    "reason": "TR-1 TR-2 修复复审",
+    "status": "passed",
+    "files": [
+      {
+        "file": "macOS/Application/Library/LibraryCoordinator.swift",
+        "sha256": "f8e61a818c7b99f4e9fa7803e51c11d92a0be98bdb1ccc0fe174fe501ea3cbca",
+        "git": "c626397482b373cbe95f7beef2622c994474e43763ed16224fed1ae9788db4f8"
+      },
+      {
+        "file": "macOS/Domain/Artifact.swift",
+        "sha256": "50f7694f78af5be7d906ebd2750f663c043aa07f34ec1b807647a6ebebd2ef40",
+        "git": "bd039a7cea23b3223dda6152527d9feea6cb3146c0f3249a947e848cf5154163"
+      },
+      {
+        "file": "macOS/Infrastructure/Files/FileAccess.swift",
+        "sha256": "c59f939b58ad37e414c30f39655b4bb9df2785e0bf16f8e111e6f2b5aa875404",
+        "git": "b7ade106ea7d626cb8a6df4081139dff85abb0ce3fa94666044264b7192db9f9"
+      },
+      {
+        "file": "macOS/Infrastructure/Persistence/ArtifactStore.swift",
+        "sha256": "1bb83502af6c5fae693cabb153cad3f272563c0a1f7f21cad280949fd154333a",
+        "git": "c5626c5993da0356d15b6cb152cb0eaf0a3890fc7a282e24e0eb6e05f34b4932"
+      },
+      {
+        "file": "macOS/Presentation/Library/ArtifactFilters.swift",
+        "sha256": "b53359d705ec2cc6c6d718972e71910b0d686601bb7d32e1631668c99ba38267",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "macOS/Presentation/Library/ArtifactPanel.swift",
+        "sha256": "b5063d43a6192c37247d22f0217b702c388d6f0398812d14d34a63c2a78792f2",
+        "git": "f118b57297a281d820cce180942f468abe4d4018a843d018f5a05eb694ed2bf7"
+      },
+      {
+        "file": "macOS/Presentation/Library/ArtifactWorkspace.swift",
+        "sha256": "0faed5e98eb7db691264aae5fa30c71641ea6b6ca84b7196f0f26b3cfe066b54",
+        "git": "36269d1011a7bc3d20c8215cc5635af196b550fdf3c1c6ebc69d3ce6de52e839"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift",
+        "sha256": "7c6387a74c0094424689aa40ccd6c01f3050f1433e350c10b9b4c2df24814589",
+        "git": "f6ab240dd64fb99b74985a45ea2c5500408fe2f4233d85e18d310a3ef65a7dbe"
+      },
+      {
+        "file": "macOS/Resources/en.lproj/Localizable.strings",
+        "sha256": "b5241a3588408a10ac1118ed6428f8a2fbc4f1cd0c2d4808d205cf663c422388",
+        "git": "bd24744f0788a91b3187231893f7d3d3f40717b6d0b6ca0b2a9be6fe0afaa5a5"
+      },
+      {
+        "file": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+        "sha256": "10f3d0649d0f5c22ca9c1e738e7fc6776c769bd80577af0bd30bb9a8b5d9e662",
+        "git": "4902ea5247a3ec3d72ccc16a1b427cca391d75c37a3aa0b2011bd7f0f3cd97a4"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "0bae3f41de17a3d52468ead2dce45476e89200f42f70efcfeb6af4c2a0f04071",
+    "snapshot": "snapshot:nacre-search-21:0bae3f41de17a3d52468ead2dce45476e89200f42f70efcfeb6af4c2a0f04071",
+    "extra": [
+      {
+        "file": ".csl-agent-kit/tasks/tasks/nacre-search-21/evidence/verification-30.log",
+        "sha256": "6717b53727b9ee37cc85fb6736c65eab809436058f6bad6351b516c8f2f8049d"
+      },
+      {
+        "file": "macOS/Application/Library/ArtifactIndex.swift",
+        "sha256": "ee27def69f690f454e545c9b3aef25ae27ba2edc92a4bdd62b0b3938f7521217"
+      },
+      {
+        "file": "macOS/Infrastructure/Rendering/ArtifactExtractor.swift",
+        "sha256": "9560158cc6420bc89e75d895720912fdd557bf15a877df3210461dc683e5aa17"
+      }
+    ]
+  },
+  "verification": {
+    "status": "passed",
+    "evidence": "最终十文件哈希核对、严格构建、双语资源、差异和 SQLite 完整性检查通过，复查空文件与替换实测。",
+    "at": "2026-12-21T09:33:55.158Z"
+  },
+  "completedAt": "2026-12-21T09:33:55.558Z"
+}

@@ -352,7 +352,9 @@ package actor FileAccess: LibraryFileAccess {
     }
 
     private func fileRevision(_ metadata: stat) -> String {
-        "\(metadata.st_mtimespec.tv_sec):\(metadata.st_mtimespec.tv_nsec):\(metadata.st_size)"
+        let version = "\(metadata.st_mtimespec.tv_sec):\(metadata.st_mtimespec.tv_nsec):\(metadata.st_size)"
+        let change = "\(metadata.st_ctimespec.tv_sec):\(metadata.st_ctimespec.tv_nsec)"
+        return "\(version):\(metadata.st_dev):\(metadata.st_ino):\(change)"
     }
 
     private func readDocument(at url: URL, kind: String, handle: FileHandle, revision: String) throws -> DocumentData {

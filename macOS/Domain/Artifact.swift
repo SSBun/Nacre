@@ -28,7 +28,7 @@ package protocol ArtifactStoring: Actor {
     func cached() async throws -> [String: String]
     func put(path: String, stamp: String, sections: [ArtifactSection]) async throws
     func prune(keeping: Set<String>) async throws
-    func search(_ query: String, limit: Int) async throws -> [ArtifactHit]
+    func search(_ query: String, paths: Set<String>, limit: Int) async throws -> [ArtifactHit]
     func overview(_ path: String) async throws -> [ArtifactSection]
 }
 

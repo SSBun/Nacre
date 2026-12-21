@@ -75,6 +75,7 @@ final class ArtifactWorkspace {
             do {
                 while library.scanning { try await Task.sleep(for: .milliseconds(100)) }
                 let snapshot = library.artifacts
+                panel?.roots = library.artifactRoots
                 let paths = try await index.refresh(snapshot.map { $0.item.path })
                 try Task.checkCancellation()
                 for doc in snapshot where paths.contains(doc.item.path) { documents[doc.item.path] = doc }
@@ -103,18 +104,27 @@ final class ArtifactWorkspace {
             do {
                 var matches = [(LibraryDocument, ArtifactSection?)]()
                 var status = ""
+                let filters = panel?.filters ?? ArtifactFilters()
+                if !query.isEmpty { try await Task.sleep(for: .milliseconds(160)) }
+                let now = Date()
+                if let records = library?.artifactRecords {
+                    for path in documents.keys { documents[path]?.record = records[path] }
+                }
                 if !query.isEmpty {
-                    try await Task.sleep(for: .milliseconds(160))
-                    let hits = try await store.search(query, limit: 201)
+                    let paths = Set(documents.values.compactMap { filters.accepts($0, now: now) ? $0.item.path : nil })
+                    let hits = try await store.search(query, paths: paths, limit: 201)
                     matches = hits.prefix(200).compactMap { hit in documents[hit.path].map { ($0, hit.section) } }
                     if hits.count > 200 { status = String(localized: "First 200 matches") }
                 } else if segment == 3 {
                     if let path = skimPath, let doc = documents[path] {
-                        matches = try await store.overview(path).map { (doc, $0) }
-                        status = doc.item.title
+                        if filters.accepts(doc, now: now) {
+                            matches = try await store.overview(path).map { (doc, $0) }
+                            status = doc.item.title
+                        }
                     } else { status = String(localized: "Select a document and choose Skim.") }
                 } else {
                     let list = documents.values.filter { doc in
+                        guard filters.accepts(doc, now: now) else { return false }
                         if segment == 0 { return true }
                         let previous = reviewed[doc.item.path]
                         if previous == stamp(doc) { return false }

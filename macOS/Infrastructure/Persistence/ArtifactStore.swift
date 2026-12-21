@@ -58,6 +58,19 @@ package actor ArtifactStore: ArtifactStoring {
             CREATE TABLE IF NOT EXISTS artifacts(
                 path TEXT PRIMARY KEY, id TEXT NOT NULL, stamp TEXT NOT NULL, sections TEXT NOT NULL)
             """)
+        try c.run("""
+            CREATE VIRTUAL TABLE IF NOT EXISTS passages USING fts5(
+                path UNINDEXED, ordinal UNINDEXED, name, title, body, tokenize='trigram')
+            """)
+        try c.run("CREATE TABLE IF NOT EXISTS passageRanges(path TEXT PRIMARY KEY, firstID INTEGER, lastID INTEGER)")
+        try c.run("""
+            CREATE TRIGGER IF NOT EXISTS removePassages AFTER DELETE ON artifacts BEGIN
+                DELETE FROM passages WHERE rowid BETWEEN
+                    (SELECT firstID FROM passageRanges WHERE path=old.path) AND
+                    (SELECT lastID FROM passageRanges WHERE path=old.path);
+                DELETE FROM passageRanges WHERE path=old.path;
+            END
+            """)
         connection = c
         return c
     }
@@ -76,19 +89,46 @@ package actor ArtifactStore: ArtifactStoring {
 
     package func cached() throws -> [String: String] {
         var result = [String: String]()
-        try open().run("SELECT path, stamp FROM artifacts") { s in
+        // Older caches have no FTS rows. Re-extract once, preserving each artifact ID.
+        try open().run("SELECT path, stamp FROM artifacts JOIN passageRanges USING(path)") { s in
             result[text(s, 0)] = text(s, 1)
             return true
         }
         return result
     }
 
-    // Each mutation is a single SQLite transaction, including all sections.
+    // Allocate one contiguous row range per document inside the write transaction.
     package func put(path: String, stamp: String, sections: [ArtifactSection]) throws {
-        try open().run("""
-            INSERT INTO artifacts(path,id,stamp,sections) VALUES(?,?,?,?)
-            ON CONFLICT(path) DO UPDATE SET stamp=excluded.stamp, sections=excluded.sections
-            """, [path, UUID().uuidString, stamp, encode(sections)])
+        let c = try open()
+        let name = (path as NSString).lastPathComponent
+        // Keep a filename-only hit for documents without extractable text.
+        let indexed = sections.isEmpty
+            ? [ArtifactSection(title: name, text: "", heading: nil, page: nil)] : sections
+        try c.run("BEGIN IMMEDIATE")
+        do {
+            try c.run("""
+                INSERT INTO artifacts(path,id,stamp,sections) VALUES(?,?,?,?)
+                ON CONFLICT(path) DO UPDATE SET stamp=excluded.stamp, sections=excluded.sections
+                """, [path, UUID().uuidString, stamp, encode(indexed)])
+            try c.run("""
+                DELETE FROM passages WHERE rowid BETWEEN
+                    (SELECT firstID FROM passageRanges WHERE path=?) AND
+                    (SELECT lastID FROM passageRanges WHERE path=?)
+                """, [path, path])
+            var first: Int64 = 0
+            for (ordinal, section) in indexed.enumerated() {
+                try Task.checkCancellation()
+                try c.run("INSERT INTO passages(path,ordinal,name,title,body) VALUES(?,?,?,?,?)",
+                          [path, String(ordinal), name.lowercased(), section.title.lowercased(), section.text.lowercased()])
+                if ordinal == 0 { first = sqlite3_last_insert_rowid(c.db) }
+            }
+            try c.run("INSERT OR REPLACE INTO passageRanges VALUES(?,?,?)",
+                      [path, String(first), String(first + Int64(indexed.count) - 1)])
+            try c.run("COMMIT")
+        } catch {
+            try? c.run("ROLLBACK")
+            throw error
+        }
     }
 
     package func prune(keeping: Set<String>) throws {
@@ -105,31 +145,52 @@ package actor ArtifactStore: ArtifactStoring {
         return result
     }
 
-    package func search(_ query: String, limit: Int) throws -> [ArtifactHit] {
+    package func search(_ query: String, paths: Set<String>, limit: Int) throws -> [ArtifactHit] {
         let terms = query.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
-        guard limit > 0, !terms.isEmpty else { return [] }
+        guard limit > 0, !terms.isEmpty, !paths.isEmpty else { return [] }
+        // Short terms (notably two-character Chinese words) have no trigrams.
+        let expression = terms.filter { $0.unicodeScalars.count >= 3 }.map {
+            "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        }.joined(separator: " AND ")
+        let clause = expression.isEmpty ? "" : "AND passages MATCH ?"
+        let rank = expression.isEmpty ? "0.0" : "bm25(passages,0,0,10,5,1)"
+        let short = terms.filter { $0.unicodeScalars.count < 3 }
+        let narrow = short.isEmpty ? "" : """
+            AND NOT EXISTS (SELECT 1 FROM json_each(?) t WHERE instr(p.name,t.value)=0
+                AND instr(p.title,t.value)=0 AND instr(p.body,t.value)=0)
+            """
+        var args = [try encode(paths)] + (expression.isEmpty ? [] : [expression])
+        if !short.isEmpty { args.append(try encode(short)) }
+        args += [try encode(terms), try encode(terms)]
         var hits = [ArtifactHit]()
-        let probe = terms.first { $0.unicodeScalars.allSatisfy { $0.isASCII || (0x4E00...0x9FFF).contains($0.value) } } ?? ""
-        try open().run("""
-            SELECT sections,path,id FROM artifacts
-            WHERE instr(lower(path), ?) OR EXISTS (
-                SELECT 1 FROM json_each(sections) AS part
-                WHERE instr(lower(json_extract(part.value, '$.text')), ?)
-                   OR instr(lower(json_extract(part.value, '$.title')), ?))
-            ORDER BY path
-            """, [probe, probe, probe]) { s in
+        let c = try open()
+        var lastPath = ""
+        var content = [ArtifactSection]()
+        var filenames = Set<String>()
+        try c.run("""
+            SELECT p.path, a.id, p.ordinal, p.name, p.title, p.body, \(rank) AS score
+            FROM passages p JOIN artifacts a ON a.path=p.path
+            WHERE p.path IN (SELECT value FROM json_each(?)) \(clause) \(narrow)
+            ORDER BY (SELECT count(*) FROM json_each(?) t WHERE instr(p.name,t.value)>0) DESC,
+                     (SELECT count(*) FROM json_each(?) t WHERE instr(p.title,t.value)>0) DESC,
+                     score, p.path, CAST(p.ordinal AS INTEGER)
+            """, args) { s in
             try Task.checkCancellation()
-            let path = text(s, 1)
-            let name = (path as NSString).lastPathComponent.lowercased()
+            let path = text(s, 0)
+            guard !filenames.contains(path) else { return true }
+            let name = text(s, 3).lowercased()
             let remaining = terms.filter { !name.contains($0) }
-            for section in try sections(s) {
-                let body = (section.title + "\n" + section.text).lowercased()
-                guard remaining.allSatisfy({ body.contains($0) }) else { continue }
-                hits.append(ArtifactHit(id: text(s, 2), path: path, section: section))
-                if hits.count == limit { return false }
-                if remaining.isEmpty { break }
+            let body = (text(s, 4) + "\n" + text(s, 5)).lowercased()
+            guard remaining.allSatisfy({ body.contains($0) }) else { return true }
+            if remaining.isEmpty { filenames.insert(path) }
+            if path != lastPath {
+                content = try overview(path)
+                lastPath = path
             }
-            return true
+            let ordinal = Int(sqlite3_column_int64(s, 2))
+            guard content.indices.contains(ordinal) else { return true }
+            hits.append(ArtifactHit(id: text(s, 1), path: path, section: content[ordinal]))
+            return hits.count < limit
         }
         return hits
     }

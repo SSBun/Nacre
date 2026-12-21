@@ -1,0 +1,29 @@
+63bed23f1634673a4a3b788de1005a7b99b25c61
+snapshot:nacre-search-21:0bae3f41de17a3d52468ead2dce45476e89200f42f70efcfeb6af4c2a0f04071
+[
+  {
+    "id": "search",
+    "description": "可按相关性查看高亮结果、按条件过滤并保存动态集合，使用本地 FTS5"
+  }
+]
+{
+  "search": "原有排序、高亮、筛选与集合验证保留。TR-1 空白知识.md 实测出现且高亮。TR-2 保持 mtime_ns=1797845365382839390 和5字节不变，原子替换 bravo 为 delta，旧关键词消失，SQLite 自动更新。"
+}
+macOS/Application/Library/LibraryCoordinator.swift: OK
+macOS/Domain/Artifact.swift: OK
+macOS/Infrastructure/Files/FileAccess.swift: OK
+macOS/Infrastructure/Persistence/ArtifactStore.swift: OK
+macOS/Presentation/Library/ArtifactFilters.swift: OK
+macOS/Presentation/Library/ArtifactPanel.swift: OK
+macOS/Presentation/Library/ArtifactWorkspace.swift: OK
+macOS/Presentation/Library/LibraryWindow.swift: OK
+macOS/Resources/en.lproj/Localizable.strings: OK
+macOS/Resources/zh-Hans.lproj/Localizable.strings: OK
+Building for debugging...
+[0/3] Write swift-version--FE76C4972A19952.txt
+Build complete! (0.15s)
+macOS/Resources/en.lproj/Localizable.strings: OK
+macOS/Resources/zh-Hans.lproj/Localizable.strings: OK
+ok
+空白知识.md|
+revision.md|delta
