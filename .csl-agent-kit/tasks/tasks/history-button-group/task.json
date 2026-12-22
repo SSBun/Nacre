@@ -1,0 +1,58 @@
+{
+  "schema": "task/v2",
+  "id": "history-button-group",
+  "title": "独立显示历史导航按钮",
+  "version": 8,
+  "updatedAt": "2026-12-22T08:26:26.522Z",
+  "status": "completed",
+  "createdAt": "2026-12-22T08:25:22.436Z",
+  "scope": "阅读工具栏",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "group",
+      "description": "前进和后退独立成组"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [],
+  "startedAt": "2026-12-22T08:25:29.961Z",
+  "results": {
+    "group": "当前工作区 layout 在任一方向可用时于箭头后追加固定间距，updateToolbar 按顺序插入，均不可用时无间距。swift build 通过，未实机观察。"
+  },
+  "deliverables": [
+    {
+      "id": "toolbar",
+      "targetIds": [
+        "group"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "阅读历史按钮独立成组，保留原导航逻辑。未运行界面和测试。",
+  "required": false,
+  "review": {
+    "reason": "仅阅读窗口原生间距，布局顺序及显示条件已核对，动作未变，影响限于可恢复的视觉排列，构建通过，无审查义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift",
+        "sha256": "e37316ecf9de15c66b3e0ba5edab0d30f4e1a73732f7c35650678450b873a955",
+        "git": "1ebcc43e23bcb05916e216c93045ba925d6fe79b3b08cae5af065091fbd910b7"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "a7bb637405a7609de51c7c25298d8cc0f571682c221fd54dbcec6ae46568cf6a",
+    "snapshot": "snapshot:history-button-group:a7bb637405a7609de51c7c25298d8cc0f571682c221fd54dbcec6ae46568cf6a"
+  },
+  "verification": {
+    "status": "passed",
+    "evidence": "最终源码确认固定间距按历史状态插入，swift build 和 git diff --check 通过，未验证实机视觉效果。",
+    "at": "2026-12-22T08:26:26.322Z"
+  },
+  "completedAt": "2026-12-22T08:26:26.522Z"
+}

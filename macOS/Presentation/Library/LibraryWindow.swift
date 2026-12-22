@@ -1660,13 +1660,17 @@ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemVal
             if hasList { items.append(.listDivider) }
         }
         if showingReader {
-            if !hasList || !compact { items.append(.backToLibrary) }
+            let history = workspace.tabs.history
+            if history.canGoBack {
+                items.append(.back)
+            } else if history.canGoForward || !hasList || !compact {
+                items.append(.backToLibrary)
+            }
+            if history.canGoForward { items.append(.forward) }
             items.append(.documentTitle)
         }
         items.append(.flexibleSpace)
         if showingReader {
-            if workspace.tabs.history.canGoBack { items.append(.back) }
-            if workspace.tabs.history.canGoForward { items.append(.forward) }
             if workspace.tabs.items.count > 1 { items.append(.openDocuments) }
             items.append(contentsOf: shortcuts)
             if reader.supportsPageControls { items.append(.pdfOptions) }
@@ -1716,7 +1720,9 @@ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemVal
         case .backToLibrary:
             configure(item, "chevron.left", String(localized: "Back to Library"), #selector(backToLibrary as () -> Void))
             item.visibilityPriority = .user
-        case .back: configure(item, "chevron.left", String(localized: "Back"), #selector(goBack))
+        case .back:
+            configure(item, "chevron.left", String(localized: "Back"), #selector(goBack))
+            item.visibilityPriority = .user
         case .forward: configure(item, "chevron.right", String(localized: "Forward"), #selector(goForward))
         case .openDocuments:
             return menuToolbarItem(identifier, icon: "rectangle.stack", title: String(localized: "Open Documents"))
@@ -1845,6 +1851,8 @@ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemVal
         item.paletteLabel = label
         let shortcut: String? = switch item.itemIdentifier {
         case .backToLibrary: "⌘0"
+        case .back: "⌘["
+        case .forward: "⌘]"
         case .toggleSidebar: "⌃⌘S"
         case .favoriteFile: "⌘D"
         case .focusMode: "⇧⌘F"

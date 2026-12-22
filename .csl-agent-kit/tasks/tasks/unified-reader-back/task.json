@@ -1,0 +1,58 @@
+{
+  "schema": "task/v2",
+  "id": "unified-reader-back",
+  "title": "合并标题旁的返回导航",
+  "version": 8,
+  "updatedAt": "2026-12-22T08:49:36.179Z",
+  "status": "completed",
+  "createdAt": "2026-12-22T08:48:24.371Z",
+  "scope": "阅读工具栏",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "nav",
+      "description": "标题前共用返回入口，前进紧邻，移除中间重复导航"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [],
+  "startedAt": "2026-12-22T08:48:31.511Z",
+  "results": {
+    "nav": "当前工作区 layout 在标题前按历史互斥选择后退或资料库，紧接可用前进。updateToolbar 按顺序更新，原动作连接 WorkspaceCoordinator，菜单保留 ⌘0。swift build 通过。"
+  },
+  "deliverables": [
+    {
+      "id": "toolbar",
+      "targetIds": [
+        "nav"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "标题前合并导航，紧凑列表无历史时沿用隐藏行为。未观察实机，未运行测试。",
+  "required": false,
+  "review": {
+    "reason": "仅调整阅读工具栏现有按钮的排列及提示，已核对互斥条件与动作，历史状态及菜单不变，影响局限于可逆的显示变化，无审查义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift",
+        "sha256": "848e56752c6add3d42ab990d3d08589ceff4414df0cae5a982ece40b5941b80c",
+        "git": "1ebcc43e23bcb05916e216c93045ba925d6fe79b3b08cae5af065091fbd910b7"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "2225f8a100b37e25a020ae5afc3b71391b36277c989495b46a3a938ea8872013",
+    "snapshot": "snapshot:unified-reader-back:2225f8a100b37e25a020ae5afc3b71391b36277c989495b46a3a938ea8872013"
+  },
+  "verification": {
+    "status": "passed",
+    "evidence": "最终差异确认阅读时仅标题前有导航，资料库分支不变。构建和差异检查通过，未确认视觉渲染。",
+    "at": "2026-12-22T08:49:35.936Z"
+  },
+  "completedAt": "2026-12-22T08:49:36.179Z"
+}
