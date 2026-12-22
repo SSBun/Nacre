@@ -1,0 +1,236 @@
+{
+  "schema": "task/v2",
+  "id": "nacre-ivory-readme",
+  "title": "珍珠白 README 头图和分享图",
+  "version": 12,
+  "updatedAt": "2026-12-22T10:41:41.212Z",
+  "status": "completed",
+  "createdAt": "2026-12-22T10:39:08.204Z",
+  "scope": "项目文档资源及十语种 README",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "images",
+      "description": "README 使用珍珠白海报，另存含口号和项目地址的分享图"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "hero",
+      "description": "接入文档头图"
+    },
+    {
+      "id": "social",
+      "description": "排版与验证分享图"
+    }
+  ],
+  "startedAt": "2026-12-22T10:39:17.432Z",
+  "states": {
+    "hero": {
+      "status": "completed",
+      "startedAt": "2026-12-22T10:39:44.376Z",
+      "result": "十份文档均已渲染核对头图及界面截图路径",
+      "finishedAt": "2026-12-22T10:41:18.218Z"
+    },
+    "social": {
+      "status": "completed",
+      "startedAt": "2026-12-22T10:41:18.302Z",
+      "result": "分享图 1280×640，缩略图中口号和 github.com/SSBun/Nacre 可读",
+      "finishedAt": "2026-12-22T10:41:39.773Z"
+    }
+  },
+  "results": {
+    "images": "十种语言引用同一原版海报，分享图为 376704 字节，已比对仓库 URL 并检查缩略图"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "asset0",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "README.md"
+    },
+    {
+      "id": "asset1",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "docs/i18n/de/README.md"
+    },
+    {
+      "id": "asset2",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "docs/i18n/es/README.md"
+    },
+    {
+      "id": "asset3",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "docs/i18n/fr/README.md"
+    },
+    {
+      "id": "asset4",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "docs/i18n/ja/README.md"
+    },
+    {
+      "id": "asset5",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "docs/i18n/ko/README.md"
+    },
+    {
+      "id": "asset6",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "docs/i18n/pt-BR/README.md"
+    },
+    {
+      "id": "asset7",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "docs/i18n/ru/README.md"
+    },
+    {
+      "id": "asset8",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "docs/i18n/zh-CN/README.md"
+    },
+    {
+      "id": "asset9",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "docs/i18n/zh-TW/README.md"
+    },
+    {
+      "id": "asset10",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "docs/assets/nacre-ivory.jpg"
+    },
+    {
+      "id": "asset11",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "docs/assets/social-preview-ivory.jpg"
+    },
+    {
+      "id": "asset12",
+      "kind": "file",
+      "targetIds": [
+        "images"
+      ],
+      "path": "docs/assets/sources/nacre-ivory.png"
+    }
+  ],
+  "summary": "本地 README 头图和分享图完成，未改远程设置",
+  "required": false,
+  "review": {
+    "reason": "仅本地文档素材和引用，未覆盖原件，易于恢复，检查渲染和实际图像可验证结果。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "README.md",
+        "sha256": "db24c2f95e90b407000d802817bb5266d60c5692a7f43097195690e90b737320",
+        "git": "2a270dc91ae410a8fc5dbd9376a58b1f36803a1522e3c83324ba153fa82a1191"
+      },
+      {
+        "file": "docs/assets/nacre-ivory.jpg",
+        "sha256": "6f9d8a143959d2d9d0099c39157d665d3fc542b544126641de7400dae344a450",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/assets/social-preview-ivory.jpg",
+        "sha256": "2b614418f49c854c4fc1438a5d529d1e200d7e63d485352e9da4b4580a993e1d",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/assets/sources/nacre-ivory.png",
+        "sha256": "39742a60a5d1481a451a59a5bbd4f8319ac2d07847a6863c9a27399ef91deae3",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/de/README.md",
+        "sha256": "06861867edf6b2de5f30ee0514442ad6f57de8b0321af3591a3066a3e263bea0",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/es/README.md",
+        "sha256": "3b125ec2afd63353afff1a09fc67406511c6237430de5a3bc4b980029eef9b2b",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/fr/README.md",
+        "sha256": "8b7ef0da41c3272b1fb96aa541b94e4625c500e8db2fd772339da01767c2d204",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/ja/README.md",
+        "sha256": "95b5dcdf8d78086f6bfb05795e46005d0f7a4ecef776a6ce82535a70eb2e48ab",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/ko/README.md",
+        "sha256": "f4508797130ed848d514d5dc8e885340041cc9595a67bd2bc11e320705cb1afd",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/pt-BR/README.md",
+        "sha256": "ff6337c0f976ecd6227ab73cc9ddf71c25e4e4d3cb7cf784dadee44c7294fc43",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/ru/README.md",
+        "sha256": "1a12e2b853e08eafa2edae81dd3763f8e096a42cc29a3b8848dcf5a0e1fd1fd0",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/zh-CN/README.md",
+        "sha256": "1e6b2d37f1eff8501eef24f85e55e40ca8c39a6522c132cbd568a7299a4d4f83",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/zh-TW/README.md",
+        "sha256": "79bfabcffee1cf4180b5ee6159481cc51e73a3f2e0cf783e5334fec39c2861b4",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "1c21b67967da6dc0876a1b31d05ee79488f994225545a677b0c7f4943c1a79dc",
+    "snapshot": "snapshot:nacre-ivory-readme:1c21b67967da6dc0876a1b31d05ee79488f994225545a677b0c7f4943c1a79dc"
+  },
+  "verification": {
+    "status": "passed",
+    "evidence": "十份文档本地渲染、尺寸、口号、地址和缩略图已核对。",
+    "at": "2026-12-22T10:41:40.548Z"
+  },
+  "completedAt": "2026-12-22T10:41:41.212Z"
+}

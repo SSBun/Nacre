@@ -1,0 +1,12 @@
+{"id":"nacre-shell-portrait","version":1,"type":"task.created","at":"2026-12-22T10:24:38.657Z","change":{"status":"pending","planRevision":1}}
+{"id":"nacre-shell-portrait","version":2,"type":"task.start","at":"2026-12-22T10:24:48.894Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"nacre-shell-portrait","version":3,"type":"task.node","at":"2026-12-22T10:25:03.999Z","change":{"status":"in_progress","planRevision":1,"nodeId":"draw","nodeStatus":"in_progress"}}
+{"id":"nacre-shell-portrait","version":4,"type":"task.node","at":"2026-12-22T10:26:17.101Z","change":{"status":"in_progress","planRevision":1,"nodeId":"draw","nodeStatus":"completed"}}
+{"id":"nacre-shell-portrait","version":5,"type":"task.node","at":"2026-12-22T10:26:17.182Z","change":{"status":"in_progress","planRevision":1,"nodeId":"finish","nodeStatus":"in_progress"}}
+{"id":"nacre-shell-portrait","version":6,"type":"task.node","at":"2026-12-22T10:26:34.170Z","change":{"status":"in_progress","planRevision":1,"nodeId":"finish","nodeStatus":"completed"}}
+{"id":"nacre-shell-portrait","version":7,"type":"task.describe","at":"2026-12-22T10:26:34.250Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"nacre-shell-portrait","version":8,"type":"task.result","at":"2026-12-22T10:26:34.328Z","change":{"status":"in_progress","planRevision":1,"targetId":"art"}}
+{"id":"nacre-shell-portrait","version":9,"type":"task.note","at":"2026-12-22T10:26:34.402Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"nacre-shell-portrait","version":10,"type":"task.assess","at":"2026-12-22T10:26:34.482Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"nacre-shell-portrait","version":11,"type":"task.verify","at":"2026-12-22T10:26:34.609Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"nacre-shell-portrait","version":12,"type":"task.complete","at":"2026-12-22T10:26:34.734Z","change":{"status":"completed","planRevision":1}}

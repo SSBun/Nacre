@@ -1,0 +1,210 @@
+{
+  "schema": "task/v2",
+  "id": "nacre-readme",
+  "title": "英文默认 README 与多语言导航",
+  "version": 12,
+  "updatedAt": "2026-12-22T08:57:10.519Z",
+  "status": "completed",
+  "createdAt": "2026-12-22T08:51:37.945Z",
+  "scope": "按 GitHub README SOP 整理本地产品入口",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "readme",
+      "description": "英文首页、九份译文、素材和链接一致"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "write",
+      "description": "核实事实并同步十种语言"
+    },
+    {
+      "id": "check",
+      "description": "验证文档渲染、链接和资源"
+    }
+  ],
+  "startedAt": "2026-12-22T08:51:51.259Z",
+  "states": {
+    "write": {
+      "status": "completed",
+      "startedAt": "2026-12-22T08:52:23.186Z",
+      "result": "英文首页及九份译本已生成，共用原有 Logo 和隔离应用截图。",
+      "finishedAt": "2026-12-22T08:55:44.377Z"
+    },
+    "check": {
+      "status": "completed",
+      "startedAt": "2026-12-22T08:55:44.510Z",
+      "result": "十份文档、220 处本地引用、三个徽章和 GitHub 英文 Markdown 渲染已核对，隔离构建成功。",
+      "finishedAt": "2026-12-22T08:57:08.763Z"
+    }
+  },
+  "results": {
+    "readme": "英语根文档与九份译本命令一致，语言导航互通。GitHub Markdown API 返回 5 张图、四个功能项、一个命令块。macOS 源码隔离 npm ci --offline、check 及 build:mac 成功。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "file0",
+      "kind": "file",
+      "targetIds": [
+        "readme"
+      ],
+      "path": "docs/assets/reading-changes.png"
+    },
+    {
+      "id": "file1",
+      "kind": "file",
+      "targetIds": [
+        "readme"
+      ],
+      "path": "docs/i18n/de/README.md"
+    },
+    {
+      "id": "file2",
+      "kind": "file",
+      "targetIds": [
+        "readme"
+      ],
+      "path": "docs/i18n/es/README.md"
+    },
+    {
+      "id": "file3",
+      "kind": "file",
+      "targetIds": [
+        "readme"
+      ],
+      "path": "docs/i18n/fr/README.md"
+    },
+    {
+      "id": "file4",
+      "kind": "file",
+      "targetIds": [
+        "readme"
+      ],
+      "path": "docs/i18n/ja/README.md"
+    },
+    {
+      "id": "file5",
+      "kind": "file",
+      "targetIds": [
+        "readme"
+      ],
+      "path": "docs/i18n/ko/README.md"
+    },
+    {
+      "id": "file6",
+      "kind": "file",
+      "targetIds": [
+        "readme"
+      ],
+      "path": "docs/i18n/pt-BR/README.md"
+    },
+    {
+      "id": "file7",
+      "kind": "file",
+      "targetIds": [
+        "readme"
+      ],
+      "path": "docs/i18n/ru/README.md"
+    },
+    {
+      "id": "file8",
+      "kind": "file",
+      "targetIds": [
+        "readme"
+      ],
+      "path": "docs/i18n/zh-CN/README.md"
+    },
+    {
+      "id": "file9",
+      "kind": "file",
+      "targetIds": [
+        "readme"
+      ],
+      "path": "docs/i18n/zh-TW/README.md"
+    },
+    {
+      "id": "file10",
+      "kind": "file",
+      "targetIds": [
+        "readme"
+      ],
+      "path": "README.md"
+    }
+  ],
+  "summary": "已同步十语种 README 和实机对比截图，保留现有品牌与 1280×640 封面。未修改 GitHub 设置，未发布，未检查线上深浅色页面。",
+  "required": false,
+  "review": {
+    "reason": "仅本地文档和已有实机截图，影响可回退，未改运行逻辑。静态引用、英文 GitHub 渲染、安装构建直接验证，无独立审查要求。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "README.md",
+        "sha256": "0f70911c42472586b2301742a7e84521cb90c642fcdb9977b884ba432417f047",
+        "git": "2a270dc91ae410a8fc5dbd9376a58b1f36803a1522e3c83324ba153fa82a1191"
+      },
+      {
+        "file": "docs/assets/reading-changes.png",
+        "sha256": "f576af346d2ef94829c60e40bb59ad0be2f6bc9122b7aa56dff6810dc2f89b80",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/de/README.md",
+        "sha256": "02e462f7c697237d42af1329f49346e398536e4432dcbbb1d9b0980a08f17f06",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/es/README.md",
+        "sha256": "097a1a4ef8f8bede7e0ff42e26f6bdf1799c0cd4a2b31d3f6f32203dc78b89aa",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/fr/README.md",
+        "sha256": "434c9426f7d93bcb74d173cb159d63a7c6072ceca1cecc382a4372c3073c7054",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/ja/README.md",
+        "sha256": "020487afe0ee27b1d3caa7fd8d5d2dafa706950b8fbf70ea9325616148e92a8f",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/ko/README.md",
+        "sha256": "641fe6b151b9e1738ad10556bd163479d0663965ebf636a36154ff8f27f57821",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/pt-BR/README.md",
+        "sha256": "480d516137998840dc8398af62c453d64402a375d70bd348cc0b0cd21e05dbab",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/ru/README.md",
+        "sha256": "fdf3e455aab9057d7cafd29400284fda3fb0cc215db324d2d278781aafa4ed49",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/zh-CN/README.md",
+        "sha256": "3040ea232f06a1cf3e6eb88de3832b715c711ec499151617943783d1b943cedc",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/zh-TW/README.md",
+        "sha256": "e682ab32524123fe0ba34d2a8e88c6a128ec956a84fa1d2fd05eda5f7756ee6a",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "1295b9eb99b5835aa859e3aa0cafcb148546741f6d18103e1c0dbf91f46f9e0b",
+    "snapshot": "snapshot:nacre-readme:1295b9eb99b5835aa859e3aa0cafcb148546741f6d18103e1c0dbf91f46f9e0b"
+  },
+  "verification": {
+    "status": "passed",
+    "evidence": "GitHub Markdown API、十语种链接与命令、三个徽章、发布包构建以及 git diff --check 通过。",
+    "at": "2026-12-22T08:57:09.699Z"
+  },
+  "completedAt": "2026-12-22T08:57:10.519Z"
+}

@@ -1,0 +1,93 @@
+{
+  "schema": "task/v2",
+  "id": "nacre-ivory",
+  "title": "珍珠白贝壳宣传图",
+  "version": 12,
+  "updatedAt": "2026-12-22T10:36:42.174Z",
+  "status": "completed",
+  "createdAt": "2026-12-22T10:34:37.261Z",
+  "scope": "保留旧纸构图并重绘天然贝色",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "art",
+      "description": "象牙白贝壳及轻微珠光的 Nacre 英文宣传图"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "draw",
+      "description": "重绘天然贝色"
+    },
+    {
+      "id": "brand",
+      "description": "复用排版并核对成品"
+    }
+  ],
+  "startedAt": "2026-12-22T10:34:46.346Z",
+  "states": {
+    "draw": {
+      "status": "completed",
+      "startedAt": "2026-12-22T10:35:10.153Z",
+      "result": "象牙白贝壳与生长纹原画完成",
+      "finishedAt": "2026-12-22T10:36:16.123Z"
+    },
+    "brand": {
+      "status": "completed",
+      "startedAt": "2026-12-22T10:36:17.916Z",
+      "result": "缩略图文字完整，原 Logo 正确",
+      "finishedAt": "2026-12-22T10:36:40.957Z"
+    }
+  },
+  "results": {
+    "art": "珍珠白贝壳与浅赭石纹路清晰，海报 1280×640，原画 1774×887"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "poster",
+      "kind": "file",
+      "targetIds": [
+        "art"
+      ],
+      "path": "docs/assets/nacre-ivory.jpg"
+    },
+    {
+      "id": "source",
+      "kind": "file",
+      "targetIds": [
+        "art"
+      ],
+      "path": "docs/assets/sources/nacre-ivory.png"
+    }
+  ],
+  "summary": "珍珠白版另存，沿用原彩色图标，尚未发布。",
+  "required": false,
+  "review": {
+    "reason": "独立本地图片，原件保留，颜色构图可直接检查，无程序影响。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "docs/assets/nacre-ivory.jpg",
+        "sha256": "6f9d8a143959d2d9d0099c39157d665d3fc542b544126641de7400dae344a450",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/assets/sources/nacre-ivory.png",
+        "sha256": "39742a60a5d1481a451a59a5bbd4f8319ac2d07847a6863c9a27399ef91deae3",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "fd141969cb115ad4ac96f6dd0220c30c3dbb4c7b5375ed91697227336212bf91",
+    "snapshot": "snapshot:nacre-ivory:fd141969cb115ad4ac96f6dd0220c30c3dbb4c7b5375ed91697227336212bf91"
+  },
+  "verification": {
+    "status": "passed",
+    "evidence": "已核对尺寸、缩略图、标题和色彩。",
+    "at": "2026-12-22T10:36:41.822Z"
+  },
+  "completedAt": "2026-12-22T10:36:42.174Z"
+}

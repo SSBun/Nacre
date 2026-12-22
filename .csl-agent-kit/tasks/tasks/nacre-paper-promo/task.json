@@ -1,0 +1,93 @@
+{
+  "schema": "task/v2",
+  "id": "nacre-paper-promo",
+  "title": "动物旧纸风格宣传图",
+  "version": 12,
+  "updatedAt": "2026-12-22T09:01:56.749Z",
+  "status": "completed",
+  "createdAt": "2026-12-22T08:59:24.002Z",
+  "scope": "本地 Nacre 英文宣传图",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "image",
+      "description": "动物插画、旧纸材质、原标识和可读英文排版，1280×640"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "art",
+      "description": "制作动物旧纸插画"
+    },
+    {
+      "id": "layout",
+      "description": "品牌合成及缩略图验证"
+    }
+  ],
+  "startedAt": "2026-12-22T08:59:32.432Z",
+  "states": {
+    "art": {
+      "status": "completed",
+      "startedAt": "2026-12-22T08:59:52.212Z",
+      "result": "原画 1774×887，海獭、旧书与鹦鹉螺，右侧留白",
+      "finishedAt": "2026-12-22T09:01:30.184Z"
+    },
+    "layout": {
+      "status": "completed",
+      "startedAt": "2026-12-22T09:01:30.308Z",
+      "result": "合成原图标与英文排版，检查 640 像素预览和文件尺寸。",
+      "finishedAt": "2026-12-22T09:01:54.987Z"
+    }
+  },
+  "results": {
+    "image": "1280×640 JPEG 460130 字节，缩略图标题与定位清晰，原画另存。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "poster",
+      "kind": "file",
+      "targetIds": [
+        "image"
+      ],
+      "path": "docs/assets/nacre-otter.jpg"
+    },
+    {
+      "id": "art",
+      "kind": "file",
+      "targetIds": [
+        "image"
+      ],
+      "path": "docs/assets/sources/nacre-otter.png"
+    }
+  ],
+  "summary": "完成旧纸海獭阅读海报，沿用贝壳标识，未发布。",
+  "required": false,
+  "review": {
+    "reason": "独立本地图片，保留原件，尺寸和主题直接可见，不影响代码或发布。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "docs/assets/nacre-otter.jpg",
+        "sha256": "6dc9bcdf9eb3e0c957cbb4126ac31c67fd68e571f6054c10b9ddbc4a384aec28",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/assets/sources/nacre-otter.png",
+        "sha256": "0be78f168c991144a12ca31de2b37e1b4f92480fc3206c074e5e517e8343222a",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "256b3705709590fb638b8286553e40c4b257807d213dc9f95c3f11df2ec303c6",
+    "snapshot": "snapshot:nacre-paper-promo:256b3705709590fb638b8286553e40c4b257807d213dc9f95c3f11df2ec303c6"
+  },
+  "verification": {
+    "status": "passed",
+    "evidence": "已核对缩略图、英文文案、原图标和尺寸，无裁字。",
+    "at": "2026-12-22T09:01:56.282Z"
+  },
+  "completedAt": "2026-12-22T09:01:56.749Z"
+}

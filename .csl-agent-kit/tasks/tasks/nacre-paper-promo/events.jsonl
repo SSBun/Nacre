@@ -1,0 +1,12 @@
+{"id":"nacre-paper-promo","version":1,"type":"task.created","at":"2026-12-22T08:59:24.002Z","change":{"status":"pending","planRevision":1}}
+{"id":"nacre-paper-promo","version":2,"type":"task.start","at":"2026-12-22T08:59:32.432Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"nacre-paper-promo","version":3,"type":"task.node","at":"2026-12-22T08:59:52.212Z","change":{"status":"in_progress","planRevision":1,"nodeId":"art","nodeStatus":"in_progress"}}
+{"id":"nacre-paper-promo","version":4,"type":"task.node","at":"2026-12-22T09:01:30.184Z","change":{"status":"in_progress","planRevision":1,"nodeId":"art","nodeStatus":"completed"}}
+{"id":"nacre-paper-promo","version":5,"type":"task.node","at":"2026-12-22T09:01:30.308Z","change":{"status":"in_progress","planRevision":1,"nodeId":"layout","nodeStatus":"in_progress"}}
+{"id":"nacre-paper-promo","version":6,"type":"task.node","at":"2026-12-22T09:01:54.987Z","change":{"status":"in_progress","planRevision":1,"nodeId":"layout","nodeStatus":"completed"}}
+{"id":"nacre-paper-promo","version":7,"type":"task.describe","at":"2026-12-22T09:01:55.199Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"nacre-paper-promo","version":8,"type":"task.result","at":"2026-12-22T09:01:55.347Z","change":{"status":"in_progress","planRevision":1,"targetId":"image"}}
+{"id":"nacre-paper-promo","version":9,"type":"task.note","at":"2026-12-22T09:01:55.452Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"nacre-paper-promo","version":10,"type":"task.assess","at":"2026-12-22T09:01:55.620Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"nacre-paper-promo","version":11,"type":"task.verify","at":"2026-12-22T09:01:56.282Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"nacre-paper-promo","version":12,"type":"task.complete","at":"2026-12-22T09:01:56.749Z","change":{"status":"completed","planRevision":1}}

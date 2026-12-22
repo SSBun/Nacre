@@ -1,0 +1,236 @@
+{
+  "schema": "task/v2",
+  "id": "nacre-home-shot",
+  "title": "Home 实景截图和宣传图",
+  "version": 12,
+  "updatedAt": "2026-12-22T11:00:30.825Z",
+  "status": "completed",
+  "createdAt": "2026-12-22T10:53:21.697Z",
+  "scope": "隔离模拟资料，原生首页截图，宣传图与 README",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "home",
+      "description": "首页显示丰富示例和可读正文，保留实机原图，宣传图用于十种语言文档"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "capture",
+      "description": "准备资料并实拍首页"
+    },
+    {
+      "id": "compose",
+      "description": "排版和检查文档引用"
+    }
+  ],
+  "startedAt": "2026-12-22T10:53:33.686Z",
+  "states": {
+    "capture": {
+      "status": "completed",
+      "startedAt": "2026-12-22T10:54:01.228Z",
+      "result": "隔离应用 15 篇文档、5 个目录、4 个标签、2 项置顶，原生 Home 2720×1760 截图已核对。",
+      "finishedAt": "2026-12-22T10:58:53.374Z"
+    },
+    "compose": {
+      "status": "completed",
+      "startedAt": "2026-12-22T10:58:53.579Z",
+      "result": "2400×1800 宣传图，十个版本点击可查看原图",
+      "finishedAt": "2026-12-22T11:00:29.298Z"
+    }
+  },
+  "results": {
+    "home": "隔离实例 Home 实拍，15 篇资料、标签和置顶可见，原始截图逐字节相同，宣传图已检查缩略预览和十份 README 路径。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "asset0",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "README.md"
+    },
+    {
+      "id": "asset1",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "docs/i18n/de/README.md"
+    },
+    {
+      "id": "asset2",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "docs/i18n/es/README.md"
+    },
+    {
+      "id": "asset3",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "docs/i18n/fr/README.md"
+    },
+    {
+      "id": "asset4",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "docs/i18n/ja/README.md"
+    },
+    {
+      "id": "asset5",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "docs/i18n/ko/README.md"
+    },
+    {
+      "id": "asset6",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "docs/i18n/pt-BR/README.md"
+    },
+    {
+      "id": "asset7",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "docs/i18n/ru/README.md"
+    },
+    {
+      "id": "asset8",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "docs/i18n/zh-CN/README.md"
+    },
+    {
+      "id": "asset9",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "docs/i18n/zh-TW/README.md"
+    },
+    {
+      "id": "asset10",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "docs/assets/nacre-home.png"
+    },
+    {
+      "id": "asset11",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "docs/assets/nacre-home-promo.jpg"
+    },
+    {
+      "id": "asset12",
+      "kind": "file",
+      "targetIds": [
+        "home"
+      ],
+      "path": "docs/assets/sources/tidal-cove.png"
+    }
+  ],
+  "summary": "保留珍珠白头图，替换示例弹窗，实际原生界面配虚构资料和生成的水彩插画。未发布。",
+  "required": false,
+  "review": {
+    "reason": "本地示例和可撤销图片引用，截图目视及渲染检查可直接确认，无应用代码或外部发布。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "README.md",
+        "sha256": "5a9c85ba1988b4e3afd7686087af3e3d713270f4c8bccc6009a9fcd7b6132ddd",
+        "git": "2a270dc91ae410a8fc5dbd9376a58b1f36803a1522e3c83324ba153fa82a1191"
+      },
+      {
+        "file": "docs/assets/nacre-home-promo.jpg",
+        "sha256": "aadbe8eb1a5d44c3b1386ad573f2619790a1884d8b4152edc06c7f38d0d3cbea",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/assets/nacre-home.png",
+        "sha256": "b4a205bb54bbd454c82ed944661f6f9b0f3e6027c10287a92202ba40ea37f806",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/assets/sources/tidal-cove.png",
+        "sha256": "558308b5322e013623ee17749defb5012378879c9e33410a7f1b99f02578916a",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/de/README.md",
+        "sha256": "b0f807a704944e52b1aef4ae5cf66569954bd728c940116cca9306f7ff38c4e6",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/es/README.md",
+        "sha256": "f94e66a941b067a23b528caef0077c6f0135e18a681f4ed65554e8ae981928da",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/fr/README.md",
+        "sha256": "cabd5dbf07ce4bbb81ee426ebb1d8d2dbcd4c83d0281c144619d5b32414eec75",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/ja/README.md",
+        "sha256": "e1133882b87f558b825a4586d4cb0bf6af2337b82df4c9bca839fc48a9730790",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/ko/README.md",
+        "sha256": "79f34c6320dc7d666bdd132767ab7ae5f8f60e775b0cf4589a1ea4ee23cd0b53",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/pt-BR/README.md",
+        "sha256": "6c05909ad6c2bd0057793b6796813b0d20590177db2ded10890680b6becf52a6",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/ru/README.md",
+        "sha256": "84fef7af15a1caf52aa4243681a073ba302522c849f8c55e0e78851ffc80d24e",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/zh-CN/README.md",
+        "sha256": "1a224f5638dce41fe6c47461d5987ee96ae5c278968a7c0e6d3e4117e00bf148",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/i18n/zh-TW/README.md",
+        "sha256": "d7bc62050535b5231750a6eeff6a5eccb358656b1a516fbba5e6d1002f26bd83",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "3ad76d92518e878f6b0f54078b71f230e48d464f9af5c55762a463140a546378",
+    "snapshot": "snapshot:nacre-home-shot:3ad76d92518e878f6b0f54078b71f230e48d464f9af5c55762a463140a546378"
+  },
+  "verification": {
+    "status": "passed",
+    "evidence": "截图 cmp、尺寸、链接及本地渲染检查通过。",
+    "at": "2026-12-22T11:00:30.106Z"
+  },
+  "completedAt": "2026-12-22T11:00:30.825Z"
+}

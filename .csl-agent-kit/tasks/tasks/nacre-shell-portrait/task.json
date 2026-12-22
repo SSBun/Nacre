@@ -1,0 +1,93 @@
+{
+  "schema": "task/v2",
+  "id": "nacre-shell-portrait",
+  "title": "Nacre 贝壳角色旧纸插画",
+  "version": 12,
+  "updatedAt": "2026-12-22T10:26:34.734Z",
+  "status": "completed",
+  "createdAt": "2026-12-22T10:24:38.657Z",
+  "scope": "以应用螺旋贝壳为主角的新宣传图",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "art",
+      "description": "贝壳角色阅读，旧纸插画，英文品牌横版"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "draw",
+      "description": "绘制角色"
+    },
+    {
+      "id": "finish",
+      "description": "排版检查"
+    }
+  ],
+  "startedAt": "2026-12-22T10:24:48.894Z",
+  "states": {
+    "draw": {
+      "status": "completed",
+      "startedAt": "2026-12-22T10:25:03.999Z",
+      "result": "珍珠色螺旋贝壳角色用触腕翻页，原画 1774×887",
+      "finishedAt": "2026-12-22T10:26:17.101Z"
+    },
+    "finish": {
+      "status": "completed",
+      "startedAt": "2026-12-22T10:26:17.182Z",
+      "result": "1280×640，已检查缩略图与英文文案",
+      "finishedAt": "2026-12-22T10:26:34.170Z"
+    }
+  },
+  "results": {
+    "art": "640 宽缩略预览中珍珠色螺旋是角色的壳，触腕翻书，标题完整。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "poster",
+      "kind": "file",
+      "targetIds": [
+        "art"
+      ],
+      "path": "docs/assets/nacre-shell-reader.jpg"
+    },
+    {
+      "id": "source",
+      "kind": "file",
+      "targetIds": [
+        "art"
+      ],
+      "path": "docs/assets/sources/nacre-shell-reader.png"
+    }
+  ],
+  "summary": "Nacre 贝壳阅读角色旧纸插画及海报另存，未发布。",
+  "required": false,
+  "review": {
+    "reason": "本地新增图片，易于回退，不改原件。角色及排版直接可见。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "docs/assets/nacre-shell-reader.jpg",
+        "sha256": "250750bcc691433cc533f1a66f8e153f80d083ad5815fb629303cfb8b915dd1b",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "docs/assets/sources/nacre-shell-reader.png",
+        "sha256": "faaabd75e5b8e5efc12c2d575a0efd0d070f4e0c01e4e5127308353e0c73974b",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "bbc4f4383de4fd35fb55ecbbcc622e74826adbcfff4a3b3fc12d6ccb44ae297f",
+    "snapshot": "snapshot:nacre-shell-portrait:bbc4f4383de4fd35fb55ecbbcc622e74826adbcfff4a3b3fc12d6ccb44ae297f"
+  },
+  "verification": {
+    "status": "passed",
+    "evidence": "成品 379878 字节，1280×640，缩略图可读。",
+    "at": "2026-12-22T10:26:34.609Z"
+  },
+  "completedAt": "2026-12-22T10:26:34.734Z"
+}
