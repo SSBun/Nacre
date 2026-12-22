@@ -2,9 +2,9 @@
   "schema": "task/v2",
   "id": "nacre-artifact-readmes",
   "title": "公开 LLM 资料管理定位并推送全部 README",
-  "version": 5,
-  "updatedAt": "2026-12-22T11:50:14.222Z",
-  "status": "in_progress",
+  "version": 12,
+  "updatedAt": "2026-12-22T11:50:53.124Z",
+  "status": "completed",
   "createdAt": "2026-12-22T11:42:26.493Z",
   "scope": "十语种产品文档、配套图和公开路线图，提交并推送 main",
   "intent": "execute",
@@ -35,10 +35,215 @@
       "finishedAt": "2026-12-22T11:50:14.091Z"
     },
     "publish": {
-      "status": "in_progress",
-      "startedAt": "2026-12-22T11:50:14.222Z"
+      "status": "completed",
+      "startedAt": "2026-12-22T11:50:14.222Z",
+      "result": "14db7fe 推送成功，GitHub 默认 README 与本地对象哈希一致。",
+      "finishedAt": "2026-12-22T11:50:51.834Z"
     }
   },
-  "results": {},
-  "childVersions": {}
+  "results": {
+    "docs": "十语种现有功能与六项计划、三张品牌图、路线图已发布，远程主分支 14db7fe，默认文档对象 ad3d7795。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "doc0",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "README.md"
+    },
+    {
+      "id": "doc1",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/assets/artifact-workspace.jpg"
+    },
+    {
+      "id": "doc2",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/assets/nacre-artifacts.jpg"
+    },
+    {
+      "id": "doc3",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/assets/social-artifacts.jpg"
+    },
+    {
+      "id": "doc4",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/i18n/de/README.md"
+    },
+    {
+      "id": "doc5",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/i18n/es/README.md"
+    },
+    {
+      "id": "doc6",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/i18n/fr/README.md"
+    },
+    {
+      "id": "doc7",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/i18n/ja/README.md"
+    },
+    {
+      "id": "doc8",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/i18n/ko/README.md"
+    },
+    {
+      "id": "doc9",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/i18n/pt-BR/README.md"
+    },
+    {
+      "id": "doc10",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/i18n/ru/README.md"
+    },
+    {
+      "id": "doc11",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/i18n/zh-CN/README.md"
+    },
+    {
+      "id": "doc12",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/i18n/zh-TW/README.md"
+    },
+    {
+      "id": "doc13",
+      "kind": "file",
+      "targetIds": [
+        "docs"
+      ],
+      "path": "docs/roadmap.md"
+    }
+  ],
+  "summary": "英文默认，十种语言同步，公开路线图为中文；未改远程设置。",
+  "required": false,
+  "review": {
+    "reason": "仅可逆文档和现有素材排版，无应用行为变更。已核对渲染、引用、文案和远程对象。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "README.md",
+        "sha256": "06bca32f883bf6d13e3bea3059c1a3298d16bd52f55c56e79ccc6c672226eb1a",
+        "git": "34ea459767abeba919b5d007bed1ed81fe63a72d5af946e69e19c6bd142fa884"
+      },
+      {
+        "file": "docs/assets/artifact-workspace.jpg",
+        "sha256": "c336a6ce50436d288ba806c03376b8d93d3efb4488900fd2bf9fbb93ed3731d9",
+        "git": "1c800cef3b5d27d605d2043174d34f6975f379ee140eb7264735a7df733f0778"
+      },
+      {
+        "file": "docs/assets/nacre-artifacts.jpg",
+        "sha256": "ff29a76ade1cf4620896cb71e6d05d453a3d377b271bbb23f261522e3a9788a1",
+        "git": "c5d9e0be5710a647b494f592ab5a279420feb539880ad998b673cfa8c48ff6b9"
+      },
+      {
+        "file": "docs/assets/social-artifacts.jpg",
+        "sha256": "5d0094713ba3c7b4277129bb39c7b4c56e87601e0eaafea987328da6509f987e",
+        "git": "131fa9d4ac5b9678be720c5b07e39f1481c63321e07dbcb68186f505e08b2cdf"
+      },
+      {
+        "file": "docs/i18n/de/README.md",
+        "sha256": "5ebf27b85076214afff034fca4c0720ce31c6ebd65338b8aa6e4326a733e0af1",
+        "git": "e097b67366aa5ccd7e8196b1a389eef2b16aebaae9f6861d0aacf7c98586b294"
+      },
+      {
+        "file": "docs/i18n/es/README.md",
+        "sha256": "337a4d61f7b6b44b899cbcd7e25377622b458ac7db36b7e1c6bd5662d6bb1f3f",
+        "git": "bafb496f6746b5e05817ed0b1c12d8cfa88fe9f800a115852efc073a1f97392b"
+      },
+      {
+        "file": "docs/i18n/fr/README.md",
+        "sha256": "a296f6512a4b8849962a1ceda84e19ea7a0dcfb56c97794044d93ce3749b0044",
+        "git": "734224e2463e909352d3c13804a5826a7e70f669b453d0c00949bf3ea25d5582"
+      },
+      {
+        "file": "docs/i18n/ja/README.md",
+        "sha256": "bdeec075001ea6ffe969f1e9600c74337e5c4d5e67214e0736a87fdb38cabb3f",
+        "git": "0e4d76edd6a56866270dec693f42cde2b80e3a5c86fe9c802c879babff5a0c52"
+      },
+      {
+        "file": "docs/i18n/ko/README.md",
+        "sha256": "06092f3b2c35282e7af6c9dad4c0ea8edc3e010d0a94cf33d7b23d9ec1ba555a",
+        "git": "af3a167c7d4e6dfa4cc5d3f41d1a753a9f598d6594a1a9153da5aa2b9d53dc87"
+      },
+      {
+        "file": "docs/i18n/pt-BR/README.md",
+        "sha256": "6db295389305f0806463ee4b07e5f091fdb00928dee8062e61fb21d99c7ec87f",
+        "git": "a61281abb2d6a25e94f2266659b1955705be84db4b5e57a190ba0679bb92f8e4"
+      },
+      {
+        "file": "docs/i18n/ru/README.md",
+        "sha256": "35ea127bc41e8e0a3af292396cb954b17deaa944335386acf99dcf8931bd1ca4",
+        "git": "ed243885181f1ef86482bf711a83b229335b27638771e470ba094f3e74954f92"
+      },
+      {
+        "file": "docs/i18n/zh-CN/README.md",
+        "sha256": "9990b77c4e227d5474ccc5f0befb7be4be595b0efa6653ea0bc9b5b76bd8eb3e",
+        "git": "7669cfe357bff993814fbdbe9261bd4805c9ac599304fabe97766cb5b98dd466"
+      },
+      {
+        "file": "docs/i18n/zh-TW/README.md",
+        "sha256": "24944d40311546ba17113d9571cffc568a65e7ad4feff51eef0d7561c4eadda7",
+        "git": "97d2fa86581f6c92bf16ad93c672c2aeb0948783f2f615f43522fe899834ee6f"
+      },
+      {
+        "file": "docs/roadmap.md",
+        "sha256": "5da2faf12e14011042349133da939dc4f3691ec6b1403f0b555dd3ad8e4bf8f3",
+        "git": "4ac364a031e06d4a72abea43273188d5fc03a7e5cae568c46fca23b92c16d63d"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "af936c348e31c08b9d7bd596f2d3008a34734114ceb78b23a20c215844ee73e1",
+    "snapshot": "snapshot:nacre-artifact-readmes:af936c348e31c08b9d7bd596f2d3008a34734114ceb78b23a20c215844ee73e1"
+  },
+  "verification": {
+    "status": "passed",
+    "evidence": "GitHub Markdown 8 项能力和 6 个复选框、256 处引用、远程提交及 README 对象一致。",
+    "at": "2026-12-22T11:50:52.657Z"
+  },
+  "completedAt": "2026-12-22T11:50:53.124Z"
 }
