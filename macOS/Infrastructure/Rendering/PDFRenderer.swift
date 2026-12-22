@@ -149,6 +149,8 @@ extension PDFRenderer: PageControlling {
     package func performPageCommand(_ command: PageCommand) {
         guard pdfView.document != nil else { return }
         switch command {
+        case .show(let index):
+            if let page = pdfView.document?.page(at: index) { pdfView.go(to: page) }
         case .previous: pdfView.goToPreviousPage(nil)
         case .next: pdfView.goToNextPage(nil)
         case .zoomIn: pdfView.zoomIn(nil)

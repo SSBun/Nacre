@@ -1,0 +1,27 @@
+fb938e6a56c30edb57a78a6239aab93469c056ff
+"snapshot:nacre-reading-changes:c96c9c36ea0f110b36903a639b1f5e28e88ecaafa8f09e3996132755a48cdb39"
+[
+  {
+    "id": "changes",
+    "description": "能查看上次阅读后的增删改，定位原文并确认已读"
+  }
+]
+{
+  "changes": "隔离 AppKit：首次打开、重启后增删改、删除项禁用跳转、确认后无变化、再重启仅 80→95 且角标可见。长文 Intro 跳到 Deep destination。TR-1 修复后实测紧凑 JSON 值 1→2 在渲染行选中键值，Markdown Hello **old** → Hello **new** 在无标题正文选中 Hello new。"
+}
+docs/usage.md: OK
+macOS/App/NacreApp.swift: OK
+macOS/Application/Reading/DocumentRenderer.swift: OK
+macOS/Application/Reading/ReadingChanges.swift: OK
+macOS/Domain/Artifact.swift: OK
+macOS/Infrastructure/Persistence/ArtifactStore.swift: OK
+macOS/Infrastructure/Rendering/PDFRenderer.swift: OK
+macOS/Presentation/Library/LibraryWindow.swift: OK
+macOS/Presentation/Reading/ReadingChangesPanel.swift: OK
+macOS/Resources/en.lproj/Localizable.strings: OK
+macOS/Resources/zh-Hans.lproj/Localizable.strings: OK
+Building for debugging...
+[0/3] Write swift-version--FE76C4972A19952.txt
+Build complete! (0.17s)
+macOS/Resources/en.lproj/Localizable.strings: OK
+macOS/Resources/zh-Hans.lproj/Localizable.strings: OK

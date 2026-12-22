@@ -1,0 +1,400 @@
+{
+  "schema": "task/v2",
+  "id": "nacre-reading-changes",
+  "title": "上次阅读后的变化",
+  "version": 21,
+  "updatedAt": "2026-12-21T10:51:32.336Z",
+  "status": "completed",
+  "proposalId": "nacre-artifact-workspace",
+  "createdAt": "2026-12-21T10:30:01.630Z",
+  "scope": "本地已读快照及原生对比",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "changes",
+      "description": "能查看上次阅读后的增删改，定位原文并确认已读"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "base",
+      "description": "检查点和阅读基线"
+    },
+    {
+      "id": "ui",
+      "description": "对比和定位"
+    },
+    {
+      "id": "check",
+      "description": "验证跨版本阅读"
+    }
+  ],
+  "startedAt": "2026-12-21T10:30:13.270Z",
+  "states": {
+    "base": {
+      "status": "completed",
+      "startedAt": "2026-12-21T10:30:37.481Z",
+      "result": "fb938e6 检查点已确认，基线存储与按行比较通过严格构建",
+      "finishedAt": "2026-12-21T10:33:11.456Z"
+    },
+    "ui": {
+      "status": "completed",
+      "startedAt": "2026-12-21T10:33:11.684Z",
+      "result": "菜单、快捷键、分段对比面板及章节与 PDF 定位通过严格构建",
+      "finishedAt": "2026-12-21T10:35:40.338Z"
+    },
+    "check": {
+      "status": "completed",
+      "startedAt": "2026-12-21T10:35:40.550Z",
+      "result": "隔离 AppKit 重启后显示三处变化，删除不能跳转，确认后无变化，再次重启仅 80→95，角标可见",
+      "finishedAt": "2026-12-21T10:39:34.669Z"
+    }
+  },
+  "results": {
+    "changes": "隔离 AppKit：首次打开、重启后增删改、删除项禁用跳转、确认后无变化、再重启仅 80→95 且角标可见。长文 Intro 跳到 Deep destination。TR-1 修复后实测紧凑 JSON 值 1→2 在渲染行选中键值，Markdown Hello **old** → Hello **new** 在无标题正文选中 Hello new。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "file0",
+      "kind": "file",
+      "targetIds": [
+        "changes"
+      ],
+      "path": "macOS/Application/Reading/ReadingChanges.swift"
+    },
+    {
+      "id": "file1",
+      "kind": "file",
+      "targetIds": [
+        "changes"
+      ],
+      "path": "macOS/Presentation/Reading/ReadingChangesPanel.swift"
+    },
+    {
+      "id": "file2",
+      "kind": "file",
+      "targetIds": [
+        "changes"
+      ],
+      "path": "docs/usage.md"
+    },
+    {
+      "id": "file3",
+      "kind": "file",
+      "targetIds": [
+        "changes"
+      ],
+      "path": "macOS/App/NacreApp.swift"
+    },
+    {
+      "id": "file4",
+      "kind": "file",
+      "targetIds": [
+        "changes"
+      ],
+      "path": "macOS/Application/Reading/DocumentRenderer.swift"
+    },
+    {
+      "id": "file5",
+      "kind": "file",
+      "targetIds": [
+        "changes"
+      ],
+      "path": "macOS/Domain/Artifact.swift"
+    },
+    {
+      "id": "file6",
+      "kind": "file",
+      "targetIds": [
+        "changes"
+      ],
+      "path": "macOS/Infrastructure/Persistence/ArtifactStore.swift"
+    },
+    {
+      "id": "file7",
+      "kind": "file",
+      "targetIds": [
+        "changes"
+      ],
+      "path": "macOS/Infrastructure/Rendering/PDFRenderer.swift"
+    },
+    {
+      "id": "file8",
+      "kind": "file",
+      "targetIds": [
+        "changes"
+      ],
+      "path": "macOS/Presentation/Library/LibraryWindow.swift"
+    },
+    {
+      "id": "file9",
+      "kind": "file",
+      "targetIds": [
+        "changes"
+      ],
+      "path": "macOS/Resources/en.lproj/Localizable.strings"
+    },
+    {
+      "id": "file10",
+      "kind": "file",
+      "targetIds": [
+        "changes"
+      ],
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+    }
+  ],
+  "reviewLedger": {
+    "entries": [],
+    "pass": 2,
+    "nextFinding": 2
+  },
+  "notes": [
+    {
+      "at": "2026-12-21T10:47:02.962Z",
+      "kind": "review",
+      "text": "TR-1 已核实 JSON 渲染插入冒号空格并分行，Markdown 样式标记不直接显示，当前查找会静默失败。",
+      "planRevision": 1
+    },
+    {
+      "at": "2026-12-21T10:51:18.482Z",
+      "kind": "review",
+      "text": "TR-1 两个场景在隔离应用中均选中预期文字，独立复审确认无阻塞。",
+      "planRevision": 1
+    }
+  ],
+  "reports": [
+    {
+      "runId": "acd185a0-3905-49cb-888e-f20773e9561a",
+      "snapshot": "snapshot:nacre-reading-changes:31b7d085f6db2abb877185b5b3dde0f12fb52ee32a99cb89c1d422d492b64fc0",
+      "outcome": "findings",
+      "archiveHash": "d8ca8decf5738c14b77a4e042938163432948d4e91a52d898bb6d9d5d0d1d952"
+    },
+    {
+      "runId": "e7bbd0bf-cb13-4c77-8633-28ca5393a133",
+      "snapshot": "snapshot:nacre-reading-changes:c96c9c36ea0f110b36903a639b1f5e28e88ecaafa8f09e3996132755a48cdb39",
+      "outcome": "no blocking findings",
+      "archiveHash": "c72d85d8128619c2464d19c9d1866b7fecc2296829e8b8043daca39208e06620"
+    }
+  ],
+  "summary": "按路径缓存一份本机已读快照，显式确认更新。修复 TR-1，实测紧凑 JSON 和 Markdown 渲染文字定位。未运行单元测试，PDF、HTML 和大文件未实测。",
+  "review": {
+    "reason": "TR-1 渲染文本定位修复",
+    "status": "passed",
+    "files": [
+      {
+        "file": "docs/usage.md",
+        "sha256": "55c89b8137cf28d0dd88dda7b12cc9937298af27778bc0716b8ff15c735220b7",
+        "git": "1c75ff074936e8ed28ee7bc360ad993ba64a67140ef1abc58d6cf2d6260c90dc"
+      },
+      {
+        "file": "macOS/App/NacreApp.swift",
+        "sha256": "f5e43469af20fffe92de708245ba903f086508569c18fb289f7c4d7855c116f0",
+        "git": "9668fbafca82689f00cc2e2ad26fad78cc0a1d8dbeee07a4a0d5d978c33d21df"
+      },
+      {
+        "file": "macOS/Application/Reading/DocumentRenderer.swift",
+        "sha256": "572bd67e895ea5eb72d75f473d31d87d0d5d2b46a880b6c50037ba73c35c548c",
+        "git": "ddf80f0ca6216ba31c538da916645ace39038501093e2cdecf82899fb4baf6ae"
+      },
+      {
+        "file": "macOS/Application/Reading/ReadingChanges.swift",
+        "sha256": "8d194604be44eab99ba2e8e8355924874b66ba94da2e15415369e576f34de9ab",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "macOS/Domain/Artifact.swift",
+        "sha256": "58b7eb732911c7ccd03ea886d61f986f63f87cd4f150b5308a2e80e76b8926d9",
+        "git": "61e979303b7dd9b31639847786cf876ddf7bac7e4f2dadaf0c10b5f16bab7b49"
+      },
+      {
+        "file": "macOS/Infrastructure/Persistence/ArtifactStore.swift",
+        "sha256": "121730d1aa1f3f4a84f3c89ef6f0a0c8a3dbce3f0d4465c21c701cdbcd8ef0a8",
+        "git": "834cf7ffccf6b72db24346a1ee47267dc3932a551b3013bde6b4c272d8839371"
+      },
+      {
+        "file": "macOS/Infrastructure/Rendering/PDFRenderer.swift",
+        "sha256": "8fde57aa557ea0c427902fafe220e09407386efbc64b58c4de108432d5710fc0",
+        "git": "cabcb2820410ca355b62e0dc1fbd0e6e2a00747f1c61635ce0cea1cf89e8efb5"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift",
+        "sha256": "4941709455fe2b3cefb52d0d663a2390aca2819a8ffaba5b76c9776f81675b97",
+        "git": "bae157bc7a3a6f9b7f49b1a0177cdc65ff42a133d3fc015cb9d6a3e29728d600"
+      },
+      {
+        "file": "macOS/Presentation/Reading/ReadingChangesPanel.swift",
+        "sha256": "66d0b452bf9e91a8950bd9d59d6cd016c565cb5751a1362dec3a7abfc5ccf4fc",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      },
+      {
+        "file": "macOS/Resources/en.lproj/Localizable.strings",
+        "sha256": "1b6f47f9b7e3402f8e7ea53effc7b3e3c4d9d7022e8f915bc29a12defdac737c",
+        "git": "983461dadaa384109ca99e11c451a54931eca026664a3b695110e706c90117c5"
+      },
+      {
+        "file": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+        "sha256": "6cc854cd7d4d463074f3c5df7a83221e95f4e58d68b80d0f34b39cadcf1157c9",
+        "git": "cd3ba9b9e6037b3e2ca28bff1641b29dc0d3eacd274d382c0464920a170a5542"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "c96c9c36ea0f110b36903a639b1f5e28e88ecaafa8f09e3996132755a48cdb39",
+    "snapshot": "snapshot:nacre-reading-changes:c96c9c36ea0f110b36903a639b1f5e28e88ecaafa8f09e3996132755a48cdb39",
+    "extra": [
+      {
+        "file": ".csl-agent-kit/tasks/tasks/nacre-reading-changes/evidence/verified-final.log",
+        "sha256": "c646eb2525311e3521db126e5021ace80994d6d14930502a38d32bfb7c52412d"
+      },
+      {
+        "file": "macOS/Infrastructure/Rendering/ArtifactExtractor.swift",
+        "sha256": "9560158cc6420bc89e75d895720912fdd557bf15a877df3210461dc683e5aa17"
+      },
+      {
+        "file": "src/json.ts",
+        "sha256": "ec10168e4963f035d0324ee06c37c187058e9ff4aa69716c72179535289bcbd5"
+      },
+      {
+        "file": "package.json",
+        "sha256": "293e95d40b8b7544527660df373ae222d27ab17bfaf185a15c5ebee2094ee165"
+      },
+      {
+        "file": "Package.swift",
+        "sha256": "ac3e8efd9eec89cb97f4c396a3de66e0f5eac1a6fe4d839f9fdcb9be797edec8"
+      },
+      {
+        "file": "src/article.ts",
+        "sha256": "c657622a93f0521fc239591b6a265ce196625980cc608a4d446e58841560ea32"
+      },
+      {
+        "file": "src/chapters.ts",
+        "sha256": "cd05c5e36e606488e7c93d4cc6cda8d2b06cbe7208a9b04dee6554f02b1d58fc"
+      },
+      {
+        "file": "src/images.ts",
+        "sha256": "edbf9f072f682f4fcb4b201553ebbb2b0c83970c15e5b9ed694ac4eac201dd66"
+      },
+      {
+        "file": "src/main.ts",
+        "sha256": "fb59be4f1c8d64a560bf212f3e8fa3e0b5a0d32beb4da24f878d489510f3d48d"
+      },
+      {
+        "file": "src/vendor.d.ts",
+        "sha256": "b1892f93f94945b65ac4220da655b032e02eb03b72563ade9661dd4ae14e9230"
+      },
+      {
+        "file": "macOS/Presentation/Reading/DocumentReader.swift",
+        "sha256": "383af7e5318ff73a5d536179ad1287b63398d6f6dc05838e7fd6baf7c1df5fe4"
+      },
+      {
+        "file": "macOS/Infrastructure/Rendering/WebRenderer.swift",
+        "sha256": "0539c9b68dfe3fef9a9fbc04d231f9bd62735aec1de3546580e93a9e1009acd5"
+      },
+      {
+        "file": "macOS/Application/Editing/DraftController.swift",
+        "sha256": "5b828ed62b8aae01823e5a867fb7aa38430c677d69c54aa0df3a0ed5f0b179cd"
+      },
+      {
+        "file": "macOS/Application/Library/ArtifactIndex.swift",
+        "sha256": "ee27def69f690f454e545c9b3aef25ae27ba2edc92a4bdd62b0b3938f7521217"
+      },
+      {
+        "file": "macOS/Application/Library/LibraryCoordinator.swift",
+        "sha256": "f8e61a818c7b99f4e9fa7803e51c11d92a0be98bdb1ccc0fe174fe501ea3cbca"
+      },
+      {
+        "file": "macOS/Application/Library/LibraryFileRequest.swift",
+        "sha256": "82eee1dc5a89d8877da7b5fc214bde2dd080e212d3cfcd87e1767981102cf739"
+      },
+      {
+        "file": "macOS/Application/Library/LibraryIndex.swift",
+        "sha256": "7b84a731c125e44e424554249decd087a23e34f7c8f9ab9bcb12392bce138e39"
+      },
+      {
+        "file": "macOS/Application/Library/LibraryOrganization.swift",
+        "sha256": "37d689857ea23a82d0e7980481d4c071ec67e8d06505536de2a7b73d3d9d1c89"
+      },
+      {
+        "file": "macOS/Application/Library/LibraryQuery.swift",
+        "sha256": "c2ca5d55142520d7fec39af1424fd32d056c50b824f824492121af1be750cea8"
+      },
+      {
+        "file": "macOS/Application/Library/LibraryServices.swift",
+        "sha256": "39f978bd03f2eecb3a3836926fad6aa8eb19a5e43f827843f68537c68a74369e"
+      },
+      {
+        "file": "macOS/Application/Library/LibraryState.swift",
+        "sha256": "019dff9a044429e2e11f501d8374760f2a9f3753ccdf7ec1bc1b6bb828dbb9f0"
+      },
+      {
+        "file": "macOS/Application/Library/QuickOpenIndex.swift",
+        "sha256": "7f5cdbafcb56b8522996b34496286871ddb4bf932440e074b6ac2ecf710a77ff"
+      },
+      {
+        "file": "macOS/Application/Reading/ReadingHistory.swift",
+        "sha256": "16b70b933e829011b884b37facc2b475a3448b854ae5c7a0e64c7d426d7b2069"
+      },
+      {
+        "file": "macOS/Application/Reading/ReadingJournal.swift",
+        "sha256": "943eb218b89d95bb558d423ffe65b2779d9342203d2199f8e947d82167a5ab51"
+      },
+      {
+        "file": "macOS/Application/Reading/ReadingSession.swift",
+        "sha256": "e7fe8c5c461c3f0a258fc36610b6bfb6dece4e2e8a28d9dd4f1394347e1bd904"
+      },
+      {
+        "file": "macOS/Application/Reading/TabController.swift",
+        "sha256": "71a1b126d1d0f78c1c85f5602d68a021ca1401f1100d042f63c6e0a135d10ba9"
+      },
+      {
+        "file": "macOS/Application/Workspace/WorkspaceCoordinator.swift",
+        "sha256": "2f7917523c7ba4f4c1672f107a3ccdd3cfe57a97acddfd9f658d4e3f0c611306"
+      },
+      {
+        "file": "macOS/Application/Workspace/WorkspaceDiagnostics.swift",
+        "sha256": "02c9e0412002beaf3ca83f7d7af1999077d85fbbf0b3eb33f045554a95111859"
+      },
+      {
+        "file": "macOS/Application/Workspace/WorkspaceServices.swift",
+        "sha256": "ffee9e3a0a693a6be061144071ca06991e6d2e9aff0204c6f01cb0cb9826538f"
+      },
+      {
+        "file": "macOS/Domain/DocumentData.swift",
+        "sha256": "1985eff7da3b5def9b68ec5562b9c32c325bedb9bc660ac5bdc77c9c2fd08bcb"
+      },
+      {
+        "file": "macOS/Domain/DocumentHeading.swift",
+        "sha256": "df0875ad2009fc64c9ae96d7dcf3e380a2e52e4c6adbbff7f07a23c4caec98d6"
+      },
+      {
+        "file": "macOS/Domain/Library.swift",
+        "sha256": "a0285ae911c4776363326ac34d8ab7606c2ed4dacd3653c92cc96a2ed4f905d6"
+      },
+      {
+        "file": "macOS/Domain/MarkdownFile.swift",
+        "sha256": "e59d5028c321c6f06410fbee9087b689676f0d9460c2a167911ba3f70d7bfaed"
+      },
+      {
+        "file": "macOS/Domain/MarkdownLine.swift",
+        "sha256": "c3f62de1925bbadc5658943feddf1720fa6673936097a8a47feff3fc0d3f082d"
+      },
+      {
+        "file": "macOS/Domain/MarkdownSummary.swift",
+        "sha256": "279197d9df4b15e94fca923b0fd0b165746ed668c8c2ee0ad17d287e21aa7842"
+      },
+      {
+        "file": "macOS/Info.plist",
+        "sha256": "1fd9dcfddb918011c5135d725d9058ddd43a5f8174e513983cc6693e179db537"
+      }
+    ]
+  },
+  "verification": {
+    "status": "passed",
+    "evidence": "11 项哈希、Swift 严格构建、本地化及 git diff --check 通过。实际跨版本、跳转与确认验证已记录，TR-1 已修复并复审通过。",
+    "at": "2026-12-21T10:51:31.785Z"
+  },
+  "completedAt": "2026-12-21T10:51:32.336Z"
+}

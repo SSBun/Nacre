@@ -2,7 +2,7 @@ import Foundation
 import SQLite3
 import NacreDomain
 
-package actor ArtifactStore: ArtifactStoring {
+package actor ArtifactStore: ArtifactStoring, ReadingSnapshotStoring {
     private final class Connection {
         let db: OpaquePointer
 
@@ -71,6 +71,7 @@ package actor ArtifactStore: ArtifactStoring {
                 DELETE FROM passageRanges WHERE path=old.path;
             END
             """)
+        try c.run("CREATE TABLE IF NOT EXISTS readingSnapshots(path TEXT PRIMARY KEY, id TEXT NOT NULL, sections TEXT NOT NULL)")
         connection = c
         return c
     }
@@ -85,6 +86,33 @@ package actor ArtifactStore: ArtifactStoring {
 
     private func sections(_ s: OpaquePointer) throws -> [ArtifactSection] {
         try JSONDecoder().decode([ArtifactSection].self, from: Data(text(s, 0).utf8))
+    }
+
+    // Search refreshes can replace or prune passages without advancing a read snapshot.
+    package func baseline(path: String, initial: [ArtifactSection]) throws -> (id: String, sections: [ArtifactSection]) {
+        let c = try open()
+        var saved: (String, [ArtifactSection])?
+        func load() throws {
+            try c.run("SELECT sections,id FROM readingSnapshots WHERE path=?", [path]) { row in
+                saved = (text(row, 1), try sections(row))
+                return false
+            }
+        }
+        try load()
+        if let saved { return saved }
+        try Task.checkCancellation()
+        try c.run("INSERT OR IGNORE INTO readingSnapshots(path,id,sections) VALUES(?,?,?)",
+                  [path, UUID().uuidString, try encode(initial)])
+        try load()
+        guard let saved else { throw CocoaError(.fileReadUnknown) }
+        return saved
+    }
+
+    package func acknowledge(path: String, replacing id: String, sections: [ArtifactSection]) throws -> Bool {
+        let c = try open()
+        try c.run("UPDATE readingSnapshots SET id=?, sections=? WHERE path=? AND id=?",
+                  [UUID().uuidString, try encode(sections), path, id])
+        return sqlite3_changes(c.db) == 1
     }
 
     package func cached() throws -> [String: String] {

@@ -1,0 +1,124 @@
+{
+  "taskId": "nacre-reading-changes",
+  "snapshot": "snapshot:nacre-reading-changes:31b7d085f6db2abb877185b5b3dde0f12fb52ee32a99cb89c1d422d492b64fc0",
+  "model": "magpie/codex/gpt-6.1-sol:low",
+  "fingerprint": "31b7d085f6db2abb877185b5b3dde0f12fb52ee32a99cb89c1d422d492b64fc0",
+  "files": [
+    "docs/usage.md",
+    "macOS/App/NacreApp.swift",
+    "macOS/Application/Reading/DocumentRenderer.swift",
+    "macOS/Application/Reading/ReadingChanges.swift",
+    "macOS/Domain/Artifact.swift",
+    "macOS/Infrastructure/Persistence/ArtifactStore.swift",
+    "macOS/Infrastructure/Rendering/PDFRenderer.swift",
+    "macOS/Presentation/Library/LibraryWindow.swift",
+    "macOS/Presentation/Reading/ReadingChangesPanel.swift",
+    "macOS/Resources/en.lproj/Localizable.strings",
+    "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+  ],
+  "structured": {
+    "outcome": "findings",
+    "findings": [
+      {
+        "id": "TR-1",
+        "requirement": "P2 · Navigation correctness: changes without a usable heading or page must support locating the changed text in the current document.",
+        "location": "macOS/Presentation/Library/LibraryWindow.swift:817; macOS/Infrastructure/Rendering/ArtifactExtractor.swift:43; src/json.ts:48",
+        "trigger": "Open a saved JSON file containing {\"value\":1}, change it externally to {\"value\":2}, reload, and select Show in Document for the change. The extractor retains the complete raw JSON line, so revealChange searches for {\"value\":2}. The JSON renderer instead displays separate structural rows and inserts a space after the colon. Likewise, a headingless Markdown change from 'Hello **old**' to 'Hello **new**' searches for literal Markdown syntax absent from rendered text.",
+        "impact": "The enabled navigation action closes the comparison panel but cannot locate these ordinary supported changes. WebRenderer returns No matches, and revealChange discards that result, leaving no explanation.",
+        "fix": "Generate navigation queries from rendered text or provide stable destinations tied to extraction. For JSON, locate a changed token or property rather than the raw source line; for Markdown, normalize inline markup through the rendering parser. Surface unsuccessful navigation instead of silently discarding the result."
+      }
+    ],
+    "evidence": [
+      {
+        "requirement": "Create the first saved-render baseline per path in the local cache.",
+        "location": "macOS/App/NacreApp.swift:49; macOS/Presentation/Library/LibraryWindow.swift:1366; macOS/Infrastructure/Persistence/ArtifactStore.swift:54",
+        "observed": "The app injects artifacts-v1.sqlite under the application cache directory. Comparison starts after reader.show succeeds and the document ticket remains current. Opening creates readingSnapshots additively, including for old caches. Repeated opens preserve existing rows. For separate connections A and B both observing a missing path, INSERT OR IGNORE permits only one baseline; each subsequently reads the stored winner. No synchronous actor steps were assumed to interleave."
+      },
+      {
+        "requirement": "Only explicit acknowledgment advances the baseline to the displayed version.",
+        "location": "macOS/Presentation/Library/LibraryWindow.swift:778; macOS/Presentation/Library/LibraryWindow.swift:825; macOS/Infrastructure/Persistence/ArtifactStore.swift:111",
+        "observed": "The panel captures report.current from the rendered DocumentData. Close and jump do not write snapshots. Acknowledgment updates only the matching path and baseline ID in one SQLite statement. If callers A and B captured the same ID and B acknowledges first, A updates zero rows and receives failure rather than overwriting B. Storage errors restore the report and offer reload/retry. Search writes and pruning operate on separate tables."
+      },
+      {
+        "requirement": "Exclude dirty previews and obsolete document loads.",
+        "location": "macOS/Application/Workspace/WorkspaceCoordinator.swift:109; macOS/Application/Reading/ReadingSession.swift:59; macOS/Presentation/Library/LibraryWindow.swift:1337; macOS/Presentation/Library/LibraryWindow.swift:1383",
+        "observed": "Draft preview data enters through ReadingSession. Every presentation begins by canceling and clearing the previous comparison. Comparison creation rejects dirty drafts and active editors; menu invocation checks those conditions again after awaiting the comparison. Ticket checks reject results from a replaced document."
+      },
+      {
+        "requirement": "Show extracted line additions, removals, and edits, with current heading/page or text navigation.",
+        "location": "macOS/Application/Reading/ReadingChanges.swift:26; macOS/Presentation/Reading/ReadingChangesPanel.swift:53; macOS/Presentation/Library/LibraryWindow.swift:811; src/main.ts:123",
+        "observed": "Comparison aligns extracted lines and splits change groups at section boundaries. The panel displays previous/current text and disables navigation for removals. PDF extraction and navigation consistently use zero-based page indices. Heading navigation checks both index and title against the current outline. Counterevidence: the text fallback searches raw extracted source against rendered content, producing TR-1 despite src/main.ts preparing collapsed JSON content for search."
+      },
+      {
+        "requirement": "Expose comparison controls, errors, and documented behavior.",
+        "location": "macOS/App/NacreApp.swift:145; macOS/Presentation/Library/LibraryWindow.swift:760; macOS/Resources/en.lproj/Localizable.strings:3; macOS/Resources/zh-Hans.lproj/Localizable.strings:3; docs/usage.md:47",
+        "observed": "The File menu and document menu expose comparison; changes update the More indicator. Empty reports, extraction failures, and acknowledgment failures have localized messages. Documentation explains first-snapshot limits, explicit acknowledgment, external-edit reloads, cache lifetime, and dirty-preview exclusion."
+      }
+    ],
+    "risks": [],
+    "previous": [],
+    "authorEvidence": "Examined the complete attached verified.log after tracing the implementation. It identifies the supplied snapshot and reports an isolated Markdown restart/edit/acknowledgment scenario, SQLite integrity, successful Swift build, and resource checks. These are inherited observations, not checks rerun in this pass; they do not cover raw-source versus rendered-text navigation.",
+    "limits": "One read-only static review of the supplied snapshot. Read every review.files file from the beginning through all continuations, plus package wiring and relevant rendering, session, workspace, draft, and JSON consumers including src/main.ts. Inspected relevant Git diffs and status. No tests, builds, or interactive application checks were run. Snapshot identity and owner hash verification rely on the host and attached evidence as specified."
+  },
+  "runId": "acd185a0-3905-49cb-888e-f20773e9561a",
+  "mode": "independent subagent",
+  "workspaceEvidence": [
+    {
+      "file": ".csl-agent-kit/tasks/tasks/nacre-reading-changes/evidence/verified.log",
+      "sha256": "a3f900b6220c71651169e5786ef281cef13292f11dd7a6faa0c8070ca680c556"
+    },
+    {
+      "file": "src/main.ts",
+      "sha256": "fb59be4f1c8d64a560bf212f3e8fa3e0b5a0d32beb4da24f878d489510f3d48d"
+    },
+    {
+      "file": "package.json",
+      "sha256": "293e95d40b8b7544527660df373ae222d27ab17bfaf185a15c5ebee2094ee165"
+    },
+    {
+      "file": "macOS/Infrastructure/Rendering/ArtifactExtractor.swift",
+      "sha256": "9560158cc6420bc89e75d895720912fdd557bf15a877df3210461dc683e5aa17"
+    },
+    {
+      "file": "Package.swift",
+      "sha256": "ac3e8efd9eec89cb97f4c396a3de66e0f5eac1a6fe4d839f9fdcb9be797edec8"
+    },
+    {
+      "file": "macOS/Application/Workspace/WorkspaceCoordinator.swift",
+      "sha256": "2f7917523c7ba4f4c1672f107a3ccdd3cfe57a97acddfd9f658d4e3f0c611306"
+    },
+    {
+      "file": "macOS/Infrastructure/Rendering/WebRenderer.swift",
+      "sha256": "0539c9b68dfe3fef9a9fbc04d231f9bd62735aec1de3546580e93a9e1009acd5"
+    },
+    {
+      "file": "macOS/Presentation/Reading/DocumentReader.swift",
+      "sha256": "383af7e5318ff73a5d536179ad1287b63398d6f6dc05838e7fd6baf7c1df5fe4"
+    },
+    {
+      "file": "src/json.ts",
+      "sha256": "ec10168e4963f035d0324ee06c37c187058e9ff4aa69716c72179535289bcbd5"
+    },
+    {
+      "file": "src/article.ts",
+      "sha256": "c657622a93f0521fc239591b6a265ce196625980cc608a4d446e58841560ea32"
+    },
+    {
+      "file": "macOS/Application/Reading/ReadingSession.swift",
+      "sha256": "e7fe8c5c461c3f0a258fc36610b6bfb6dece4e2e8a28d9dd4f1394347e1bd904"
+    },
+    {
+      "file": "macOS/Application/Editing/DraftController.swift",
+      "sha256": "5b828ed62b8aae01823e5a867fb7aa38430c677d69c54aa0df3a0ed5f0b179cd"
+    }
+  ],
+  "outcome": "findings",
+  "findings": [
+    "TR-1: P2 · Navigation correctness: changes without a usable heading or page must support locating the changed text in the current document. at macOS/Presentation/Library/LibraryWindow.swift:817; macOS/Infrastructure/Rendering/ArtifactExtractor.swift:43; src/json.ts:48. Open a saved JSON file containing {\"value\":1}, change it externally to {\"value\":2}, reload, and select Show in Document for the change. The extractor retains the complete raw JSON line, so revealChange searches for {\"value\":2}. The JSON renderer instead displays separate structural rows and inserts a space after the colon. Likewise, a headingless Markdown change from 'Hello **old**' to 'Hello **new**' searches for literal Markdown syntax absent from rendered text. → The enabled navigation action closes the comparison panel but cannot locate these ordinary supported changes. WebRenderer returns No matches, and revealChange discards that result, leaving no explanation.. Generate navigation queries from rendered text or provide stable destinations tied to extraction. For JSON, locate a changed token or property rather than the raw source line; for Markdown, normalize inline markup through the rendering parser. Surface unsuccessful navigation instead of silently discarding the result."
+  ],
+  "risks": [],
+  "previous": [],
+  "checks": "Create the first saved-render baseline per path in the local cache. (macOS/App/NacreApp.swift:49; macOS/Presentation/Library/LibraryWindow.swift:1366; macOS/Infrastructure/Persistence/ArtifactStore.swift:54): The app injects artifacts-v1.sqlite under the application cache directory. Comparison starts after reader.show succeeds and the document ticket remains current. Opening creates readingSnapshots additively, including for old caches. Repeated opens preserve existing rows. For separate connections A and B both observing a missing path, INSERT OR IGNORE permits only one baseline; each subsequently reads the stored winner. No synchronous actor steps were assumed to interleave.\nOnly explicit acknowledgment advances the baseline to the displayed version. (macOS/Presentation/Library/LibraryWindow.swift:778; macOS/Presentation/Library/LibraryWindow.swift:825; macOS/Infrastructure/Persistence/ArtifactStore.swift:111): The panel captures report.current from the rendered DocumentData. Close and jump do not write snapshots. Acknowledgment updates only the matching path and baseline ID in one SQLite statement. If callers A and B captured the same ID and B acknowledges first, A updates zero rows and receives failure rather than overwriting B. Storage errors restore the report and offer reload/retry. Search writes and pruning operate on separate tables.\nExclude dirty previews and obsolete document loads. (macOS/Application/Workspace/WorkspaceCoordinator.swift:109; macOS/Application/Reading/ReadingSession.swift:59; macOS/Presentation/Library/LibraryWindow.swift:1337; macOS/Presentation/Library/LibraryWindow.swift:1383): Draft preview data enters through ReadingSession. Every presentation begins by canceling and clearing the previous comparison. Comparison creation rejects dirty drafts and active editors; menu invocation checks those conditions again after awaiting the comparison. Ticket checks reject results from a replaced document.\nShow extracted line additions, removals, and edits, with current heading/page or text navigation. (macOS/Application/Reading/ReadingChanges.swift:26; macOS/Presentation/Reading/ReadingChangesPanel.swift:53; macOS/Presentation/Library/LibraryWindow.swift:811; src/main.ts:123): Comparison aligns extracted lines and splits change groups at section boundaries. The panel displays previous/current text and disables navigation for removals. PDF extraction and navigation consistently use zero-based page indices. Heading navigation checks both index and title against the current outline. Counterevidence: the text fallback searches raw extracted source against rendered content, producing TR-1 despite src/main.ts preparing collapsed JSON content for search.\nExpose comparison controls, errors, and documented behavior. (macOS/App/NacreApp.swift:145; macOS/Presentation/Library/LibraryWindow.swift:760; macOS/Resources/en.lproj/Localizable.strings:3; macOS/Resources/zh-Hans.lproj/Localizable.strings:3; docs/usage.md:47): The File menu and document menu expose comparison; changes update the More indicator. Empty reports, extraction failures, and acknowledgment failures have localized messages. Documentation explains first-snapshot limits, explicit acknowledgment, external-edit reloads, cache lifetime, and dirty-preview exclusion.",
+  "authorEvidence": "Examined the complete attached verified.log after tracing the implementation. It identifies the supplied snapshot and reports an isolated Markdown restart/edit/acknowledgment scenario, SQLite integrity, successful Swift build, and resource checks. These are inherited observations, not checks rerun in this pass; they do not cover raw-source versus rendered-text navigation.",
+  "limits": "One read-only static review of the supplied snapshot. Read every review.files file from the beginning through all continuations, plus package wiring and relevant rendering, session, workspace, draft, and JSON consumers including src/main.ts. Inspected relevant Git diffs and status. No tests, builds, or interactive application checks were run. Snapshot identity and owner hash verification rely on the host and attached evidence as specified."
+}

@@ -142,6 +142,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         add(file, "Close Tab or Window", #selector(LibraryWindow.closeTabOrWindow), "w", target: library)
         file.addItem(.separator())
         add(file, "Reload", #selector(LibraryWindow.reload), "r", target: library)
+        add(file, "Changes Since Last Read…", #selector(LibraryWindow.showReadingChanges), "r", [.command, .shift], target: library)
         add(file, "Toggle Favorite", #selector(LibraryWindow.toggleFavorite), "d", target: library)
         add(file, "Toggle Reading Bookmark", #selector(LibraryWindow.addBookmark), "d", [.command, .shift], target: library)
 

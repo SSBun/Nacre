@@ -52,6 +52,9 @@ package final class LibraryWindow: NSWindowController {
     }
 
     private func finishReading() {
+        comparison?.cancel()
+        comparison = nil
+        hasReadingChanges = false
         readingClock?.invalidate()
         readingClock = nil
         journal.end()
@@ -133,12 +136,17 @@ package final class LibraryWindow: NSWindowController {
     private var findTicket = 0
     private var interacted = false
 
+    private let snapshots: any ReadingSnapshotStoring
+    private let changeExtractor: any ArtifactExtracting
+    private var comparison: Task<ReadingChanges, Error>?
     private let artifactStore: any ArtifactStoring
     private let artifactIndex: ArtifactIndex
     private var artifactTarget: (ticket: Int, path: String, section: ArtifactSection, query: String)?
 
     package init(store: any LibraryRepository, files: any LibraryFileAccess, reader: DocumentReader, diagnostics: any DiagnosticSettings,
-                 artifacts: any ArtifactStoring, extractor: any ArtifactExtracting) {
+                 artifacts: any ArtifactStoring & ReadingSnapshotStoring, extractor: any ArtifactExtracting) {
+        snapshots = artifacts
+        changeExtractor = extractor
         artifactStore = artifacts
         artifactIndex = ArtifactIndex(files: files, extractor: extractor, store: artifacts)
         self.diagnostics = diagnostics
@@ -749,6 +757,96 @@ package final class LibraryWindow: NSWindowController {
         workspace.close(tab)
     }
 
+    private var hasReadingChanges = false {
+        didSet {
+            guard oldValue != hasReadingChanges else { return }
+            if let item = window?.toolbar?.items.first(where: { $0.itemIdentifier == .documentActions }) {
+                configureChangesIndicator(item)
+            }
+        }
+    }
+
+    private func configureChangesIndicator(_ item: NSToolbarItem) {
+        item.image = hasReadingChanges ? (LibraryInk.image("ellipsis.circle.badge") ?? LibraryInk.image("ellipsis.circle.fill")) : LibraryInk.image("ellipsis")
+        item.toolTip = hasReadingChanges ? String(localized: "Changes Since Last Read…") + " (⇧⌘R)" : String(localized: "Document Actions")
+    }
+
+    private var canCompare: Bool {
+        showingReader && comparison != nil && activeEditor == nil && currentDraft?.isDirty != true && window?.attachedSheet == nil
+    }
+
+    @objc package func showReadingChanges() {
+        guard canCompare, let comparison, let window else { return }
+        let serial = ticket
+        Task {
+            do {
+                let report = try await comparison.value
+                guard serial == ticket, canCompare, currentItem?.path == report.path else { return }
+                if report.changes.isEmpty {
+                    let alert = NSAlert()
+                    alert.messageText = String(localized: "No Changes Since Last Read")
+                    alert.informativeText = String(localized: "The displayed text matches your reading snapshot. Reload to see external edits.")
+                    await alert.beginSheetModal(for: window)
+                    return
+                }
+                ReadingChangesPanel(report).present(in: window) { [weak self] action in
+                    guard let self, self.ticket == serial, self.currentItem?.path == report.path,
+                          self.comparison != nil else { return }
+                    switch action {
+                    case .close: break
+                    case .jump(let change):
+                        self.revealChange(change)
+                    case .acknowledge:
+                        self.markChangesRead(report, ticket: serial)
+                    }
+                }
+            } catch {
+                if serial == ticket, !comparison.isCancelled {
+                    showAlert(String(localized: "Unable to compare this document. Reload it and check that it contains readable text."))
+                }
+            }
+        }
+    }
+
+    private func revealChange(_ change: ReadingChanges.Change) {
+        let section = change.section
+        if let page = section.page {
+            reader.performPageCommand(.show(page))
+        } else if let index = section.heading, reader.outline.indices.contains(index), reader.outline[index].title == section.title {
+            reader.scrollTo(reader.outline[index].id)
+        } else if let item = currentItem {
+            let kind = DocumentData.kind(of: URL(fileURLWithPath: item.path))
+            Task { [ticket] in
+                let query = await Task.detached { change.searchText(kind: kind) }.value
+                guard ticket == self.ticket else { return }
+                let status = await reader.find(query, backwards: false)
+                guard ticket == self.ticket else { return }
+                if status != String(localized: "Match found") {
+                    showAlert(status.isEmpty ? String(localized: "No matches") : status)
+                }
+            }
+        }
+    }
+
+    private func markChangesRead(_ report: ReadingChanges, ticket serial: Int) {
+        comparison = nil
+        Task {
+            do {
+                guard try await snapshots.acknowledge(path: report.path, replacing: report.baselineID, sections: report.current) else {
+                    throw CocoaError(.fileWriteUnknown)
+                }
+                if serial == ticket {
+                    hasReadingChanges = false
+                    comparison = Task { report.acknowledged }
+                }
+            } catch {
+                guard serial == ticket else { return }
+                comparison = Task { report }
+                showAlert(String(localized: "Could not update the reading snapshot. Reload and try again."))
+            }
+        }
+    }
+
     @objc package func reload() {
         sidebar.refreshTree()
         guard showingReader, currentItem != nil else {
@@ -1092,6 +1190,7 @@ package final class LibraryWindow: NSWindowController {
         let menu = NSMenu()
         if detail {
             menu.addItem(withTitle: String(localized: "Reload Document"), action: #selector(reload), keyEquivalent: "").target = self
+            menu.addItem(withTitle: String(localized: "Changes Since Last Read…"), action: #selector(showReadingChanges), keyEquivalent: "").target = self
             if activeEditor == nil, reader.supportsBookmarks {
                 menu.addItem(withTitle: String(localized: "Toggle Reading Bookmark"), action: #selector(addBookmark), keyEquivalent: "").target = self
             }
@@ -1288,6 +1387,14 @@ extension LibraryWindow: WorkspacePresentation {
             }
         }
         if currentDraft?.isDirty != true {
+            if document.kind != "image", activeEditor == nil {
+                comparison = Task { [weak self, changeExtractor, snapshots] in
+                    let report = try await ReadingChanges.load(document, path: item.path, extractor: changeExtractor, store: snapshots)
+                    try Task.checkCancellation()
+                    if self?.ticket == ticket { self?.hasReadingChanges = !report.changes.isEmpty }
+                    return report
+                }
+            }
             journal.begin(item.path, position: tab.position, active: countingTime)
             journal.update(reader.readingProgress ?? (document.kind == "image" ? ChapterProgress(fraction: 1, current: -1, scrollable: false) : nil),
                            outline: reader.outline)
@@ -1821,7 +1928,10 @@ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemVal
         item.paletteLabel = title
         item.toolTip = title
         item.image = LibraryInk.image(icon)
-        if identifier == .documentActions { item.visibilityPriority = .user }
+        if identifier == .documentActions {
+            item.visibilityPriority = .user
+            configureChangesIndicator(item)
+        }
         item.showsIndicator = false
         item.menu = readerMenu(identifier)
         return item
@@ -1907,6 +2017,7 @@ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemVal
         switch menuItem.action {
         case #selector(customizeDocumentToolbar): return showingReader && !focusMode.active && window?.attachedSheet == nil
         case #selector(quickOpen), #selector(artifactWorkspace): return window?.attachedSheet == nil
+        case #selector(showReadingChanges): return canCompare
         case #selector(showReadingAppearance): return canAdjustAppearance
         case #selector(toggleFocusMode):
             menuItem.state = focusMode.active ? .on : .off

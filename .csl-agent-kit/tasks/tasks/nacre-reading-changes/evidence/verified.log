@@ -1,0 +1,27 @@
+fb938e6a56c30edb57a78a6239aab93469c056ff
+"snapshot:nacre-reading-changes:31b7d085f6db2abb877185b5b3dde0f12fb52ee32a99cb89c1d422d492b64fc0"
+[
+  {
+    "id": "changes",
+    "description": "能查看上次阅读后的增删改，定位原文并确认已读"
+  }
+]
+{
+  "changes": "隔离应用首次打开 DeltaReview.md，退出修改后重启，⇧⌘R 出现 3 处修改、删除和新增，删除项定位禁用，跳转返回 Overview。确认后无变化，第三版重启仅显示 80→95 且有角标。SQLite 完整性正常。"
+}
+docs/usage.md: OK
+macOS/App/NacreApp.swift: OK
+macOS/Application/Reading/DocumentRenderer.swift: OK
+macOS/Application/Reading/ReadingChanges.swift: OK
+macOS/Domain/Artifact.swift: OK
+macOS/Infrastructure/Persistence/ArtifactStore.swift: OK
+macOS/Infrastructure/Rendering/PDFRenderer.swift: OK
+macOS/Presentation/Library/LibraryWindow.swift: OK
+macOS/Presentation/Reading/ReadingChangesPanel.swift: OK
+macOS/Resources/en.lproj/Localizable.strings: OK
+macOS/Resources/zh-Hans.lproj/Localizable.strings: OK
+Building for debugging...
+[0/3] Write swift-version--FE76C4972A19952.txt
+Build complete! (0.33s)
+macOS/Resources/en.lproj/Localizable.strings: OK
+macOS/Resources/zh-Hans.lproj/Localizable.strings: OK

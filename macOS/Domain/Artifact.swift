@@ -24,6 +24,11 @@ package struct ArtifactHit: Sendable {
     }
 }
 
+package protocol ReadingSnapshotStoring: Actor {
+    func baseline(path: String, initial: [ArtifactSection]) async throws -> (id: String, sections: [ArtifactSection])
+    func acknowledge(path: String, replacing id: String, sections: [ArtifactSection]) async throws -> Bool
+}
+
 package protocol ArtifactStoring: Actor {
     func cached() async throws -> [String: String]
     func put(path: String, stamp: String, sections: [ArtifactSection]) async throws

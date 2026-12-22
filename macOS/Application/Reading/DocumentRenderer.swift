@@ -96,6 +96,8 @@ package protocol ReaderPreferenceApplying: DocumentRenderer {
 
 /// Supported actions in the reader's page menu.
 package enum PageCommand {
+    /// Shows a zero-based page in the current document.
+    case show(Int)
     /// Moves to the preceding page.
     case previous
     /// Moves to the following page.

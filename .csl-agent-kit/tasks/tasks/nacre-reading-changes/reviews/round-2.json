@@ -1,0 +1,213 @@
+{
+  "taskId": "nacre-reading-changes",
+  "snapshot": "snapshot:nacre-reading-changes:c96c9c36ea0f110b36903a639b1f5e28e88ecaafa8f09e3996132755a48cdb39",
+  "model": "magpie/codex/gpt-6.1-sol:low",
+  "fingerprint": "c96c9c36ea0f110b36903a639b1f5e28e88ecaafa8f09e3996132755a48cdb39",
+  "files": [
+    "docs/usage.md",
+    "macOS/App/NacreApp.swift",
+    "macOS/Application/Reading/DocumentRenderer.swift",
+    "macOS/Application/Reading/ReadingChanges.swift",
+    "macOS/Domain/Artifact.swift",
+    "macOS/Infrastructure/Persistence/ArtifactStore.swift",
+    "macOS/Infrastructure/Rendering/PDFRenderer.swift",
+    "macOS/Presentation/Library/LibraryWindow.swift",
+    "macOS/Presentation/Reading/ReadingChangesPanel.swift",
+    "macOS/Resources/en.lproj/Localizable.strings",
+    "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+  ],
+  "structured": {
+    "outcome": "no blocking findings",
+    "findings": [],
+    "evidence": [
+      {
+        "requirement": "Persist the first saved render baseline per path in local cache without advancing it during ordinary reading.",
+        "location": "macOS/App/NacreApp.swift:49; macOS/Presentation/Library/LibraryWindow.swift:1372; macOS/Infrastructure/Persistence/ArtifactStore.swift:54",
+        "observed": "Comparison starts after reader.show succeeds and uses that render's DocumentData. The cache contains a separate readingSnapshots table keyed by path; search replacement and pruning affect other tables. Empty and older stores create the snapshot table without importing historical text. For overlapping connections A and B, INSERT OR IGNORE preserves the first committed baseline, and the subsequent SELECT returns the winning row. Repeated opens read the existing baseline."
+      },
+      {
+        "requirement": "Only explicit acknowledgment replaces the baseline, using the displayed version and preserving progress and review state.",
+        "location": "macOS/Presentation/Library/LibraryWindow.swift:778; macOS/Infrastructure/Persistence/ArtifactStore.swift:111",
+        "observed": "The panel captures the comparison report; acknowledgment writes report.current rather than rereading disk. Close and jump do not write snapshots. The update matches both path and baseline ID: if B acknowledges before A's update, A changes zero rows and receives an error instead of overwriting B. Each update is one atomic statement. Failure restores the report for retry and displays an error; reload obtains the latest baseline. No progress or inbox state is written by acknowledgment."
+      },
+      {
+        "requirement": "Show extracted text line additions, removals and replacements with destinations belonging to the current document.",
+        "location": "macOS/Application/Reading/ReadingChanges.swift:54; macOS/Infrastructure/Rendering/ArtifactExtractor.swift:8; macOS/Presentation/Reading/ReadingChangesPanel.swift:53; macOS/Infrastructure/Rendering/PDFRenderer.swift:148",
+        "observed": "Comparison aligns extracted lines and splits edits at section boundaries, selecting new sections for additions and replacements. Large comparisons use a bounded alignment fallback. Removal-only entries disable navigation. PDF extraction and page navigation both use zero-based page indexes. Heading navigation checks the current outline index and title before jumping; otherwise it attempts text search."
+      },
+      {
+        "requirement": "TR-1: Support compact JSON and inline Markdown navigation and expose unsuccessful searches.",
+        "location": "macOS/Application/Reading/ReadingChanges.swift:11; macOS/Presentation/Library/LibraryWindow.swift:811; src/json.ts:25; macOS/Infrastructure/Rendering/WebRenderer.swift:167; src/main.ts:278",
+        "observed": "For {\"value\":1} changing to {\"value\":2}, searchText produces \"value\": 2, matching the JSON renderer's key, colon-space and value row. Markdown search uses AttributedString's rendered characters, removing the bold delimiters in Hello **new**. Search prepares lazy JSON children and opens details before WKWebView.find. revealChange now surfaces unsuccessful search status. These guards address the prior concrete counterexamples; this does not establish normalization parity for every Markdown extension."
+      },
+      {
+        "requirement": "Exclude dirty previews and prevent obsolete loads from presenting comparisons.",
+        "location": "macOS/Application/Workspace/WorkspaceCoordinator.swift:109; macOS/Application/Reading/ReadingSession.swift:24; macOS/Presentation/Library/LibraryWindow.swift:54; macOS/Presentation/Library/LibraryWindow.swift:1389",
+        "observed": "Workspace transitions increment the session ticket and cancel the previous load. presentDocument clears the prior comparison and badge. After rendering, comparison creation excludes dirty drafts and active editors; canCompare repeats those guards. Awaited panel and navigation operations check the captured ticket before consuming results. Thus switching documents while extraction or rendering awaits does not display the old report in the new document."
+      }
+    ],
+    "risks": [],
+    "previous": [
+      "TR-1 — resolved for the reported P2 navigation correctness defect. Compact JSON now generates a rendered key/value query, inline Markdown strips bold syntax, and unsuccessful navigation is surfaced. The supplied author log additionally reports successful AppKit checks of both original triggers."
+    ],
+    "authorEvidence": "Read .csl-agent-kit/tasks/tasks/nacre-reading-changes/evidence/verified-final.log in full. It identifies the supplied snapshot and reports an incremental Swift build plus isolated AppKit checks covering restart persistence, acknowledgment, removal navigation, badge visibility, a long-document destination and both TR-1 examples. These are inherited observations; this pass independently traced the source and consumers but did not rerun those checks.",
+    "limits": "Read-only re-review of the supplied snapshot c96c9c36ea0f110b36903a639b1f5e28e88ecaafa8f09e3996132755a48cdb39. Read every review.files file from the beginning through all continuations, inspected relevant rendering, extraction, session and workspace consumers, and inspected the LibraryWindow diff. Findings: none. No tests or builds were executed. Snapshot identity is supplied by the host; no independent aggregate fingerprint was computed. Runtime platform behavior and exhaustive Markdown syntax parity were not independently verified."
+  },
+  "runId": "e7bbd0bf-cb13-4c77-8633-28ca5393a133",
+  "mode": "independent subagent",
+  "workspaceEvidence": [
+    {
+      "file": ".csl-agent-kit/tasks/tasks/nacre-reading-changes/evidence/verified-final.log",
+      "sha256": "c646eb2525311e3521db126e5021ace80994d6d14930502a38d32bfb7c52412d"
+    },
+    {
+      "file": "macOS/Infrastructure/Rendering/ArtifactExtractor.swift",
+      "sha256": "9560158cc6420bc89e75d895720912fdd557bf15a877df3210461dc683e5aa17"
+    },
+    {
+      "file": "src/json.ts",
+      "sha256": "ec10168e4963f035d0324ee06c37c187058e9ff4aa69716c72179535289bcbd5"
+    },
+    {
+      "file": "package.json",
+      "sha256": "293e95d40b8b7544527660df373ae222d27ab17bfaf185a15c5ebee2094ee165"
+    },
+    {
+      "file": "Package.swift",
+      "sha256": "ac3e8efd9eec89cb97f4c396a3de66e0f5eac1a6fe4d839f9fdcb9be797edec8"
+    },
+    {
+      "file": "src/article.ts",
+      "sha256": "c657622a93f0521fc239591b6a265ce196625980cc608a4d446e58841560ea32"
+    },
+    {
+      "file": "src/chapters.ts",
+      "sha256": "cd05c5e36e606488e7c93d4cc6cda8d2b06cbe7208a9b04dee6554f02b1d58fc"
+    },
+    {
+      "file": "src/images.ts",
+      "sha256": "edbf9f072f682f4fcb4b201553ebbb2b0c83970c15e5b9ed694ac4eac201dd66"
+    },
+    {
+      "file": "src/main.ts",
+      "sha256": "fb59be4f1c8d64a560bf212f3e8fa3e0b5a0d32beb4da24f878d489510f3d48d"
+    },
+    {
+      "file": "src/vendor.d.ts",
+      "sha256": "b1892f93f94945b65ac4220da655b032e02eb03b72563ade9661dd4ae14e9230"
+    },
+    {
+      "file": "macOS/Presentation/Reading/DocumentReader.swift",
+      "sha256": "383af7e5318ff73a5d536179ad1287b63398d6f6dc05838e7fd6baf7c1df5fe4"
+    },
+    {
+      "file": "macOS/Infrastructure/Rendering/WebRenderer.swift",
+      "sha256": "0539c9b68dfe3fef9a9fbc04d231f9bd62735aec1de3546580e93a9e1009acd5"
+    },
+    {
+      "file": "macOS/Application/Editing/DraftController.swift",
+      "sha256": "5b828ed62b8aae01823e5a867fb7aa38430c677d69c54aa0df3a0ed5f0b179cd"
+    },
+    {
+      "file": "macOS/Application/Library/ArtifactIndex.swift",
+      "sha256": "ee27def69f690f454e545c9b3aef25ae27ba2edc92a4bdd62b0b3938f7521217"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryCoordinator.swift",
+      "sha256": "f8e61a818c7b99f4e9fa7803e51c11d92a0be98bdb1ccc0fe174fe501ea3cbca"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryFileRequest.swift",
+      "sha256": "82eee1dc5a89d8877da7b5fc214bde2dd080e212d3cfcd87e1767981102cf739"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryIndex.swift",
+      "sha256": "7b84a731c125e44e424554249decd087a23e34f7c8f9ab9bcb12392bce138e39"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryOrganization.swift",
+      "sha256": "37d689857ea23a82d0e7980481d4c071ec67e8d06505536de2a7b73d3d9d1c89"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryQuery.swift",
+      "sha256": "c2ca5d55142520d7fec39af1424fd32d056c50b824f824492121af1be750cea8"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryServices.swift",
+      "sha256": "39f978bd03f2eecb3a3836926fad6aa8eb19a5e43f827843f68537c68a74369e"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryState.swift",
+      "sha256": "019dff9a044429e2e11f501d8374760f2a9f3753ccdf7ec1bc1b6bb828dbb9f0"
+    },
+    {
+      "file": "macOS/Application/Library/QuickOpenIndex.swift",
+      "sha256": "7f5cdbafcb56b8522996b34496286871ddb4bf932440e074b6ac2ecf710a77ff"
+    },
+    {
+      "file": "macOS/Application/Reading/ReadingHistory.swift",
+      "sha256": "16b70b933e829011b884b37facc2b475a3448b854ae5c7a0e64c7d426d7b2069"
+    },
+    {
+      "file": "macOS/Application/Reading/ReadingJournal.swift",
+      "sha256": "943eb218b89d95bb558d423ffe65b2779d9342203d2199f8e947d82167a5ab51"
+    },
+    {
+      "file": "macOS/Application/Reading/ReadingSession.swift",
+      "sha256": "e7fe8c5c461c3f0a258fc36610b6bfb6dece4e2e8a28d9dd4f1394347e1bd904"
+    },
+    {
+      "file": "macOS/Application/Reading/TabController.swift",
+      "sha256": "71a1b126d1d0f78c1c85f5602d68a021ca1401f1100d042f63c6e0a135d10ba9"
+    },
+    {
+      "file": "macOS/Application/Workspace/WorkspaceCoordinator.swift",
+      "sha256": "2f7917523c7ba4f4c1672f107a3ccdd3cfe57a97acddfd9f658d4e3f0c611306"
+    },
+    {
+      "file": "macOS/Application/Workspace/WorkspaceDiagnostics.swift",
+      "sha256": "02c9e0412002beaf3ca83f7d7af1999077d85fbbf0b3eb33f045554a95111859"
+    },
+    {
+      "file": "macOS/Application/Workspace/WorkspaceServices.swift",
+      "sha256": "ffee9e3a0a693a6be061144071ca06991e6d2e9aff0204c6f01cb0cb9826538f"
+    },
+    {
+      "file": "macOS/Domain/DocumentData.swift",
+      "sha256": "1985eff7da3b5def9b68ec5562b9c32c325bedb9bc660ac5bdc77c9c2fd08bcb"
+    },
+    {
+      "file": "macOS/Domain/DocumentHeading.swift",
+      "sha256": "df0875ad2009fc64c9ae96d7dcf3e380a2e52e4c6adbbff7f07a23c4caec98d6"
+    },
+    {
+      "file": "macOS/Domain/Library.swift",
+      "sha256": "a0285ae911c4776363326ac34d8ab7606c2ed4dacd3653c92cc96a2ed4f905d6"
+    },
+    {
+      "file": "macOS/Domain/MarkdownFile.swift",
+      "sha256": "e59d5028c321c6f06410fbee9087b689676f0d9460c2a167911ba3f70d7bfaed"
+    },
+    {
+      "file": "macOS/Domain/MarkdownLine.swift",
+      "sha256": "c3f62de1925bbadc5658943feddf1720fa6673936097a8a47feff3fc0d3f082d"
+    },
+    {
+      "file": "macOS/Domain/MarkdownSummary.swift",
+      "sha256": "279197d9df4b15e94fca923b0fd0b165746ed668c8c2ee0ad17d287e21aa7842"
+    },
+    {
+      "file": "macOS/Info.plist",
+      "sha256": "1fd9dcfddb918011c5135d725d9058ddd43a5f8174e513983cc6693e179db537"
+    }
+  ],
+  "outcome": "no blocking findings",
+  "findings": [],
+  "risks": [],
+  "previous": [
+    "TR-1 — resolved for the reported P2 navigation correctness defect. Compact JSON now generates a rendered key/value query, inline Markdown strips bold syntax, and unsuccessful navigation is surfaced. The supplied author log additionally reports successful AppKit checks of both original triggers."
+  ],
+  "checks": "Persist the first saved render baseline per path in local cache without advancing it during ordinary reading. (macOS/App/NacreApp.swift:49; macOS/Presentation/Library/LibraryWindow.swift:1372; macOS/Infrastructure/Persistence/ArtifactStore.swift:54): Comparison starts after reader.show succeeds and uses that render's DocumentData. The cache contains a separate readingSnapshots table keyed by path; search replacement and pruning affect other tables. Empty and older stores create the snapshot table without importing historical text. For overlapping connections A and B, INSERT OR IGNORE preserves the first committed baseline, and the subsequent SELECT returns the winning row. Repeated opens read the existing baseline.\nOnly explicit acknowledgment replaces the baseline, using the displayed version and preserving progress and review state. (macOS/Presentation/Library/LibraryWindow.swift:778; macOS/Infrastructure/Persistence/ArtifactStore.swift:111): The panel captures the comparison report; acknowledgment writes report.current rather than rereading disk. Close and jump do not write snapshots. The update matches both path and baseline ID: if B acknowledges before A's update, A changes zero rows and receives an error instead of overwriting B. Each update is one atomic statement. Failure restores the report for retry and displays an error; reload obtains the latest baseline. No progress or inbox state is written by acknowledgment.\nShow extracted text line additions, removals and replacements with destinations belonging to the current document. (macOS/Application/Reading/ReadingChanges.swift:54; macOS/Infrastructure/Rendering/ArtifactExtractor.swift:8; macOS/Presentation/Reading/ReadingChangesPanel.swift:53; macOS/Infrastructure/Rendering/PDFRenderer.swift:148): Comparison aligns extracted lines and splits edits at section boundaries, selecting new sections for additions and replacements. Large comparisons use a bounded alignment fallback. Removal-only entries disable navigation. PDF extraction and page navigation both use zero-based page indexes. Heading navigation checks the current outline index and title before jumping; otherwise it attempts text search.\nTR-1: Support compact JSON and inline Markdown navigation and expose unsuccessful searches. (macOS/Application/Reading/ReadingChanges.swift:11; macOS/Presentation/Library/LibraryWindow.swift:811; src/json.ts:25; macOS/Infrastructure/Rendering/WebRenderer.swift:167; src/main.ts:278): For {\"value\":1} changing to {\"value\":2}, searchText produces \"value\": 2, matching the JSON renderer's key, colon-space and value row. Markdown search uses AttributedString's rendered characters, removing the bold delimiters in Hello **new**. Search prepares lazy JSON children and opens details before WKWebView.find. revealChange now surfaces unsuccessful search status. These guards address the prior concrete counterexamples; this does not establish normalization parity for every Markdown extension.\nExclude dirty previews and prevent obsolete loads from presenting comparisons. (macOS/Application/Workspace/WorkspaceCoordinator.swift:109; macOS/Application/Reading/ReadingSession.swift:24; macOS/Presentation/Library/LibraryWindow.swift:54; macOS/Presentation/Library/LibraryWindow.swift:1389): Workspace transitions increment the session ticket and cancel the previous load. presentDocument clears the prior comparison and badge. After rendering, comparison creation excludes dirty drafts and active editors; canCompare repeats those guards. Awaited panel and navigation operations check the captured ticket before consuming results. Thus switching documents while extraction or rendering awaits does not display the old report in the new document.",
+  "authorEvidence": "Read .csl-agent-kit/tasks/tasks/nacre-reading-changes/evidence/verified-final.log in full. It identifies the supplied snapshot and reports an incremental Swift build plus isolated AppKit checks covering restart persistence, acknowledgment, removal navigation, badge visibility, a long-document destination and both TR-1 examples. These are inherited observations; this pass independently traced the source and consumers but did not rerun those checks.",
+  "limits": "Read-only re-review of the supplied snapshot c96c9c36ea0f110b36903a639b1f5e28e88ecaafa8f09e3996132755a48cdb39. Read every review.files file from the beginning through all continuations, inspected relevant rendering, extraction, session and workspace consumers, and inspected the LibraryWindow diff. Findings: none. No tests or builds were executed. Snapshot identity is supplied by the host; no independent aggregate fingerprint was computed. Runtime platform behavior and exhaustive Markdown syntax parity were not independently verified."
+}
