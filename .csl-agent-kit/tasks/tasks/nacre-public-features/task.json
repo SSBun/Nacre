@@ -1,0 +1,80 @@
+{
+  "schema": "task/v2",
+  "id": "nacre-public-features",
+  "title": "公开开发功能清单",
+  "version": 12,
+  "updatedAt": "2026-12-22T11:08:20.747Z",
+  "status": "completed",
+  "createdAt": "2026-12-22T11:06:06.919Z",
+  "scope": "核对当前功能和提案，提供英文公开清单",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "list",
+      "description": "区分主分支、开发中和拟议功能，标明限制"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "facts",
+      "description": "核实当前入口及提案"
+    },
+    {
+      "id": "list",
+      "description": "整理公开清单"
+    }
+  ],
+  "startedAt": "2026-12-22T11:06:18.390Z",
+  "states": {
+    "facts": {
+      "status": "completed",
+      "startedAt": "2026-12-22T11:06:45.900Z",
+      "result": "核对主分支 5b3c357、应用菜单、搜索和阅读代码、草案、设置计划与 GitHub 发布状态。",
+      "finishedAt": "2026-12-22T11:07:09.332Z"
+    },
+    "list": {
+      "status": "completed",
+      "startedAt": "2026-12-22T11:07:09.434Z",
+      "result": "整理现有功能、限制、待验证项与七组拟议方向，检查 Markdown 和链接",
+      "finishedAt": "2026-12-22T11:08:07.908Z"
+    }
+  },
+  "results": {
+    "list": "依据 5b3c357 源码、菜单、开发记录和草案区分主分支及计划，核对本地链接和表格。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "roadmap",
+      "targetIds": [
+        "list"
+      ],
+      "kind": "file",
+      "path": "docs/roadmap.md"
+    }
+  ],
+  "summary": "整理公开开发状态清单；未发布，现有功能按源码与此前证据盘点，未全量运行验证。",
+  "required": false,
+  "review": {
+    "reason": "只新增可撤销的本地清单，已核实核心入口、计划和限制，无行为变更或发布。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "docs/roadmap.md",
+        "sha256": "8e04a0df45ad5b30332fb8b6ee3a136d8d641de66f4e1f01cc1c0134f99f8827",
+        "git": "439083f38956ba51ece90631552c6ea23c5c29570d3d5710e408e77e01ba7375"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "1af897bd2ff33420e7a1e0157537513f5483c4edea07751c9c734f629a7e0060",
+    "snapshot": "snapshot:nacre-public-features:1af897bd2ff33420e7a1e0157537513f5483c4edea07751c9c734f629a7e0060"
+  },
+  "verification": {
+    "status": "passed",
+    "evidence": "Markdown 渲染通过，七组方向、本地引用和搜索上限已检查，未运行单元测试。",
+    "at": "2026-12-22T11:08:20.643Z"
+  },
+  "completedAt": "2026-12-22T11:08:20.747Z"
+}

@@ -1,0 +1,5 @@
+{"id":"nacre-artifact-readmes","version":1,"type":"task.created","at":"2026-12-22T11:42:26.493Z","change":{"status":"pending","planRevision":1}}
+{"id":"nacre-artifact-readmes","version":2,"type":"task.start","at":"2026-12-22T11:42:48.424Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"nacre-artifact-readmes","version":3,"type":"task.node","at":"2026-12-22T11:44:58.101Z","change":{"status":"in_progress","planRevision":1,"nodeId":"copy","nodeStatus":"in_progress"}}
+{"id":"nacre-artifact-readmes","version":4,"type":"task.node","at":"2026-12-22T11:50:14.091Z","change":{"status":"in_progress","planRevision":1,"nodeId":"copy","nodeStatus":"completed"}}
+{"id":"nacre-artifact-readmes","version":5,"type":"task.node","at":"2026-12-22T11:50:14.222Z","change":{"status":"in_progress","planRevision":1,"nodeId":"publish","nodeStatus":"in_progress"}}

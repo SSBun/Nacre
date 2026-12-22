@@ -1,7 +1,7 @@
-<h1 align="center"><img src="../../../docs/assets/nacre-ivory.jpg" width="100%" alt="Nacre — Lee con calma en tu Mac. Un nautilo blanco nacarado pasa una página."></h1>
+<h1 align="center"><img src="../../../docs/assets/nacre-artifacts.jpg" width="100%" alt="Nacre — Un espacio de trabajo local en tu Mac para los archivos que generan los modelos de lenguaje (LLM)."></h1>
 
-<p align="center"><strong>Un lector nativo de macOS para tus documentos locales.</strong><br>
-Encuentra un pasaje en un informe generado por IA, retoma la lectura y revisa lo que cambió en el siguiente borrador.</p>
+<p align="center"><strong>Un espacio de trabajo local en tu Mac para los archivos que generan los modelos de lenguaje (LLM).</strong><br>
+Añade las carpetas donde guardas informes, especificaciones, notas de investigación y datos generados con IA. Busca un pasaje entre varios proyectos y revisa qué cambió en el siguiente borrador.</p>
 
 <p align="center">
   <a href="../../../Package.swift"><img src="https://img.shields.io/badge/macOS-14%2B-334155" alt="macOS 14+"></a>
@@ -9,11 +9,22 @@ Encuentra un pasaje en un informe generado por IA, retoma la lectura y revisa lo
   <a href="../../../docs/development.md"><img src="https://img.shields.io/badge/Node.js-22%2B-357347" alt="Node.js 22+"></a>
 </p>
 
-<p align="center"><a href="#start"><strong>Compilar desde el código fuente</strong></a> · <a href="../../../docs/usage.md">Guía de uso</a> · <a href="https://github.com/SSBun/Nacre/issues">Informar de un problema</a></p>
+<p align="center"><a href="#start"><strong>Compilar desde el código fuente</strong></a> · <a href="../../../docs/roadmap.md">Hoja de ruta (chino)</a> · <a href="../../../docs/usage.md">Guía de uso</a> · <a href="https://github.com/SSBun/Nacre/issues">Informar de un problema</a></p>
 
 <p align="center"><a href="../../../README.md">English</a> · <a href="../../../docs/i18n/zh-CN/README.md">简体中文</a> · <a href="../../../docs/i18n/zh-TW/README.md">繁體中文</a> · <a href="../../../docs/i18n/ja/README.md">日本語</a> · <a href="../../../docs/i18n/ko/README.md">한국어</a> · <a href="../../../docs/i18n/de/README.md">Deutsch</a> · <a href="../../../docs/i18n/fr/README.md">Français</a> · <strong>Español</strong> · <a href="../../../docs/i18n/pt-BR/README.md">Português (Brasil)</a> · <a href="../../../docs/i18n/ru/README.md">Русский</a></p>
 
-[![Inicio de Nacre con etiquetas de colores, notas de campo de ejemplo y una guía ilustrada de las pozas de marea](../../../docs/assets/nacre-home-promo.jpg)](../../../docs/assets/nacre-home.png)
+[![Inicio de Nacre con etiquetas de colores, notas de campo de ejemplo y una guía ilustrada de las pozas de marea](../../../docs/assets/artifact-workspace.jpg)](../../../docs/assets/nacre-home.png)
+
+## Funciones
+
+- **Biblioteca** — Organiza archivos de distintas carpetas con etiquetas, elementos fijados, favoritos y una lista de lectura.
+- **Entrada y actualizaciones** — Revisa los archivos nuevos en Inbox y los documentos modificados en Updated.
+- **Búsqueda de texto completo** — Pulsa `⇧⌘K` para ver fragmentos resaltados por relevancia. Filtra por formato, carpeta, fecha o progreso de lectura.
+- **Colecciones inteligentes** — Al abrir una búsqueda guardada, también verás los archivos nuevos que cumplan los criterios.
+- **Lee solo los cambios** — Tras una edición externa, recarga con `⌘R` y compara con `⇧⌘R`. Puedes saltar a la sección o página correspondiente. Elige **Mark All as Read** para usar la versión visible en la siguiente comparación.
+- **Consulta el original** — Lee Markdown con código, fórmulas y diagramas, despliega árboles JSON o abre HTML estático, PDF e imágenes. `⌘F` busca en el texto actual.
+- **Vuelve a un capítulo** — Pulsa `⌘K` y escribe `#` seguido del título. `⇧⌘F` oculta los paneles laterales. Nacre recuerda tu posición entre sesiones.
+- **Almacenamiento local** — Los archivos permanecen en su lugar. Busca en tu Mac sin cuenta en la nube ni suscripción a un servicio de IA.
 
 <a name="start"></a>
 
@@ -32,12 +43,18 @@ open .build/Nacre.app
 
 Pulsa `⇧⌘O` y elige la [carpeta de ejemplos](../../../examples/) del repositorio clonado. Con `⌘3` verás las carpetas, la lista de documentos y el contenido en paralelo. Usa `⌘O` para abrir un solo archivo.
 
-## Leer un informe por etapas
+## Desarrollo en público
 
-- **Recupera un pasaje**. Usa `⇧⌘K` para buscar en varios documentos. Filtra por formato, carpeta, fecha o progreso de lectura. Guarda la búsqueda como colección inteligente para ver también las nuevas coincidencias.
-- **Vuelve a un capítulo**. Pulsa `⌘K` y escribe `#` seguido del título. `⇧⌘F` oculta los paneles laterales. Nacre recuerda tu posición entre sesiones.
-- **Lee solo los cambios**. Tras una edición externa, recarga con `⌘R` y compara con `⇧⌘R`. Puedes saltar a la sección o página correspondiente. Elige **Mark All as Read** para usar la versión visible en la siguiente comparación.
-- **Consulta el original**. Lee Markdown con código, fórmulas y diagramas, despliega árboles JSON o abre HTML estático, PDF e imágenes. `⌘F` busca en el texto actual.
+Nacre está en desarrollo. ¿Cuál de estas propuestas te resultaría más útil?
+
+- [ ] **Vista general** — Consultar la estructura y los puntos clave antes de leer el documento entero.
+- [ ] **Resaltado y notas** — Anotar pasajes sin modificar el archivo original.
+- [ ] **Procedencia** — Mostrar el modelo, la herramienta o la sesión cuando haya metadatos fiables.
+- [ ] **Conexiones** — Relacionar documentos mediante temas, referencias y enlaces inversos.
+- [ ] **Preparación de contexto** — Reunir fragmentos con sus fuentes para la próxima conversación con un LLM.
+- [ ] **Integración con MCP** — Dar a los agentes acceso controlado de solo lectura a los archivos seleccionados.
+
+[Hoja de ruta (chino)](../../../docs/roadmap.md) · [Proponer una función](https://github.com/SSBun/Nacre/issues/new)
 
 ## Datos locales y límites
 

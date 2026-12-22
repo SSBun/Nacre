@@ -1,0 +1,44 @@
+{
+  "schema": "task/v2",
+  "id": "nacre-artifact-readmes",
+  "title": "公开 LLM 资料管理定位并推送全部 README",
+  "version": 5,
+  "updatedAt": "2026-12-22T11:50:14.222Z",
+  "status": "in_progress",
+  "createdAt": "2026-12-22T11:42:26.493Z",
+  "scope": "十语种产品文档、配套图和公开路线图，提交并推送 main",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "docs",
+      "description": "十语种同步展示 LLM 资料管理、当前能力和公开开发计划，远端提交一致"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "copy",
+      "description": "统一文案与品牌图"
+    },
+    {
+      "id": "publish",
+      "description": "核对并推送验证"
+    }
+  ],
+  "startedAt": "2026-12-22T11:42:48.424Z",
+  "states": {
+    "copy": {
+      "status": "completed",
+      "startedAt": "2026-12-22T11:44:58.101Z",
+      "result": "十种语言、三幅品牌图和路线图已核对。256 处引用及 GitHub 渲染通过。",
+      "finishedAt": "2026-12-22T11:50:14.091Z"
+    },
+    "publish": {
+      "status": "in_progress",
+      "startedAt": "2026-12-22T11:50:14.222Z"
+    }
+  },
+  "results": {},
+  "childVersions": {}
+}
