@@ -25,19 +25,44 @@ package final class NacreSettings: NSWindowController {
 
         var symbol: String {
             switch self {
-            case .general: return "gearshape"
+            case .general: return "gear"
             case .appearance: return "circle.lefthalf.filled"
-            case .reading: return "text.book.closed"
-            case .development: return "hammer"
+            case .reading: return "book.fill"
+            case .development: return "hammer.fill"
             }
         }
 
         var iconColor: NSColor {
             switch self {
-            case .general: return .systemGray
-            case .development: return .systemIndigo
-            case .appearance: return .systemPurple
-            case .reading: return .systemTeal
+            case .general: return NSColor(white: 0.55, alpha: 1)
+            case .appearance: return .black
+            case .reading: return .systemOrange
+            case .development: return .systemBlue
+            }
+        }
+
+        @MainActor var badgeImage: NSImage {
+            let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
+                .applying(.init(paletteColors: [.white]))
+            let glyph = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+                .withSymbolConfiguration(config)
+            return NSImage(size: NSSize(width: 20, height: 20), flipped: false) { bounds in
+                let tile = NSBezierPath(roundedRect: bounds, xRadius: 5, yRadius: 5)
+                let base = iconColor
+                let top = base.blended(withFraction: 0.28, of: .white) ?? base
+                NSGradient(starting: base, ending: top)?.draw(in: tile, angle: 90)
+                NSColor.white.withAlphaComponent(0.32).setStroke()
+                let rim = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.25, dy: 0.25), xRadius: 4.75, yRadius: 4.75)
+                rim.lineWidth = 0.5
+                rim.stroke()
+                if let glyph {
+                    let scale = 16 / max(glyph.size.width, glyph.size.height)
+                    let width = glyph.size.width * scale
+                    let height = glyph.size.height * scale
+                    glyph.draw(in: NSRect(x: bounds.midX - width / 2, y: bounds.midY - height / 2,
+                                          width: width, height: height))
+                }
+                return true
             }
         }
     }
@@ -598,21 +623,15 @@ extension NacreSettings: NSTableViewDataSource {
 extension NacreSettings: NSTableViewDelegate {
     package func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         let category = visibleCategories[row]
-        let symbol = NSImage(systemSymbolName: category.symbol, accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 13, weight: .medium))
-        let icon = NSImageView(image: symbol ?? NSImage())
-        icon.contentTintColor = .white
-        let badge = NSView()
+        let badge = NSImageView(image: category.badgeImage)
         badge.wantsLayer = true
-        badge.layer?.backgroundColor = category.iconColor.cgColor
-        badge.layer?.cornerRadius = 5
+        badge.layer?.masksToBounds = false
+        badge.layer?.shadowOpacity = 0.22
+        badge.layer?.shadowRadius = 0.8
+        badge.layer?.shadowOffset = CGSize(width: 0, height: -0.75)
+        badge.setAccessibilityElement(false)
         badge.widthAnchor.constraint(equalToConstant: 20).isActive = true
         badge.heightAnchor.constraint(equalToConstant: 20).isActive = true
-        icon.translatesAutoresizingMaskIntoConstraints = false
-        badge.addSubview(icon)
-        icon.centerXAnchor.constraint(equalTo: badge.centerXAnchor).isActive = true
-        icon.centerYAnchor.constraint(equalTo: badge.centerYAnchor).isActive = true
-        icon.setAccessibilityElement(false)
         let label = NSTextField(labelWithString: category.title)
         let cell = NSTableCellView()
         cell.textField = label

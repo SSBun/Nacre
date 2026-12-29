@@ -1,0 +1,7 @@
+{"id":"settings-icons","version":1,"seq":1,"type":"task.created","at":"2026-12-29T08:35:14.012Z","change":{"status":"pending","planRevision":1}}
+{"id":"settings-icons","version":2,"seq":2,"type":"task.start","at":"2026-12-29T08:35:20.737Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"settings-icons","version":3,"seq":3,"type":"task.describe","at":"2026-12-29T08:36:25.768Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"settings-icons","version":4,"seq":4,"type":"task.result","at":"2026-12-29T08:36:25.922Z","change":{"status":"in_progress","planRevision":1,"targetId":"icons"}}
+{"id":"settings-icons","version":5,"seq":5,"type":"task.note","at":"2026-12-29T08:36:26.063Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"settings-icons","version":6,"seq":6,"type":"task.assess","at":"2026-12-29T08:36:26.229Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"settings-icons","version":7,"seq":7,"type":"task.complete","at":"2026-12-29T08:36:26.744Z","change":{"status":"completed","planRevision":1}}

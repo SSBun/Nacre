@@ -1,0 +1,57 @@
+{
+  "schema": "task/v3",
+  "id": "settings-icons",
+  "title": "调整设置侧栏图标",
+  "version": 7,
+  "updatedAt": "2026-12-29T08:36:26.744Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T08:35:14.012Z",
+  "scope": "NacreSettings 四个图标",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "icons",
+      "description": "采用已确认的 SF Symbols、配色和渐变边缘，核对明暗模式"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单一设置侧栏图标样式调整",
+  "steps": [],
+  "startedAt": "2026-12-29T08:35:20.737Z",
+  "results": {
+    "icons": "swift build 和 git diff --check 通过。以 AppKit 2x 离屏绘制四个20pt图标，深浅背景均可见白色符号、渐变与描边。侧栏保持20pt和8pt间距，阴影仅静态核对。"
+  },
+  "deliverables": [
+    {
+      "id": "sidebar",
+      "kind": "file",
+      "targetIds": [
+        "icons"
+      ],
+      "path": "macOS/Presentation/Settings/NacreSettings.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "完成设置图标调整，未运行单元测试或完整窗口检查。",
+  "required": false,
+  "review": {
+    "reason": "单文件局部视觉调整，未改交互和存储，编译及图标预览核对通过，无额外审核义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Settings/NacreSettings.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "58e6b7c2fdec4df89ad31ad4361e1d1cfae0fa6809d9d0a4f84862715a7fc8c1",
+    "snapshot": "snapshot:settings-icons:58e6b7c2fdec4df89ad31ad4361e1d1cfae0fa6809d9d0a4f84862715a7fc8c1"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T08:36:26.744Z",
+    "evidence": "Completion checks passed for snapshot:settings-icons:58e6b7c2fdec4df89ad31ad4361e1d1cfae0fa6809d9d0a4f84862715a7fc8c1 (not_required)."
+  },
+  "completedAt": "2026-12-29T08:36:26.744Z"
+}
