@@ -1,0 +1,66 @@
+{
+  "schema": "task/v3",
+  "id": "sidebar-spacing",
+  "title": "侧边栏留白分组",
+  "version": 7,
+  "updatedAt": "2026-12-29T14:40:16.102Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T14:38:19.777Z",
+  "alignmentTarget": {
+    "outcome": "让侧边栏通过留白和内容块自然分区。",
+    "doneWhen": [
+      "移除分区横线，组间留白大于组内间距，打开新版应用。"
+    ],
+    "boundaries": [
+      "保留现有入口和交互。"
+    ]
+  },
+  "scope": "侧边栏标题布局",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "ui",
+      "description": "无横线分组并启动"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单处标题间距调整及启动验证",
+  "steps": [],
+  "startedAt": "2026-12-29T14:38:32.223Z",
+  "results": {
+    "ui": "浅色240和深色180独立窗口截图均无分隔线，组内28，组间标题增加留白，保留入口与操作绑定。npm run dev 启动 PID 11810，git diff --check 通过。"
+  },
+  "deliverables": [
+    {
+      "id": "sidebar",
+      "targetIds": [
+        "ui"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "使用标题内边距和组间留白分区，已启动。未运行测试。",
+  "required": false,
+  "review": {
+    "reason": "仅可逆的标题布局变更，导航与点击路由未动，双模式截图确认效果，影响限于侧栏，无强制评审条件。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "0ae4185dd176fb2eec1a7748e303c805fafa6dfa5f17e22ebc0817395af96282",
+    "snapshot": "snapshot:sidebar-spacing:0ae4185dd176fb2eec1a7748e303c805fafa6dfa5f17e22ebc0817395af96282"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T14:40:16.102Z",
+    "evidence": "Completion checks passed for snapshot:sidebar-spacing:0ae4185dd176fb2eec1a7748e303c805fafa6dfa5f17e22ebc0817395af96282 (not_required)."
+  },
+  "completedAt": "2026-12-29T14:40:16.102Z"
+}

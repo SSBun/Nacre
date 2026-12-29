@@ -1,0 +1,106 @@
+{
+  "schema": "task/v3",
+  "id": "sidebar-frames",
+  "title": "侧栏图标逐帧动画",
+  "version": 11,
+  "updatedAt": "2026-12-29T15:10:25.302Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T15:07:40.870Z",
+  "alignmentTarget": {
+    "outcome": "侧边栏图标改用逐帧动画，让图标内部元素动起来。",
+    "doneWhen": [
+      "不同图标有对应动作，播放后恢复原图，打开最新版。"
+    ],
+    "boundaries": [
+      "保留导航悬停、文件树点击、现有布局和减少动态效果设置。"
+    ]
+  },
+  "scope": "侧栏图标绘制",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "ui",
+      "description": "逐帧图标"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "draw",
+      "description": "绘制动画帧",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "检查帧并启动",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-29T15:07:48.536Z",
+  "states": {
+    "draw": {
+      "status": "completed",
+      "startedAt": "2026-12-29T15:07:48.616Z",
+      "result": "逐帧绘制并按图标接入，取帧后调整铅笔和文件夹边界",
+      "finishedAt": "2026-12-29T15:09:56.369Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-29T15:09:56.446Z",
+      "result": "启动成功，连续帧验证图标变化和复原",
+      "finishedAt": "2026-12-29T15:10:24.892Z"
+    }
+  },
+  "results": {
+    "ui": "npm run dev PID 1230，独立窗口悬停及点击取五帧，时钟、星标、连线、画笔和文件夹分别变化并恢复，分区按钮展开成功。减少动态效果检查保留，未切换系统设置。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "sidebar",
+      "targetIds": [
+        "ui"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "change": "modified"
+    },
+    {
+      "id": "frames",
+      "targetIds": [
+        "ui"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/SidebarIconPlayback.swift",
+      "change": "created"
+    }
+  ],
+  "summary": "使用模板逐帧绘制替代回弹，已启动，未运行单元测试。",
+  "required": false,
+  "review": {
+    "reason": "仅控件局部短时图像替换，取消和还原限于原控件，不改数据或导航。连续取帧确认复原，影响可恢复，无评审义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/SidebarIconPlayback.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "b079b598a8c501cee18006af647254676f7a3d22b187dee91e1d076ca01b4cbc",
+    "snapshot": "snapshot:sidebar-frames:b079b598a8c501cee18006af647254676f7a3d22b187dee91e1d076ca01b4cbc"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T15:10:25.302Z",
+    "evidence": "Completion checks passed for snapshot:sidebar-frames:b079b598a8c501cee18006af647254676f7a3d22b187dee91e1d076ca01b4cbc (not_required)."
+  },
+  "completedAt": "2026-12-29T15:10:25.302Z"
+}

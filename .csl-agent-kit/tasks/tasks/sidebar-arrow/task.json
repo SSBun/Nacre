@@ -1,0 +1,66 @@
+{
+  "schema": "task/v3",
+  "id": "sidebar-arrow",
+  "title": "折叠分区常显箭头",
+  "version": 7,
+  "updatedAt": "2026-12-29T14:44:53.552Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T14:43:11.023Z",
+  "alignmentTarget": {
+    "outcome": "侧边栏分区折叠后持续显示展开箭头。",
+    "doneWhen": [
+      "鼠标移开后箭头仍可见，点击能展开，启动最新版。"
+    ],
+    "boundaries": [
+      "保留无分隔线布局和文件树交互。"
+    ]
+  },
+  "scope": "侧栏折叠提示",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "ui",
+      "description": "折叠常显箭头"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单一折叠控件显示调整",
+  "steps": [],
+  "startedAt": "2026-12-29T14:43:26.087Z",
+  "results": {
+    "ui": "独立侧栏截图确认折叠后5个非空分区同时显示右箭头，展开时朝下，空置顶不显示，文件夹箭头和无分隔线布局保留。首行原生按钮 performClick 后6行变10行，展开状态true。npm run dev 成功 PID 48239。"
+  },
+  "deliverables": [
+    {
+      "id": "sidebar",
+      "targetIds": [
+        "ui"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "分区箭头常显，已启动新版，未运行测试套件。",
+  "required": false,
+  "review": {
+    "reason": "局部可逆的原生行样式调整，未改文件操作及选中路由，截图与按钮点击确认效果，无强制评审条件。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "34e365a6f5f49c7811eab103add9352807d66240d00ba730830435f2332a5337",
+    "snapshot": "snapshot:sidebar-arrow:34e365a6f5f49c7811eab103add9352807d66240d00ba730830435f2332a5337"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T14:44:53.552Z",
+    "evidence": "Completion checks passed for snapshot:sidebar-arrow:34e365a6f5f49c7811eab103add9352807d66240d00ba730830435f2332a5337 (not_required)."
+  },
+  "completedAt": "2026-12-29T14:44:53.552Z"
+}

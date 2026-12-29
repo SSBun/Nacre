@@ -1,0 +1,131 @@
+{
+  "schema": "task/v3",
+  "id": "sidebar-ui-preview",
+  "title": "侧边栏分区预览",
+  "version": 11,
+  "updatedAt": "2026-12-29T14:32:10.678Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T14:28:04.772Z",
+  "alignmentTarget": {
+    "outcome": "重构 Nacre 左侧边栏，让你能在应用内验证分区和视觉效果。",
+    "doneWhen": [
+      "现有文件浏览入口与新增功能分区清晰可辨。",
+      "思维导图和 Excalidraw 画板有可识别的预览入口。"
+    ],
+    "boundaries": [
+      "保留现有操作，不接入新业务功能。"
+    ]
+  },
+  "scope": "AppKit 侧边栏展示与文案",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "ui",
+      "description": "侧边栏分区与创作预览"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "layout",
+      "description": "分区与样式",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "构建与查看布局",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-29T14:28:16.515Z",
+  "states": {
+    "layout": {
+      "status": "completed",
+      "startedAt": "2026-12-29T14:28:16.592Z",
+      "result": "分区和预览行已接入，Swift 构建通过",
+      "finishedAt": "2026-12-29T14:29:19.786Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-29T14:29:19.865Z",
+      "result": "构建和两种宽度截图检查通过",
+      "finishedAt": "2026-12-29T14:32:10.196Z"
+    }
+  },
+  "results": {
+    "ui": "swift build --product Nacre 和 plutil 均通过。独立窗口加载当前 LibrarySidebar，240 浅色与 180 深色均显示阅读、创作工具预览和文件夹，两个工具标题完整。沿用 status 禁止选择，原有目标和拖放路由保留。未在完整主窗口操作。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "file0",
+      "targetIds": [
+        "ui"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file1",
+      "targetIds": [
+        "ui"
+      ],
+      "kind": "file",
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "change": "modified"
+    },
+    {
+      "id": "file2",
+      "targetIds": [
+        "ui"
+      ],
+      "kind": "file",
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "change": "modified"
+    },
+    {
+      "id": "file3",
+      "targetIds": [
+        "ui"
+      ],
+      "kind": "file",
+      "path": ".csl-agent-kit/tasks/tasks/sidebar-ui-preview/artifacts/sidebar.png",
+      "change": "created"
+    }
+  ],
+  "summary": "阅读与创作工具分区已显示。预览行不接业务，独立窗口验证两种宽度，未运行测试。",
+  "required": false,
+  "review": {
+    "reason": "局部可逆的展示调整，现有树负责导航，预览行由既有不可选状态隔离，无业务写入，截图和编译已确认展示范围，无强制评审条件。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": ".csl-agent-kit/tasks/tasks/sidebar-ui-preview/artifacts/sidebar.png"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      },
+      {
+        "file": "macOS/Resources/en.lproj/Localizable.strings"
+      },
+      {
+        "file": "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "a08eaec6f5936881de6f7ba8951c996509143568cb1bcc3815aff8040968b1a4",
+    "snapshot": "snapshot:sidebar-ui-preview:a08eaec6f5936881de6f7ba8951c996509143568cb1bcc3815aff8040968b1a4"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T14:32:10.678Z",
+    "evidence": "Completion checks passed for snapshot:sidebar-ui-preview:a08eaec6f5936881de6f7ba8951c996509143568cb1bcc3815aff8040968b1a4 (not_required)."
+  },
+  "completedAt": "2026-12-29T14:32:10.678Z"
+}

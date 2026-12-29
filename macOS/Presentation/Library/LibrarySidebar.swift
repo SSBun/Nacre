@@ -152,15 +152,29 @@ final class LibrarySidebar: NSViewController {
         outline.headerView = nil
         outline.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
         outline.backgroundColor = .clear
+        outline.wantsLayer = true
         outline.style = .sourceList
-        outline.rowHeight = 31
+        outline.selectionHighlightStyle = .none
+        outline.rowHeight = 38
         outline.indentationPerLevel = 13
         outline.delegate = self
         outline.dataSource = self
+        outline.target = self
+        outline.action = #selector(animateClickedIcon(_:))
         outline.onMenu = { [weak self] row in self?.menu(for: row) }
         outline.registerForDraggedTypes([dragType, tagType, .fileURL])
         outline.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
         outline.setAccessibilityLabel(String(localized: "Library Sources"))
+    }
+
+    /// Uses the clicked row so keyboard selection and tree restoration stay quiet.
+    @objc private func animateClickedIcon(_ sender: NSOutlineView) {
+        let index = sender.clickedRow
+        guard index >= 0, index < sender.numberOfRows,
+              let row = sender.rowView(atRow: index, makeIfNecessary: false) as? SourceHoverRow,
+              row.animatesOnClick,
+              let content = sender.view(atColumn: 0, row: index, makeIfNecessary: false) as? SourceRowView else { return }
+        animateSidebarIcon(content.icon)
     }
 
     func setScanning(_ scanning: Bool) {
@@ -171,7 +185,8 @@ final class LibrarySidebar: NSViewController {
     }
 
     private func footerButton(_ symbol: String, title: String, action: Selector) -> NSButton {
-        let button = NSButton(image: LibraryInk.image(symbol) ?? NSImage(), target: self, action: action)
+        let button = SidebarButton(image: LibraryInk.image(symbol) ?? NSImage(), target: self, action: action)
+        button.symbol = symbol
         button.bezelStyle = .accessoryBarAction
         button.showsBorderOnlyWhileMouseInside = true
         button.symbolConfiguration = .init(pointSize: 15, weight: .medium)
@@ -257,14 +272,22 @@ final class LibrarySidebar: NSViewController {
                 LibrarySource(String(localized: "Home"), .artifacts(0), symbol: "house"),
                 LibrarySource(String(localized: "Inbox"), .artifacts(1), symbol: "tray"),
                 LibrarySource(String(localized: "Updated"), .artifacts(2), symbol: "arrow.triangle.2.circlepath"),
-                LibrarySource(String(localized: "All Documents"), .all, symbol: "square.stack"),
+                LibrarySource(String(localized: "All Documents"), .all, symbol: "square.stack")
+            ]),
+            LibrarySource(String(localized: "Reading"), .heading, children: [
                 LibrarySource(String(localized: "Favorites"), .favorites, symbol: "star"),
                 LibrarySource(String(localized: "Recent Reading"), .recent, symbol: "clock"),
                 LibrarySource(String(localized: "Read Later"), .later, symbol: "bookmark")
             ]),
+            LibrarySource(String(localized: "Creative Tools"), .heading, children: [
+                LibrarySource(String(localized: "Mind Maps"), .status, symbol: "point.3.connected.trianglepath.dotted"),
+                LibrarySource("Excalidraw", .status, symbol: "pencil.and.outline")
+            ]),
             LibrarySource(String(localized: "Folders"), .heading, children: roots.map(LibrarySource.init(folder:)))
         ]
         sources.first?.section = "library"
+        sources[1].section = "reading"
+        sources[2].section = "creative"
         sources.last?.section = "folders"
         let pins = LibrarySource(String(localized: "Pinned"), .heading, children: organization.pins.map {
             LibrarySource($0.title, $0.isDirectory ? .folder($0.path) : .file($0.path), symbol: $0.isDirectory ? "folder" : "doc")
@@ -647,10 +670,13 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
         return node.invalidated || !node.children.isEmpty
     }
 
-    func outlineView(_ outlineView: NSOutlineView, isGroupItem item: Any) -> Bool {
-        (item as? LibrarySource)?.destination == .heading
+    /// Reserves extra space above each navigation block without adding spacer rows.
+    func outlineView(_ outlineView: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat {
+        guard let node = item as? LibrarySource, node.destination == .heading else { return outlineView.rowHeight }
+        return node.section == "library" ? 28 : 42
     }
 
+    // Standard outline rows keep the native disclosure button visible without hover.
     func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool {
         guard let node = item as? LibrarySource else { return false }
         return node.destination != .heading && node.destination != .status
@@ -658,44 +684,70 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
 
     func outlineView(_ outlineView: NSOutlineView, rowViewForItem item: Any) -> NSTableRowView? {
         guard let node = item as? LibrarySource else { return nil }
+        let id = NSUserInterfaceItemIdentifier("SourceHoverRow")
+        let row = outlineView.makeView(withIdentifier: id, owner: self) as? SourceHoverRow ?? SourceHoverRow()
+        row.identifier = id
+        row.showsHighlight = node.destination != .heading && node.destination != .status
         switch node.destination {
-        case .folder, .file:
-            let id = NSUserInterfaceItemIdentifier("SourceHoverRow")
-            let row = outlineView.makeView(withIdentifier: id, owner: self) as? SourceHoverRow ?? SourceHoverRow()
-            row.identifier = id
-            return row
-        default: return nil
+        case .file, .folder:
+            row.animatesOnClick = (outlineView.parent(forItem: node) as? LibrarySource)?.section != "pins"
+        default:
+            row.animatesOnClick = false
         }
+        return row
     }
 
     func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
         guard let node = item as? LibrarySource else { return nil }
         let label = NSTextField(labelWithString: node.title)
         label.lineBreakMode = .byTruncatingTail
-        if node.destination == .heading || node.destination == .status {
-            label.font = .systemFont(ofSize: 11, weight: .bold)
+        if node.destination == .heading {
+            label.font = .systemFont(ofSize: 11, weight: .semibold)
             label.textColor = .secondaryLabelColor
+            let header = NSStackView(views: [label])
+            header.spacing = 4
+            header.alignment = .centerY
             if node.children.isEmpty, node.section == "pins" || node.section == "folders" {
                 let symbol = node.section == "pins" ? "pin" : "folder"
-                let hint = NSImageView(image: LibraryInk.image(symbol) ?? NSImage())
+                let hint = SidebarSymbolView(image: LibraryInk.image(symbol) ?? NSImage())
+                hint.symbol = symbol
                 hint.contentTintColor = .secondaryLabelColor
                 hint.setAccessibilityElement(false)
-                let header = NSStackView(views: [hint, label, NSView()])
-                header.spacing = 4
-                header.alignment = .centerY
-                return header
+                header.addArrangedSubview(hint)
             }
+            if node.section == "creative" {
+                let badge = NSTextField(labelWithString: String(localized: "Preview"))
+                badge.font = .systemFont(ofSize: 10, weight: .medium)
+                badge.textColor = .secondaryLabelColor
+                header.addArrangedSubview(badge)
+            }
+            header.addArrangedSubview(NSView())
+            return header
+        }
+        if node.destination == .status && node.symbol.isEmpty {
+            label.textColor = .secondaryLabelColor
             return label
         }
-        let content = SourceRowView(label: label)
+        let content = SourceRowView(label: label, symbol: node.symbol)
         content.icon.image = LibraryInk.image(node.symbol)
         switch node.destination {
+        case .status:
+            label.textColor = .secondaryLabelColor
+            content.icon.contentTintColor = node.title == "Excalidraw" ? .systemOrange : .systemIndigo
+            content.toolTip = String(localized: "Preview")
+            content.setAccessibilityEnabled(false)
+        case .favorites: content.icon.contentTintColor = .systemOrange
+        case .later: content.icon.contentTintColor = .systemTeal
+        case .artifacts(0): content.icon.contentTintColor = .controlAccentColor
         case .folder(let path):
             content.toolTip = path
             if let color = organization.colors[path], LibraryPalette.colors.indices.contains(color) {
                 content.icon.contentTintColor = LibraryPalette.colors[color]
             }
-            if outlineView.isItemExpanded(node) { content.icon.image = Self.openFolderImage }
+            if outlineView.isItemExpanded(node) {
+                content.icon.symbol = "folder.open"
+                content.icon.image = Self.openFolderImage
+            }
         case .tag(let id):
             if let tag = organization.tags.first(where: { $0.id == id }) {
                 content.icon.contentTintColor = LibraryPalette.colors[tag.color]
@@ -726,6 +778,27 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
             if child.invalidated || child.needsLoading { loadChildren(of: child, path: path) }
             resumeInvalidatedChildren(of: child)
         }
+    }
+
+    func outlineViewItemWillExpand(_ notification: Notification) {
+        animateSectionChange(notification)
+    }
+
+    func outlineViewItemWillCollapse(_ notification: Notification) {
+        animateSectionChange(notification)
+    }
+
+    /// Blends the old and new layouts only for visible section changes.
+    private func animateSectionChange(_ notification: Notification) {
+        guard !isUpdating, outline.window?.isVisible == true,
+              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+              let node = notification.userInfo?["NSObject"] as? LibrarySource,
+              node.section != nil else { return }
+        let transition = CATransition()
+        transition.type = .fade
+        transition.duration = 0.18
+        transition.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        outline.layer?.add(transition, forKey: "sectionChange")
     }
 
     func outlineViewItemDidExpand(_ notification: Notification) {
@@ -763,7 +836,10 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
         let row = outline.row(forItem: node)
         guard row >= 0,
               let view = outline.view(atColumn: 0, row: row, makeIfNecessary: false) as? SourceRowView else { return }
-        view.icon.image = outline.isItemExpanded(node) ? Self.openFolderImage : LibraryInk.image(node.symbol)
+        let expanded = outline.isItemExpanded(node)
+        view.icon.playback.stop()
+        view.icon.symbol = expanded ? "folder.open" : node.symbol
+        view.icon.image = expanded ? Self.openFolderImage : LibraryInk.image(node.symbol)
     }
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
@@ -793,14 +869,52 @@ private final class SidebarSurface: NSView {
     }
 }
 
+/// Plays a single effect without changing the icon's frame or hit area.
+@MainActor
+private func animateSidebarIcon(_ view: NSView) {
+    guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+    if let icon = view as? SidebarSymbolView {
+        icon.playback.play(icon, image: \.image, symbol: icon.symbol)
+    } else if let button = view as? SidebarButton {
+        button.playback.play(button, image: \.image, symbol: button.symbol)
+    } else if view is NSButton {
+        view.wantsLayer = true
+        let nudge = CAKeyframeAnimation(keyPath: "transform.translation.x")
+        nudge.calculationMode = .discrete
+        nudge.values = [0, 0.5, 1, 1.5, 2, 1.5, 1, 0.5, 0]
+        nudge.duration = 0.27
+        view.layer?.add(nudge, forKey: "disclosureHint")
+    }
+}
+
+/// Tracks the full footer button, including the padding around its image.
+private final class SidebarButton: NSButton {
+    let playback = SidebarIconPlayback()
+    var symbol = ""
+    private lazy var hoverArea = NSTrackingArea(rect: .zero, options: [.inVisibleRect, .activeInKeyWindow, .mouseEnteredAndExited],
+                                                owner: self, userInfo: nil)
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window != nil, !trackingAreas.contains(hoverArea) { addTrackingArea(hoverArea) }
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        super.mouseEntered(with: event)
+        animateSidebarIcon(self)
+    }
+}
+
 private final class SourceHoverRow: NSTableRowView {
+    var showsHighlight = true
+    var animatesOnClick = false
     private let highlight = CALayer()
     private var hovered = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        highlight.cornerRadius = 7
+        highlight.cornerRadius = 9
         highlight.opacity = 0
         layer?.insertSublayer(highlight, at: 0)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.inVisibleRect, .activeInKeyWindow, .mouseEnteredAndExited],
@@ -812,6 +926,11 @@ private final class SourceHoverRow: NSTableRowView {
     override func layout() {
         super.layout()
         highlight.frame = bounds.insetBy(dx: 5, dy: 1)
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateHighlight(animated: false)
     }
 
     override func updateTrackingAreas() {
@@ -827,11 +946,26 @@ private final class SourceHoverRow: NSTableRowView {
     }
 
     override var isSelected: Bool { didSet { updateHighlight(animated: false) } }
-    override func mouseEntered(with event: NSEvent) { hovered = true; updateHighlight(animated: true) }
+    override func mouseEntered(with event: NSEvent) {
+        hovered = true
+        updateHighlight(animated: true)
+        guard !animatesOnClick else { return }
+        for child in subviews {
+            if let stack = child as? NSStackView {
+                stack.arrangedSubviews.forEach { animateSidebarIcon($0) }
+            } else if child is NSButton {
+                animateSidebarIcon(child)
+            }
+        }
+    }
     override func mouseExited(with event: NSEvent) { hovered = false; updateHighlight(animated: true) }
 
     private func updateHighlight(animated: Bool) {
-        let opacity: Float = hovered && !isSelected ? 1 : 0
+        let opacity: Float = isSelected ? 1 : (showsHighlight && hovered ? 0.45 : 0)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            let alpha: CGFloat = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? 0.24 : 0.14
+            highlight.backgroundColor = NSColor.labelColor.withAlphaComponent(alpha).cgColor
+        }
         if isSelected || window == nil { highlight.removeAnimation(forKey: "opacity") }
         guard highlight.opacity != opacity else { return }
         if animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
@@ -845,25 +979,44 @@ private final class SourceHoverRow: NSTableRowView {
         }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        effectiveAppearance.performAsCurrentDrawingAppearance { highlight.backgroundColor = NSColor.quaternaryLabelColor.cgColor }
         highlight.opacity = opacity
         CATransaction.commit()
     }
 }
 
-private final class SourceRowView: NSStackView {
-    let icon = NSImageView()
+/// Expanded folders replace their symbol with a custom drawing.
+private final class SidebarSymbolView: NSImageView {
+    let playback = SidebarIconPlayback()
+    var symbol = ""
+}
 
-    init(label: NSTextField) {
+private final class SourceRowView: NSStackView {
+    let icon = SidebarSymbolView()
+
+    static func iconSize(for symbol: String) -> CGFloat {
+        switch symbol {
+        case "bookmark": 17
+        case "point.3.connected.trianglepath.dotted": 22
+        default: 19
+        }
+    }
+
+    init(label: NSTextField, symbol: String) {
         super.init(frame: .zero)
+        icon.symbol = symbol
         icon.contentTintColor = .labelColor
         icon.imageScaling = .scaleProportionallyUpOrDown
-        icon.widthAnchor.constraint(equalToConstant: 19).isActive = true
-        icon.heightAnchor.constraint(equalToConstant: 19).isActive = true
+        // Compensate for the tall bookmark and the sparse triangular glyph.
+        let size = Self.iconSize(for: symbol)
+        let inset = (19 - size) / 2
+        icon.widthAnchor.constraint(equalToConstant: size).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: size).isActive = true
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        spacing = 6
+        label.font = .systemFont(ofSize: 13, weight: .regular)
+        spacing = 11
         alignment = .centerY
         addArrangedSubview(icon)
+        setCustomSpacing(11 + inset, after: icon)
         addArrangedSubview(label)
     }
 
@@ -873,9 +1026,36 @@ private final class SourceRowView: NSStackView {
 private final class SourceOutline: NSOutlineView {
     var onMenu: ((Int) -> NSMenu?)?
 
+    private var disclosureInset: CGFloat { bounds.width < 200 ? 12 : 20 }
+
+    private func contentOrigin(forRow row: Int) -> CGFloat {
+        let node = item(atRow: row) as? LibrarySource
+        let leading: CGFloat = switch node?.destination {
+        case .folder, .file: 28
+        case .status where node?.symbol.isEmpty == true: 28
+        default: 20
+        }
+        return leading + CGFloat(max(0, level(forRow: row) - 1)) * indentationPerLevel
+    }
+
+    /// Aligns headings with top-level icons while retaining each folder's indentation.
+    override func frameOfCell(atColumn column: Int, row: Int) -> NSRect {
+        var frame = super.frameOfCell(atColumn: column, row: row)
+        guard column == 0, row >= 0, let node = item(atRow: row) as? LibrarySource else { return frame }
+        frame.origin.x = contentOrigin(forRow: row) + (19 - SourceRowView.iconSize(for: node.symbol)) / 2
+        frame.size.width = max(0, bounds.width - frame.minX - (node.section == nil ? 16 : disclosureInset + 15))
+        return frame
+    }
+
     override func frameOfOutlineCell(atRow row: Int) -> NSRect {
-        let frame = super.frameOfOutlineCell(atRow: row)
-        guard case .folder = (item(atRow: row) as? LibrarySource)?.destination, frame.height > 8 else { return frame }
+        var frame = super.frameOfOutlineCell(atRow: row)
+        guard row >= 0, frame.width > 0, let node = item(atRow: row) as? LibrarySource else { return frame }
+        if node.section != nil {
+            frame.origin.x = bounds.width - disclosureInset - frame.width
+            return frame
+        }
+        frame.origin.x = contentOrigin(forRow: row) - frame.width
+        guard case .folder = node.destination, frame.height > 8 else { return frame }
         // AppKit draws the disclosure glyph relative to the button's top edge.
         return frame.insetBy(dx: 0, dy: max(0, (frame.height - 19) / 2))
     }

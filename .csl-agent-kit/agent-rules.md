@@ -1,0 +1,2 @@
+- Before starting a major Nacre update, inspect Git status and commit pending in-scope code as a local checkpoint. Preserve unrelated changes and staging, skip empty commits, and verify the checkpoint before editing.
+- Use consistent, purposeful interaction and transition animations throughout Nacre. Prefer native macOS motion and SF Symbols effects, respect Reduce Motion, and keep controls responsive during transitions.

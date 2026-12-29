@@ -1,0 +1,66 @@
+{
+  "schema": "task/v3",
+  "id": "sidebar-align",
+  "title": "参考图侧栏对齐",
+  "version": 7,
+  "updatedAt": "2026-12-29T15:03:58.225Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T15:00:55.838Z",
+  "alignmentTarget": {
+    "outcome": "按参考图对齐侧边栏分区标题、图标和文字。",
+    "doneWhen": [
+      "分区标题与图标列左缘对齐，分区箭头靠右常显，导航文字对齐，打开新版应用。"
+    ],
+    "boundaries": [
+      "保留文件树层级、现有动效和操作，仅调整布局。"
+    ]
+  },
+  "scope": "侧栏列位置",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "ui",
+      "description": "对齐并启动"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "统一侧栏行几何布局",
+  "steps": [],
+  "startedAt": "2026-12-29T15:01:05.907Z",
+  "results": {
+    "ui": "独立窗口240与180截图确认标题及图标列左缘20，文字50，分区箭头右置，窄宽显示完整标题。按钮点击6行变10行，开合有transition。npm run dev PID 80518。"
+  },
+  "deliverables": [
+    {
+      "id": "sidebar",
+      "targetIds": [
+        "ui"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "侧栏分区右箭头与左列对齐，已启动，未运行单元测试。",
+  "required": false,
+  "review": {
+    "reason": "局部可逆布局调整，原生按钮与文件操作路由保留，截图和点击验证已覆盖目标，无评审义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "d618ff639c8fd1bab104dd1da5f5e773da541c148e00d0d74a6f9f7b0a300632",
+    "snapshot": "snapshot:sidebar-align:d618ff639c8fd1bab104dd1da5f5e773da541c148e00d0d74a6f9f7b0a300632"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T15:03:58.225Z",
+    "evidence": "Completion checks passed for snapshot:sidebar-align:d618ff639c8fd1bab104dd1da5f5e773da541c148e00d0d74a6f9f7b0a300632 (not_required)."
+  },
+  "completedAt": "2026-12-29T15:03:58.225Z"
+}

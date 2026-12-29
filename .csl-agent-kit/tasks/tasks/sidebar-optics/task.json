@@ -1,0 +1,66 @@
+{
+  "schema": "task/v3",
+  "id": "sidebar-optics",
+  "title": "侧栏图标视觉尺寸",
+  "version": 7,
+  "updatedAt": "2026-12-29T15:15:50.536Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T15:14:01.086Z",
+  "alignmentTarget": {
+    "outcome": "让截图中阅读、创作工具和标签图标的视觉大小更协调。",
+    "doneWhen": [
+      "缩小偏高的书签，放大偏小的思维导图，核对相邻图标和动画帧，打开新版应用。"
+    ],
+    "boundaries": [
+      "保留图标列、文字对齐和交互方式。"
+    ]
+  },
+  "scope": "侧栏图标光学校正",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "ui",
+      "description": "图标光学对齐"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "调整图标尺寸",
+  "steps": [],
+  "startedAt": "2026-12-29T15:14:09.054Z",
+  "results": {
+    "ui": "独立窗口对照原图、静止和中间帧，书签17与思维导图22，图标中心和文字起点对齐。npm run dev 启动39791，diff检查通过。"
+  },
+  "deliverables": [
+    {
+      "id": "sidebar",
+      "targetIds": [
+        "ui"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "两枚图标校正，开发版已启动，未运行单元测试。",
+  "required": false,
+  "review": {
+    "reason": "可逆局部图标布局，未改操作，直接对比截图确认目标，无评审义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "99996315b35f5a72a2b74a706f23d4d6960f3867d65b34aff1b02bfaf7a9786b",
+    "snapshot": "snapshot:sidebar-optics:99996315b35f5a72a2b74a706f23d4d6960f3867d65b34aff1b02bfaf7a9786b"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T15:15:50.536Z",
+    "evidence": "Completion checks passed for snapshot:sidebar-optics:99996315b35f5a72a2b74a706f23d4d6960f3867d65b34aff1b02bfaf7a9786b (not_required)."
+  },
+  "completedAt": "2026-12-29T15:15:50.536Z"
+}

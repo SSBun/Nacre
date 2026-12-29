@@ -1,0 +1,51 @@
+{
+  "schema": "task/v3",
+  "id": "launch-sidebar-dev",
+  "title": "打开侧边栏开发版",
+  "version": 6,
+  "updatedAt": "2026-12-29T14:36:47.590Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T14:36:03.778Z",
+  "alignmentTarget": {
+    "outcome": "打开当前工作区的最新版 Nacre。",
+    "doneWhen": [
+      "执行 `npm run dev`，确认新构建的应用已启动。"
+    ],
+    "boundaries": [
+      "不改动产品代码，不强制退出已有实例。"
+    ]
+  },
+  "scope": "npm run dev",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "run",
+      "description": "启动开发版"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单次开发启动",
+  "steps": [],
+  "startedAt": "2026-12-29T14:36:10.816Z",
+  "results": {
+    "run": "npm run dev 成功，开发包进程 PID 86170，旧 PID 4423 已替换。"
+  },
+  "childVersions": {},
+  "summary": "已启动开发版，未检查窗口交互。",
+  "required": false,
+  "review": {
+    "reason": "仅执行已有本地启动脚本，正常退出旧实例，可重复启动，无代码修改，已核对进程路径，无评审义务。",
+    "status": "not_required",
+    "files": [],
+    "planRevision": 1,
+    "fingerprint": "68b51796073f2740c5aa29f48aab7a12021c3b25a23669c535961f5f530f8754",
+    "snapshot": "snapshot:launch-sidebar-dev:68b51796073f2740c5aa29f48aab7a12021c3b25a23669c535961f5f530f8754"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T14:36:47.590Z",
+    "evidence": "Completion checks passed for snapshot:launch-sidebar-dev:68b51796073f2740c5aa29f48aab7a12021c3b25a23669c535961f5f530f8754 (not_required)."
+  },
+  "completedAt": "2026-12-29T14:36:47.590Z"
+}

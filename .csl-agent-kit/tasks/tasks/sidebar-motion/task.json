@@ -1,0 +1,106 @@
+{
+  "schema": "task/v3",
+  "id": "sidebar-motion",
+  "title": "侧栏动效与项目设计规则",
+  "version": 11,
+  "updatedAt": "2026-12-29T14:54:41.102Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T14:50:49.186Z",
+  "alignmentTarget": {
+    "outcome": "为侧边栏图标和分区开合加入原生动画，并将交互与转场动画写入 Nacre 项目设计规则。",
+    "doneWhen": [
+      "鼠标进入侧边栏各行或按钮时图标播放动画，分区展开与收起平滑过渡，项目规则可加载，打开最新版。"
+    ],
+    "boundaries": [
+      "保留常显箭头和现有操作，尊重系统减少动态效果设置。"
+    ]
+  },
+  "scope": "侧栏动效和项目规则",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "motion",
+      "description": "悬停、开合及项目规则"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "implement",
+      "description": "加入动效和规则",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "验证加载与运行",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-29T14:51:05.934Z",
+  "states": {
+    "implement": {
+      "status": "completed",
+      "startedAt": "2026-12-29T14:51:07.193Z",
+      "result": "侧栏图标动效、分区淡化和项目规则已写入，开发构建成功。",
+      "finishedAt": "2026-12-29T14:53:30.685Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-29T14:53:30.765Z",
+      "result": "独立窗口悬停取帧，开合动画和规则加载验证通过",
+      "finishedAt": "2026-12-29T14:54:39.877Z"
+    }
+  },
+  "results": {
+    "motion": "npm run dev 成功，PID 43401。独立 AppKit 窗口模拟进入普通行、标题、文件夹和底部按钮，连续截图显示首页符号缩放回弹，箭头和两按钮记录 sidebarPulse，展开和收起均记录 transition，点击后6行变10行。减少动态效果由两处入口判断，未切换系统设置。规则钩子 active，加载器输出按内置、用户、项目顺序，末行含新增规则。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "sidebar",
+      "targetIds": [
+        "motion"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "change": "modified"
+    },
+    {
+      "id": "rules",
+      "targetIds": [
+        "motion"
+      ],
+      "kind": "file",
+      "path": ".csl-agent-kit/agent-rules.md",
+      "change": "modified"
+    }
+  ],
+  "summary": "侧栏加入悬停和分区淡化。项目规则下次会话生效。未逐个手动悬停。",
+  "required": false,
+  "review": {
+    "reason": "项目视觉约定和侧栏临时动画均可逆，不改变操作、数据或授权策略，沿用原生开合事件。已检查截图、事件和规则加载，无其他评审义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": ".csl-agent-kit/agent-rules.md"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "032439b5a1b72c8bb04ced147898543f23ddfdd91c4eb4cc8645ea6ddecb9c9a",
+    "snapshot": "snapshot:sidebar-motion:032439b5a1b72c8bb04ced147898543f23ddfdd91c4eb4cc8645ea6ddecb9c9a"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T14:54:41.102Z",
+    "evidence": "Completion checks passed for snapshot:sidebar-motion:032439b5a1b72c8bb04ced147898543f23ddfdd91c4eb4cc8645ea6ddecb9c9a (not_required)."
+  },
+  "completedAt": "2026-12-29T14:54:41.102Z"
+}

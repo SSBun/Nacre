@@ -1,0 +1,66 @@
+{
+  "schema": "task/v3",
+  "id": "sidebar-click-motion",
+  "title": "区分导航悬停与文件点击动效",
+  "version": 7,
+  "updatedAt": "2026-12-29T14:57:23.504Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T14:55:52.452Z",
+  "alignmentTarget": {
+    "outcome": "上方导航图标悬停播放动画，下方文件和文件夹图标仅点击时播放。",
+    "doneWhen": [
+      "划过文件树时图标保持静止，点击有反馈，创作工具和标签仍响应悬停，打开新版应用。"
+    ],
+    "boundaries": [
+      "保留行高亮、分区开合和文件操作。"
+    ]
+  },
+  "scope": "侧栏动效触发",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "ui",
+      "description": "按区域分配动效"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "调整侧栏图标触发条件",
+  "steps": [],
+  "startedAt": "2026-12-29T14:56:03.334Z",
+  "results": {
+    "ui": "npm run dev PID 67664。独立窗口模拟鼠标进入文件夹无动画，点击选中16行并触发sidebarPulse；取帧确认思维导图回弹，标签行仍走同一悬停路径，开合仍有transition。文件与文件夹复用同一条件，固定区例外。"
+  },
+  "deliverables": [
+    {
+      "id": "sidebar",
+      "targetIds": [
+        "ui"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "文件树改为单击反馈，导航保留悬停。未运行单元测试。",
+  "required": false,
+  "review": {
+    "reason": "可逆显示触发条件调整，不改选中与文件操作，直接观察鼠标点击和悬停结果，影响局限图标，无评审义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "1aa0b20803cc98cc9be9cf1b28cf4824441907784f42e7fd20472f6557f9d483",
+    "snapshot": "snapshot:sidebar-click-motion:1aa0b20803cc98cc9be9cf1b28cf4824441907784f42e7fd20472f6557f9d483"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T14:57:23.504Z",
+    "evidence": "Completion checks passed for snapshot:sidebar-click-motion:1aa0b20803cc98cc9be9cf1b28cf4824441907784f42e7fd20472f6557f9d483 (not_required)."
+  },
+  "completedAt": "2026-12-29T14:57:23.504Z"
+}

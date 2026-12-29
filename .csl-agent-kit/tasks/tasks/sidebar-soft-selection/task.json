@@ -1,0 +1,66 @@
+{
+  "schema": "task/v3",
+  "id": "sidebar-soft-selection",
+  "title": "半透明侧栏选中行",
+  "version": 7,
+  "updatedAt": "2026-12-29T15:18:24.253Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T15:16:38.267Z",
+  "alignmentTarget": {
+    "outcome": "增加侧边栏选中行的内边距，改用半透明高亮。",
+    "doneWhen": [
+      "文件夹箭头与背景边缘有明显间距，深浅模式选中内容清晰，打开新版应用。"
+    ],
+    "boundaries": [
+      "保留导航对齐、文件树层级和现有操作。"
+    ]
+  },
+  "scope": "侧栏选中绘制",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "ui",
+      "description": "半透明选中和内边距"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "侧栏选中行布局绘制",
+  "steps": [],
+  "startedAt": "2026-12-29T15:16:48.165Z",
+  "results": {
+    "ui": "独立窗口深浅两种模式点击选中第16行，截图显示半透明中性背景、箭头内边距和清晰文字，层级缩进保留。npm run dev PID 56851。"
+  },
+  "deliverables": [
+    {
+      "id": "sidebar",
+      "targetIds": [
+        "ui"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "选中行半透明并加大内边距，已启动，未运行单元测试。",
+  "required": false,
+  "review": {
+    "reason": "可逆局部高亮样式，选中操作和路由保留，实际点击截图验证，无评审义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "af7a1d0716b26e192d38f876ee2bdf7b931418e1259a4b7ba6f1b068e3063bd0",
+    "snapshot": "snapshot:sidebar-soft-selection:af7a1d0716b26e192d38f876ee2bdf7b931418e1259a4b7ba6f1b068e3063bd0"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T15:18:24.253Z",
+    "evidence": "Completion checks passed for snapshot:sidebar-soft-selection:af7a1d0716b26e192d38f876ee2bdf7b931418e1259a4b7ba6f1b068e3063bd0 (not_required)."
+  },
+  "completedAt": "2026-12-29T15:18:24.253Z"
+}
