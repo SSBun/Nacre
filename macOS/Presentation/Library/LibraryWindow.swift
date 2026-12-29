@@ -255,6 +255,12 @@ package final class LibraryWindow: NSWindowController {
     private func installActions() {
         fileMenu.report = { [weak self] in self?.showAlert($0) }
         fileMenu.submit = { [weak self] in self?.performFileRequest($0) }
+        sidebar.onRename = { [weak self] item, name in
+            do {
+                let request = try LibraryFileRequest(.move, item: item, parent: item.url.deletingLastPathComponent(), name: name)
+                self?.performFileRequest(request)
+            } catch { self?.showAlert(error.localizedDescription) }
+        }
         sidebar.onTransfer = { [weak self] item, folder, copy in
             self?.fileMenu.transfer(item, to: folder, copy: copy)
         }

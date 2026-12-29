@@ -36,7 +36,9 @@ final class LibrarySource: NSObject {
             switch entry.fileKind {
             case "image": icon = "photo"
             case "link": icon = "link"
-            case "markdown", "html", "json": icon = "doc.text"
+            case "markdown": icon = "doc.richtext"
+            case "html", "json": icon = "doc.text"
+            case "pdf": icon = "doc.text.image"
             default: icon = "doc"
             }
             self.init(entry.name, .file(entry.path), symbol: icon)
@@ -47,6 +49,10 @@ final class LibrarySource: NSObject {
 @MainActor
 final class LibrarySidebar: NSViewController {
     var onSelect: ((LibrarySource.Destination) -> Void)?
+    var onRename: ((LibraryItem, String) -> Void)?
+    private var folderIcons = UserDefaults.standard.dictionary(forKey: "Nacre.sidebar.folderIcons") as? [String: String] ?? [:] {
+        didSet { UserDefaults.standard.set(folderIcons, forKey: "Nacre.sidebar.folderIcons") }
+    }
     var onTransfer: ((LibraryItem, URL, Bool) -> Void)?
     var onTagsChanged: (() -> Void)?
     var acceptsReadingDrag: ((Any?) -> Bool)?
@@ -77,6 +83,16 @@ final class LibrarySidebar: NSViewController {
     var loadFolder: ((String, Bool) async throws -> [WorkspaceEntry])?
 
     private let outline = SourceOutline()
+    private var sidebarLayout = SidebarLayout()
+    private var hiddenReading = Set(UserDefaults.standard.stringArray(forKey: "Nacre.sidebar.hiddenReading") ?? []) {
+        didSet { UserDefaults.standard.set(Array(hiddenReading), forKey: "Nacre.sidebar.hiddenReading") }
+    }
+    private var readingItems: [LibrarySource] {
+        [LibrarySource(String(localized: "Favorites"), .favorites, symbol: "star"),
+         LibrarySource(String(localized: "Recent Reading"), .recent, symbol: "clock"),
+         LibrarySource(String(localized: "Read Later"), .later, symbol: "bookmark")]
+    }
+    private var folderGroup: LibrarySource? { sources.first { $0.section == "folders" } }
     private var sources: [LibrarySource] = []
     private var roots: [String] = []
     private var enclosingFolder: String?
@@ -122,19 +138,32 @@ final class LibrarySidebar: NSViewController {
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.documentView = outline
-        let add = footerButton("plus", title: String(localized: "Create or Add"), action: #selector(showCreateMenu(_:)))
+        let create = SidebarButton(title: String(localized: "New"), target: self, action: #selector(showCreateMenu(_:)))
+        create.image = LibraryInk.image("plus")
+        create.symbol = "plus"
+        create.imagePosition = .imageLeading
+        create.bezelStyle = .rounded
+        create.controlSize = .large
+        create.bezelColor = .systemTeal
+        create.font = .systemFont(ofSize: 14, weight: .semibold)
+        create.setAccessibilityLabel(String(localized: "Create or Add"))
+        let add = footerButton("slider.horizontal.3", title: String(localized: "Customize Sidebar"), action: #selector(showLayoutMenu(_:)))
         let more = footerButton("ellipsis", title: String(localized: "Library Actions"), action: #selector(showLibraryMenu(_:)))
         scanProgress.style = .spinning
         scanProgress.controlSize = .small
         scanProgress.isHidden = true
         scanProgress.setAccessibilityLabel(String(localized: "Scanning folders…"))
         scanProgress.toolTip = String(localized: "Scanning folders…")
-        for child in [scroll, add, scanProgress, more] {
+        for child in [scroll, create, add, scanProgress, more] {
             child.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(child)
         }
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 6),
+            create.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            create.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 10),
+            create.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10),
+            create.heightAnchor.constraint(equalToConstant: 38),
+            scroll.topAnchor.constraint(equalTo: create.bottomAnchor, constant: 8),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: add.topAnchor, constant: -4),
@@ -155,14 +184,16 @@ final class LibrarySidebar: NSViewController {
         outline.wantsLayer = true
         outline.style = .sourceList
         outline.selectionHighlightStyle = .none
-        outline.rowHeight = 38
-        outline.indentationPerLevel = 13
+        outline.rowHeight = SidebarMetrics.row
+        outline.indentationPerLevel = SidebarMetrics.indent
+        outline.allowsMultipleSelection = true
+        outline.renameSelection = { [weak self] in self?.beginRename() ?? false }
         outline.delegate = self
         outline.dataSource = self
         outline.target = self
         outline.action = #selector(animateClickedIcon(_:))
         outline.onMenu = { [weak self] row in self?.menu(for: row) }
-        outline.registerForDraggedTypes([dragType, tagType, .fileURL])
+        outline.registerForDraggedTypes([SidebarLayout.dragType, dragType, tagType, .fileURL])
         outline.setDraggingSourceOperationMask([.copy, .move], forLocal: true)
         outline.setAccessibilityLabel(String(localized: "Library Sources"))
     }
@@ -210,7 +241,94 @@ final class LibrarySidebar: NSViewController {
         menu.addItem(.separator())
         menu.command(String(localized: "Add Folder…")) { [weak self] in self?.onFooterAction?(.addFolder) }.image = LibraryInk.image("folder")
         menu.command(String(localized: "Open Document…")) { [weak self] in self?.onFooterAction?(.openDocument) }.image = LibraryInk.image("doc")
-        present(menu, above: sender)
+        let preview = menu.submenu(String(localized: "Preview"))
+        for (name, icon) in [(String(localized: "New Whiteboard"), "pencil.and.outline"), (String(localized: "New Mind Map"), "point.3.connected.trianglepath.dotted"), ("Canvas", "rectangle.3.group")] {
+            preview.addItem(withTitle: name, action: nil, keyEquivalent: "").image = LibraryInk.image(icon)
+        }
+        menu.command(String(localized: "Import…")) { [weak self] in self?.chooseImports() }.image = LibraryInk.image("square.and.arrow.down")
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: sender)
+    }
+
+    private func chooseImports() {
+        guard let window = view.window, window.attachedSheet == nil else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = true
+        panel.beginSheetModal(for: window) { [weak self] response in
+            if response == .OK { self?.onImport?(panel.urls) }
+        }
+    }
+
+    @objc private func showLayoutMenu(_ sender: NSButton) {
+        present(layoutMenu(), above: sender)
+    }
+
+    private func layoutMenu() -> NSMenu {
+        let menu = NSMenu()
+        for section in sidebarLayout.order {
+            menu.command(section.title) { [weak self] in
+                self?.sidebarLayout.toggle(section)
+                self?.refreshTree()
+            }.state = sidebarLayout.hidden.contains(section) ? .off : .on
+        }
+        menu.addItem(.separator())
+        menu.command(String(localized: "Restore Default Layout")) { [weak self] in
+            self?.sidebarLayout.reset()
+            self?.hiddenReading.removeAll()
+            if let self {
+                self.organization.collapsed.subtract(SidebarSection.allCases.map(\.rawValue))
+                self.onSave?(self.organization)
+            }
+            self?.refreshTree()
+        }
+        return menu
+    }
+
+    private func sectionMenu(_ section: SidebarSection) -> NSMenu {
+        let menu = NSMenu()
+        switch section {
+        case .tags: menu.command(String(localized: "New Tag…")) { [weak self] in self?.editTag() }
+        case .folders:
+            menu.command(String(localized: "Add Folder…")) { [weak self] in self?.onFooterAction?(.addFolder) }
+            menu.command(String(localized: "Refresh Folders")) { [weak self] in self?.refreshFolders() }
+        case .reading:
+            let shortcuts = menu.submenu(String(localized: "Reading Shortcuts"))
+            for item in readingItems {
+                shortcuts.command(item.title) { [weak self] in
+                    guard let self else { return }
+                    if !hiddenReading.insert(item.symbol).inserted { hiddenReading.remove(item.symbol) }
+                    refreshTree()
+                }.state = hiddenReading.contains(item.symbol) ? .off : .on
+            }
+        case .pins:
+            for item in organization.pins {
+                menu.command(String(localized: "Unpin from Sidebar") + " · " + item.title) { [weak self] in self?.pin(item, remove: true) }
+            }
+        case .library: menu.command(String(localized: "New Document…")) { [weak self] in self?.onFooterAction?(.newDocument) }
+        case .creative:
+            for title in [String(localized: "New Whiteboard"), String(localized: "New Mind Map"), "Canvas"] {
+                menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
+            }
+        default: break
+        }
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
+        let visible = sources.compactMap { $0.section.flatMap(SidebarSection.init(rawValue:)) }
+        if let index = visible.firstIndex(of: section) {
+            for delta in [-1, 1] where visible.indices.contains(index + delta) {
+                let next = delta < 0 ? index - 1 : index + 2
+                menu.command(delta < 0 ? String(localized: "Move Up") : String(localized: "Move Down")) { [weak self] in
+                    self?.sidebarLayout.move(section, before: next < visible.count ? visible[next] : nil)
+                    self?.refreshTree()
+                }
+            }
+        }
+        menu.command(String(localized: "Hide Section")) { [weak self] in
+            self?.sidebarLayout.toggle(section)
+            self?.refreshTree()
+        }
+        menu.addItem(withTitle: String(localized: "Customize Sidebar"), action: nil, keyEquivalent: "").submenu = layoutMenu()
+        return menu
     }
 
     @objc private func showLibraryMenu(_ sender: NSButton) {
@@ -274,11 +392,7 @@ final class LibrarySidebar: NSViewController {
                 LibrarySource(String(localized: "Updated"), .artifacts(2), symbol: "arrow.triangle.2.circlepath"),
                 LibrarySource(String(localized: "All Documents"), .all, symbol: "square.stack")
             ]),
-            LibrarySource(String(localized: "Reading"), .heading, children: [
-                LibrarySource(String(localized: "Favorites"), .favorites, symbol: "star"),
-                LibrarySource(String(localized: "Recent Reading"), .recent, symbol: "clock"),
-                LibrarySource(String(localized: "Read Later"), .later, symbol: "bookmark")
-            ]),
+            LibrarySource(String(localized: "Reading"), .heading, children: readingItems.filter { !hiddenReading.contains($0.symbol) }),
             LibrarySource(String(localized: "Creative Tools"), .heading, children: [
                 LibrarySource(String(localized: "Mind Maps"), .status, symbol: "point.3.connected.trianglepath.dotted"),
                 LibrarySource("Excalidraw", .status, symbol: "pencil.and.outline")
@@ -311,12 +425,17 @@ final class LibrarySidebar: NSViewController {
             sources.insert(LibrarySource(String(localized: "Enclosing Folder"), .heading, children: [contextRoot]), at: 1)
             sources[1].section = "context"
         }
+        let available = sources
+        sources = sidebarLayout.order.compactMap { section in
+            guard !sidebarLayout.hidden.contains(section) else { return nil }
+            return available.first { $0.section == section.rawValue }
+        }
         isUpdating = true
         defer { isUpdating = false }
         outline.reloadData()
         for source in sources where !organization.collapsed.contains(source.section ?? "") { outline.expandItem(source) }
-        if keepExpanded, let contextRoot { outline.expandItem(contextRoot) }
-        if let folders = sources.last, outline.isItemExpanded(folders) { expandRememberedFolders(folders.children) }
+        if keepExpanded, let contextRoot, sources.contains(where: { $0.section == "context" }) { outline.expandItem(contextRoot) }
+        if let folders = folderGroup, outline.isItemExpanded(folders) { expandRememberedFolders(folders.children) }
         selectCurrentRow()
     }
 
@@ -335,7 +454,7 @@ final class LibrarySidebar: NSViewController {
             for child in node.children where child.item?.isDirectory == true { visit(child) }
         }
         if let contextRoot, !contextRoot.needsLoading { visit(contextRoot) }
-        sources.last?.children.forEach(visit)
+        folderGroup?.children.forEach(visit)
     }
 
     private func reconcile(_ node: LibrarySource, with incoming: [LibrarySource]) {
@@ -389,6 +508,11 @@ final class LibrarySidebar: NSViewController {
     }
 
     func apply(_ change: LibraryRelocation) {
+        var icons = folderIcons.filter { !change.includes($0.key) }
+        for (path, icon) in folderIcons where change.includes(path) {
+            if let destination = change.path(path) { icons[destination] = icon }
+        }
+        folderIcons = icons
         if let pins = sources.first(where: { $0.section == "pins" }) {
             reconcile(pins, with: organization.pins.map {
                 LibrarySource($0.title, $0.isDirectory ? .folder($0.path) : .file($0.path), symbol: $0.isDirectory ? "folder" : "doc")
@@ -400,7 +524,11 @@ final class LibrarySidebar: NSViewController {
     }
 
     func reveal(_ path: String, explicit: Bool = false) {
-        guard let folders = sources.last, roots.contains(where: { LibraryQuery.isInside(path, $0) }) else {
+        if explicit, sidebarLayout.hidden.contains(.folders), roots.contains(where: { LibraryQuery.isInside(path, $0) }) {
+            sidebarLayout.toggle(.folders)
+            refreshTree()
+        }
+        guard let folders = folderGroup, roots.contains(where: { LibraryQuery.isInside(path, $0) }) else {
             if explicit, let contextRoot, let group = sources.first(where: { $0.section == "context" }) {
                 outline.expandItem(group)
                 outline.expandItem(contextRoot)
@@ -417,7 +545,7 @@ final class LibrarySidebar: NSViewController {
     }
 
     private func selectCurrentRow() {
-        if let path = pendingReveal, let folders = sources.last {
+        if let path = pendingReveal, let folders = folderGroup {
             var nodes = folders.children
             while let folder = nodes.first(where: { node in
                 if case .folder(let root) = node.destination { return LibraryQuery.isInside(path, root) }
@@ -511,14 +639,62 @@ final class LibrarySidebar: NSViewController {
         }
     }
 
-    private func menu(for row: Int) -> NSMenu? {
-        guard let node = outline.item(atRow: row) as? LibrarySource else { return nil }
-        if case .tag(let id) = node.destination { return manageTag(id) }
-        if node.section == "tags" {
-            let menu = NSMenu()
-            menu.command(String(localized: "New Tag…")) { [weak self] in self?.editTag() }
-            return menu
+    private func beginRename() -> Bool {
+        let row = outline.selectedRow
+        guard outline.numberOfSelectedRows == 1, row >= 0,
+              let node = outline.item(atRow: row) as? LibrarySource, let item = node.item,
+              let content = outline.view(atColumn: 0, row: row, makeIfNecessary: true) as? SourceRowView,
+              let field = content.arrangedSubviews.compactMap({ $0 as? SidebarNameField }).first else { return false }
+        field.beginRename(item.url.lastPathComponent) { [weak self, weak node] name in
+            guard let self, let node, outline.row(forItem: node) >= 0, node.item?.path == item.path else { return }
+            onRename?(item, name)
         }
+        return true
+    }
+
+    private func setPinned(_ items: [LibraryItem], pinned: Bool) {
+        let paths = Set(items.map(\.path))
+        organization.pins.removeAll { paths.contains($0.path) }
+        if pinned {
+            organization.pins.insert(contentsOf: items, at: 0)
+            organization.collapsed.remove("pins")
+            if sidebarLayout.hidden.contains(.pins) { sidebarLayout.toggle(.pins) }
+        }
+        onSave?(organization)
+        refreshTree()
+    }
+
+    private func batchMenu(_ items: [LibraryItem]) -> NSMenu {
+        let menu = NSMenu()
+        let paths = Set(items.map(\.path))
+        menu.command(String(localized: "Copy Paths")) {
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(items.map(\.path).joined(separator: "\n"), forType: .string)
+        }
+        menu.command(String(localized: "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting(items.map(\.url)) }
+        menu.command(String(localized: "Pin to Sidebar")) { [weak self] in self?.setPinned(items, pinned: true) }
+        if organization.pins.contains(where: { paths.contains($0.path) }) {
+            menu.command(String(localized: "Unpin from Sidebar")) { [weak self] in self?.setPinned(items, pinned: false) }
+        }
+        if !items.contains(where: \.isDirectory), !organization.tags.isEmpty {
+            let tags = menu.submenu(String(localized: "Tags"))
+            for tag in organization.tags {
+                let remove = paths.isSubset(of: tag.paths)
+                tags.command(tag.name) { [weak self] in self?.assign(paths, to: tag.id, remove: remove) }.state = remove ? .on : .off
+            }
+        }
+        return menu
+    }
+
+    private func menu(for row: Int) -> NSMenu? {
+        guard row >= 0, let node = outline.item(atRow: row) as? LibrarySource else { return nil }
+        if outline.isRowSelected(row), outline.numberOfSelectedRows > 1 {
+            var seen = Set<String>()
+            let items = outline.selectedRowIndexes.compactMap { (outline.item(atRow: $0) as? LibrarySource)?.item }.filter { seen.insert($0.path).inserted }
+            return items.isEmpty ? nil : batchMenu(items)
+        }
+        if case .tag(let id) = node.destination { return manageTag(id) }
+        if let section = node.section.flatMap(SidebarSection.init(rawValue:)) { return sectionMenu(section) }
         guard let item = node.item else { return nil }
         let menu = onMenu?(item) ?? NSMenu()
         let path = item.path
@@ -543,6 +719,15 @@ final class LibrarySidebar: NSViewController {
                 }
             }
         }
+        let icons = menu.submenu(String(localized: "Folder Icon"))
+        for (name, symbol) in [(String(localized: "Default"), "folder"), (String(localized: "Favorites"), "star"), (String(localized: "Reading"), "book"), (String(localized: "Work"), "briefcase"), (String(localized: "Code"), "chevron.left.forwardslash.chevron.right")] {
+            let entry = icons.command(name) { [weak self] in
+                self?.folderIcons[path] = symbol == "folder" ? nil : symbol
+                self?.refreshTree()
+            }
+            entry.image = LibraryInk.image(symbol)
+            entry.state = (folderIcons[path] ?? "folder") == symbol ? .on : .off
+        }
         let colors = menu.submenu(String(localized: "Folder Color"))
         colors.command(String(localized: "Default")) { [weak self] in self?.setColor(nil, path) }
         for index in LibraryPalette.colors.indices {
@@ -550,7 +735,7 @@ final class LibrarySidebar: NSViewController {
         }
         let refresh = menu.addItem(withTitle: String(localized: "Refresh Folders"), action: #selector(refreshFolders), keyEquivalent: "")
         refresh.target = self
-        if sources.last?.children.contains(where: { $0.destination == .folder(path) }) == true {
+        if folderGroup?.children.contains(where: { $0.destination == .folder(path) }) == true {
             let remove = menu.addItem(withTitle: String(localized: "Remove from Library"), action: #selector(removeFolder(_:)), keyEquivalent: "")
             remove.target = self
             remove.representedObject = path
@@ -560,6 +745,7 @@ final class LibrarySidebar: NSViewController {
     func pin(_ item: LibraryItem, remove: Bool = false, index: Int? = nil) {
         organization.pins.removeAll { $0.path == item.path }
         if !remove {
+            if sidebarLayout.hidden.contains(.pins) { sidebarLayout.toggle(.pins) }
             organization.pins.insert(LibraryItem(path: item.path, directory: item.isDirectory), at: min(index ?? 0, organization.pins.count))
             organization.collapsed.remove("pins")
         }
@@ -596,13 +782,36 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
     }
 
     private func dragged(_ info: NSDraggingInfo) -> LibraryItem? {
-        guard info.draggingSource as? NSOutlineView === outline || acceptsReadingDrag?(info.draggingSource) == true,
+        guard info.draggingPasteboard.pasteboardItems?.count == 1,
+              info.draggingSource as? NSOutlineView === outline || acceptsReadingDrag?(info.draggingSource) == true,
               let data = info.draggingPasteboard.data(forType: dragType) else { return nil }
         return try? JSONDecoder().decode(LibraryItem.self, from: data)
     }
 
+    private func multipleDraggedItems(_ info: NSDraggingInfo) -> [LibraryItem]? {
+        guard info.draggingSource as? NSOutlineView === outline,
+              let records = info.draggingPasteboard.pasteboardItems, records.count > 1 else { return nil }
+        let values = records.compactMap { $0.data(forType: dragType) }.compactMap { try? JSONDecoder().decode(LibraryItem.self, from: $0) }
+        var seen = Set<String>()
+        return values.count == records.count ? values.filter { seen.insert($0.path).inserted } : []
+    }
+
     func outlineView(_ outlineView: NSOutlineView, validateDrop info: NSDraggingInfo, proposedItem item: Any?, proposedChildIndex index: Int) -> NSDragOperation {
+        if let header = info.draggingSource as? SidebarHeader, header.isDescendant(of: outline), header.section != nil {
+            let y = outline.convert(info.draggingLocation, from: nil).y
+            let target = sources.firstIndex { source in
+                outline.rect(ofRow: outline.row(forItem: source)).midY > y
+            } ?? sources.count
+            outline.setDropItem(nil, dropChildIndex: target)
+            return .move
+        }
         guard let node = item as? LibrarySource else { return [] }
+        if let batch = multipleDraggedItems(info) {
+            guard !batch.isEmpty else { return [] }
+            if node.section == "pins" { return .copy }
+            if case .tag = node.destination, !batch.contains(where: \.isDirectory) { return .copy }
+            return []
+        }
         if node.section == "tags", info.draggingSource as? NSOutlineView === outline,
            info.draggingPasteboard.string(forType: tagType) != nil { return .move }
         if case .tag = node.destination, dragged(info)?.isDirectory == false { return .copy }
@@ -619,7 +828,23 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
     }
 
     func outlineView(_ outlineView: NSOutlineView, acceptDrop info: NSDraggingInfo, item: Any?, childIndex index: Int) -> Bool {
+        if let header = info.draggingSource as? SidebarHeader, let section = header.section,
+           header.window === outline.window, item == nil, (0...sources.count).contains(index) {
+            let target = index < sources.count ? sources[index].section.flatMap(SidebarSection.init(rawValue:)) : nil
+            sidebarLayout.move(section, before: target)
+            refreshTree()
+            return true
+        }
         guard let node = item as? LibrarySource else { return false }
+        if let batch = multipleDraggedItems(info) {
+            guard !batch.isEmpty else { return false }
+            if node.section == "pins" { setPinned(batch, pinned: true); return true }
+            if case .tag(let id) = node.destination, !batch.contains(where: \.isDirectory) {
+                assign(Set(batch.map(\.path)), to: id)
+                return true
+            }
+            return false
+        }
         if node.section == "tags", info.draggingSource as? NSOutlineView === outline,
            let id = info.draggingPasteboard.string(forType: tagType),
            let old = organization.tags.firstIndex(where: { $0.id.uuidString == id }) {
@@ -673,10 +898,19 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
     /// Reserves extra space above each navigation block without adding spacer rows.
     func outlineView(_ outlineView: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat {
         guard let node = item as? LibrarySource, node.destination == .heading else { return outlineView.rowHeight }
-        return node.section == "library" ? 28 : 42
+        return node === sources.first ? 28 : SidebarMetrics.heading
     }
 
     // Standard outline rows keep the native disclosure button visible without hover.
+    func outlineView(_ outlineView: NSOutlineView, selectionIndexesForProposedSelection indexes: IndexSet) -> IndexSet {
+        guard indexes.count > 1 else { return indexes }
+        let files = indexes.filter { (outlineView.item(atRow: $0) as? LibrarySource)?.item != nil }
+        if outlineView.clickedRow >= 0, !files.contains(outlineView.clickedRow), indexes.contains(outlineView.clickedRow) {
+            return IndexSet(integer: outlineView.clickedRow)
+        }
+        return IndexSet(files)
+    }
+
     func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool {
         guard let node = item as? LibrarySource else { return false }
         return node.destination != .heading && node.destination != .status
@@ -687,6 +921,7 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
         let id = NSUserInterfaceItemIdentifier("SourceHoverRow")
         let row = outlineView.makeView(withIdentifier: id, owner: self) as? SourceHoverRow ?? SourceHoverRow()
         row.identifier = id
+        row.guideDepth = max(0, outlineView.level(forItem: node) - 1)
         row.showsHighlight = node.destination != .heading && node.destination != .status
         switch node.destination {
         case .file, .folder:
@@ -699,12 +934,16 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
 
     func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
         guard let node = item as? LibrarySource else { return nil }
-        let label = NSTextField(labelWithString: node.title)
+        let label = SidebarNameField(labelWithString: node.title)
         label.lineBreakMode = .byTruncatingTail
         if node.destination == .heading {
             label.font = .systemFont(ofSize: 11, weight: .semibold)
             label.textColor = .secondaryLabelColor
-            let header = NSStackView(views: [label])
+            let header = SidebarHeader(views: [label])
+            header.section = node.section.flatMap(SidebarSection.init(rawValue:))
+            if let section = header.section {
+                header.showMenu = { [weak self] in self?.sectionMenu(section) }
+            }
             header.spacing = 4
             header.alignment = .centerY
             if node.children.isEmpty, node.section == "pins" || node.section == "folders" {
@@ -722,6 +961,7 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
                 header.addArrangedSubview(badge)
             }
             header.addArrangedSubview(NSView())
+            header.installActions()
             return header
         }
         if node.destination == .status && node.symbol.isEmpty {
@@ -744,7 +984,10 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
             if let color = organization.colors[path], LibraryPalette.colors.indices.contains(color) {
                 content.icon.contentTintColor = LibraryPalette.colors[color]
             }
-            if outlineView.isItemExpanded(node) {
+            if let custom = folderIcons[path] {
+                content.icon.symbol = custom
+                content.icon.image = LibraryInk.image(custom)
+            } else if outlineView.isItemExpanded(node) {
                 content.icon.symbol = "folder.open"
                 content.icon.image = Self.openFolderImage
             }
@@ -796,7 +1039,7 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
               node.section != nil else { return }
         let transition = CATransition()
         transition.type = .fade
-        transition.duration = 0.18
+        transition.duration = SidebarMotion.section
         transition.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
         outline.layer?.add(transition, forKey: "sectionChange")
     }
@@ -836,6 +1079,7 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
         let row = outline.row(forItem: node)
         guard row >= 0,
               let view = outline.view(atColumn: 0, row: row, makeIfNecessary: false) as? SourceRowView else { return }
+        if case .folder(let path) = node.destination, folderIcons[path] != nil { return }
         let expanded = outline.isItemExpanded(node)
         view.icon.playback.stop()
         view.icon.symbol = expanded ? "folder.open" : node.symbol
@@ -843,7 +1087,7 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
     }
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
-        guard !isUpdating, let item = outline.item(atRow: outline.selectedRow) as? LibrarySource else { return }
+        guard !isUpdating, outline.numberOfSelectedRows == 1, let item = outline.item(atRow: outline.selectedRow) as? LibrarySource else { return }
         if item === contextRoot {
             if outline.isItemExpanded(item) { outline.collapseItem(item) }
             else { outline.expandItem(item) }
@@ -906,6 +1150,16 @@ private final class SidebarButton: NSButton {
 }
 
 private final class SourceHoverRow: NSTableRowView {
+    var guideDepth = 0 { didSet { needsDisplay = true } }
+
+    override func drawBackground(in dirtyRect: NSRect) {
+        super.drawBackground(in: dirtyRect)
+        NSColor.quaternaryLabelColor.setFill()
+        for level in 0..<guideDepth {
+            NSRect(x: 21 + CGFloat(level) * SidebarMetrics.indent, y: 0, width: 1, height: bounds.height).fill()
+        }
+    }
+
     var showsHighlight = true
     var animatesOnClick = false
     private let highlight = CALayer()
@@ -914,7 +1168,7 @@ private final class SourceHoverRow: NSTableRowView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
-        highlight.cornerRadius = 9
+        highlight.cornerRadius = SidebarMetrics.radius
         highlight.opacity = 0
         layer?.insertSublayer(highlight, at: 0)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.inVisibleRect, .activeInKeyWindow, .mouseEnteredAndExited],
@@ -963,8 +1217,7 @@ private final class SourceHoverRow: NSTableRowView {
     private func updateHighlight(animated: Bool) {
         let opacity: Float = isSelected ? 1 : (showsHighlight && hovered ? 0.45 : 0)
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            let alpha: CGFloat = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? 0.24 : 0.14
-            highlight.backgroundColor = NSColor.labelColor.withAlphaComponent(alpha).cgColor
+            highlight.backgroundColor = SidebarPalette.selection.cgColor
         }
         if isSelected || window == nil { highlight.removeAnimation(forKey: "opacity") }
         guard highlight.opacity != opacity else { return }
@@ -972,7 +1225,7 @@ private final class SourceHoverRow: NSTableRowView {
             let fade = CABasicAnimation(keyPath: "opacity")
             fade.fromValue = highlight.presentation()?.opacity ?? highlight.opacity
             fade.toValue = opacity
-            fade.duration = 0.12
+            fade.duration = SidebarMotion.hover
             highlight.add(fade, forKey: "opacity")
         } else {
             highlight.removeAnimation(forKey: "opacity")
@@ -997,7 +1250,7 @@ private final class SourceRowView: NSStackView {
         switch symbol {
         case "bookmark": 17
         case "point.3.connected.trianglepath.dotted": 22
-        default: 19
+        default: SidebarMetrics.icon
         }
     }
 
@@ -1025,6 +1278,14 @@ private final class SourceRowView: NSStackView {
 
 private final class SourceOutline: NSOutlineView {
     var onMenu: ((Int) -> NSMenu?)?
+
+    var renameSelection: (() -> Bool)?
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 36, event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
+           renameSelection?() == true { return }
+        super.keyDown(with: event)
+    }
 
     private var disclosureInset: CGFloat { bounds.width < 200 ? 12 : 20 }
 

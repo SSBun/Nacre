@@ -23,7 +23,7 @@ final class SidebarIconPlayback {
                 guard !Task.isCancelled else { return }
                 guard let control, control.window != nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { break }
                 control[keyPath: image] = SidebarFrame.image(original, symbol: symbol, time: CGFloat(index) / 18)
-                try? await Task.sleep(for: .milliseconds(26))
+                try? await Task.sleep(for: SidebarMotion.frame)
             }
             if !Task.isCancelled { self?.stop() }
         }

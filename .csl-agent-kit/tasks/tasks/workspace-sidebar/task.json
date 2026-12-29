@@ -1,0 +1,202 @@
+{
+  "schema": "task/v3",
+  "id": "workspace-sidebar",
+  "title": "完整工作区侧边栏",
+  "version": 14,
+  "updatedAt": "2026-12-29T16:11:24.500Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T15:51:05.735Z",
+  "alignmentTarget": {
+    "outcome": "完成 Nacre 侧边栏的新建入口、分区管理、文件树交互和统一视觉样式。",
+    "doneWhen": [
+      "顶部可新建和导入，分区可排序、隐藏与恢复，文件树支持行内重命名、多选批量操作及拖放，构建并打开最新版。"
+    ],
+    "boundaries": [
+      "复用现有文件服务，白板、思维导图和 Canvas 仅提供预览入口，保留已有动效和用户数据。"
+    ]
+  },
+  "scope": "AppKit 侧栏与窗口文件命令接线",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "ui",
+      "description": "新建和分区布局"
+    },
+    {
+      "id": "files",
+      "description": "文件树交互与现有文件服务集成"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "layout",
+      "description": "新建、分区、样式",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "files",
+      "description": "文件树管理与本地化",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "构建、窗口验证和启动",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-29T15:51:15.784Z",
+  "states": {
+    "layout": {
+      "status": "completed",
+      "startedAt": "2026-12-29T15:51:15.865Z",
+      "result": "新增顶部菜单、布局配置、分区拖拽和悬停菜单，编译通过",
+      "finishedAt": "2026-12-29T15:53:26.450Z"
+    },
+    "files": {
+      "status": "completed",
+      "startedAt": "2026-12-29T15:53:26.585Z",
+      "result": "多选菜单、拖放、行内编辑、图标、阅读入口及中英文资源编译和plutil检查通过",
+      "finishedAt": "2026-12-29T15:56:37.225Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-29T15:56:37.324Z",
+      "result": "独立窗口验证编辑、分区移动隐藏恢复、多选，npm run dev 成功",
+      "finishedAt": "2026-12-29T16:00:58.631Z"
+    }
+  },
+  "results": {
+    "ui": "独立窗口深浅模式270和180截图见顶部New、分区和底部配置。分区菜单实测Folders从15上移至13、隐藏后-1、恢复15。创建经onFooterAction，导入经onImport，预览无action。npm run dev PID98975。未实拖或写真实文件。",
+    "files": "独立窗口多选两项菜单可见Copy Paths/Show in Finder/Pin，Return打开编辑，换行回调收到Notes.md至New.md。静态追踪窗口LibraryFileRequest到performFileRequest保留确认和草稿保护。批量拖放限于固定和标签，未写真实文件或实拖。plutil两份通过。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "file0",
+      "targetIds": [
+        "ui",
+        "files"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file1",
+      "targetIds": [
+        "ui",
+        "files"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/SidebarLayout.swift",
+      "change": "created"
+    },
+    {
+      "id": "file2",
+      "targetIds": [
+        "ui",
+        "files"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/SidebarNameField.swift",
+      "change": "created"
+    },
+    {
+      "id": "file3",
+      "targetIds": [
+        "ui",
+        "files"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file4",
+      "targetIds": [
+        "ui",
+        "files"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/SidebarIconPlayback.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file5",
+      "targetIds": [
+        "ui",
+        "files"
+      ],
+      "kind": "file",
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "change": "modified"
+    },
+    {
+      "id": "file6",
+      "targetIds": [
+        "ui",
+        "files"
+      ],
+      "kind": "file",
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "change": "modified"
+    }
+  ],
+  "summary": "新建、导入、分区定制、行内重命名与多选管理已集成；新编辑器为预览。未执行单元测试、实际磁盘改名与拖放。",
+  "review": {
+    "reason": "分区排序、多选、文件操作和原生事件交互需独立检查",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/SidebarIconPlayback.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/SidebarLayout.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/SidebarNameField.swift"
+      },
+      {
+        "file": "macOS/Resources/en.lproj/Localizable.strings"
+      },
+      {
+        "file": "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "b77dcce0101fff5cd36f4f5d810b08f3127466f234e03c2b26dfc7fea0729e69",
+    "snapshot": "snapshot:workspace-sidebar:b77dcce0101fff5cd36f4f5d810b08f3127466f234e03c2b26dfc7fea0729e69",
+    "unavailable": "独立复核 80b9037a-19d7-4cc3-a931-b7a010b8f8c7 达到执行时限，未生成报告。已独立窗口验证双宽度截图、行内更名回调、分区顺序与恢复及多选菜单，检查文件命令路径，构建并运行。实际拖放和磁盘更名未验证。"
+  },
+  "notes": [
+    {
+      "at": "2026-12-29T16:11:24.500Z",
+      "kind": "review",
+      "text": "独立复核 80b9037a-19d7-4cc3-a931-b7a010b8f8c7 达到执行时限，未生成报告。已独立窗口验证双宽度截图、行内更名回调、分区顺序与恢复及多选菜单，检查文件命令路径，构建并运行。实际拖放和磁盘更名未验证。",
+      "planRevision": 1
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T16:11:24.500Z",
+    "evidence": "Completion checks passed for snapshot:workspace-sidebar:b77dcce0101fff5cd36f4f5d810b08f3127466f234e03c2b26dfc7fea0729e69 (no report).",
+    "limitations": [
+      "独立复核 80b9037a-19d7-4cc3-a931-b7a010b8f8c7 达到执行时限，未生成报告。已独立窗口验证双宽度截图、行内更名回调、分区顺序与恢复及多选菜单，检查文件命令路径，构建并运行。实际拖放和磁盘更名未验证。"
+    ]
+  },
+  "completedAt": "2026-12-29T16:11:24.500Z"
+}
