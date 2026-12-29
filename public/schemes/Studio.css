@@ -1,0 +1,8 @@
+body, #write { background-color: #ffffff; color: #222b37; }
+#write { font-family: system-ui, sans-serif; line-height: 1.65; max-width: 960px; }
+#write h1, #write h2, #write h3 { color: #122643; letter-spacing: -0.02em; }
+#write h2 { padding-bottom: 0.3em; border-bottom: 1px solid #d8e1ec; }
+#write a { color: #185cb5; }
+#write blockquote { background-color: #eef5ff; border-left: 3px solid #548ad2; }
+#write pre { background-color: #f1f4f8; color: #172233; border-radius: 10px; }
+#write th { background-color: #e8eef6; }

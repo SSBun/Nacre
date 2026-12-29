@@ -3,7 +3,10 @@ import { createArticle, renderDiagrams, replaceCustomStyle, slugify } from "./ar
 import { prepareDocumentImages } from "./images.ts";
 import { createJsonArticle } from "./json.ts";
 
+declare const readingStyle: { apply(doc: Document, css: string): void };
+
 interface Preferences {
+  readingCSS?: string;
   font: string;
   fontSize: number;
   lineHeight: number;
@@ -56,6 +59,7 @@ function applyPreferences(preferences: Preferences): void {
   root.dataset.appearance = dark ? "dark" : "light";
   root.dataset.width = preferences.readingWidth;
   root.dataset.paper = preferences.paper ?? "classic";
+  readingStyle.apply(document, active?.kind === "markdown" || active?.kind === "html" ? preferences.readingCSS ?? "" : "");
   root.style.setProperty("--column-width", `${preferences.columnWidth ?? 940}px`);
   root.style.setProperty("--paragraph-gap", `${preferences.paragraphSpacing ?? 0.72}em`);
   root.style.setProperty("--reader-size", `${preferences.fontSize}px`);

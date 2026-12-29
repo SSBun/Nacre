@@ -142,6 +142,8 @@ package final class NacreSettings: NSWindowController {
     private var pages: [Category: NSView] = [:]
 
     private let language = NSPopUpButton()
+    private var styleEditor: ReadingStyleEditor?
+    private lazy var styleButton = NSButton(title: "Default…", target: self, action: #selector(editReadingStyle))
     private let fonts = NSPopUpButton()
     private let width = NSPopUpButton()
     private let size = NSTextField(string: "")
@@ -303,6 +305,7 @@ package final class NacreSettings: NSWindowController {
                 section(String(localized: "Sidebar"), [row(String(localized: "Use an opaque sidebar"), reduced)])
             ]),
             .reading: vertical([
+                section(String(localized: "Content Style"), [row(String(localized: "CSS Scheme"), styleButton)]),
                 section(String(localized: "Typography"), [row(String(localized: "Reading Font"), fonts),
                     row(String(localized: "Font Size (8–28)"), size), row(String(localized: "Line Height (1.40–2.40)"), leading)]),
                 section(String(localized: "Layout"), [row(String(localized: "Reading Width"), width)])
@@ -552,7 +555,25 @@ package final class NacreSettings: NSWindowController {
         }
     }
 
+    @objc private func editReadingStyle() {
+        guard let window, styleEditor == nil else { return }
+        let editor = ReadingStyleEditor(preferences: store.state.preferences) { [weak self] name, css in
+            guard let self else { return }
+            store.update { state in
+                state.preferences.readingScheme = name == "Default" ? nil : name
+                state.preferences.readingCSS = css.isEmpty ? nil : css
+            }
+            refreshControls()
+            onChange()
+        }
+        styleEditor = editor
+        if let sheet = editor.window {
+            window.beginSheet(sheet) { [weak self] _ in self?.styleEditor = nil }
+        }
+    }
+
     private func refreshControls() {
+        styleButton.title = (store.state.preferences.readingScheme ?? "Default") + "…"
         let selectedLanguage = languageChoice
         language.select(language.itemArray.first { $0.representedObject as? String == selectedLanguage })
         let prefs = store.state.preferences

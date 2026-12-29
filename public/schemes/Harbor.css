@@ -1,0 +1,8 @@
+html { color-scheme: dark; }
+body, #write { background-color: #192329; color: #deebe9; }
+#write { max-width: 860px; line-height: 1.8; --fg-muted: #b6c7cc; --bg-inline-code: #304047; --bg-soft: #283940; }
+#write h1, #write h2, #write h3, #write h4, #write h5, #write h6 { color: #f2fffa; }
+#write a { color: #86decd; }
+#write blockquote { background-color: #23373d; border-left: 3px solid #69bbae; }
+#write pre { background-color: #10191e; color: #def0e9; }
+#write th { background-color: #273940; }

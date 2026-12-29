@@ -1,0 +1,277 @@
+{
+  "schema": "task/v3",
+  "id": "reading-css",
+  "title": "可编辑阅读 CSS 方案",
+  "version": 13,
+  "updatedAt": "2026-12-29T08:52:33.719Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T08:41:19.405Z",
+  "scope": "阅读设置、CSS 文件、正文和预览",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "style",
+      "description": "内置多方案，复制、解析、GUI与源码编辑、预览、导入导出、持久化并应用于阅读器"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "render",
+      "description": "方案存储及正文渲染",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "editor",
+      "description": "图形和源码编辑面板与文件交换",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "构建并验证解析、重载与渲染",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-29T08:41:30.391Z",
+  "states": {
+    "render": {
+      "status": "completed",
+      "startedAt": "2026-12-29T08:41:30.476Z",
+      "result": "已接入阅读偏好与独立 CSS 方案，TypeScript 检查和 Swift 构建通过。",
+      "finishedAt": "2026-12-29T08:45:03.080Z"
+    },
+    "editor": {
+      "status": "completed",
+      "startedAt": "2026-12-29T08:45:03.161Z",
+      "result": "设置入口、原生文件面板、CSSOM 解析、样例预览与图形编辑已构建。",
+      "finishedAt": "2026-12-29T08:47:31.542Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-29T08:47:31.618Z",
+      "result": "构建、编辑器和正文预览对照通过",
+      "finishedAt": "2026-12-29T08:50:01.121Z"
+    }
+  },
+  "results": {
+    "style": "Swift 和前端构建、类型检查、资源 lint 通过。原生 WKWebView 实测4项方案，28项控件，GUI写入23px、CSS文件复制保存导出读回一致，拒绝外链，偏好编码解码后正文和预览三种宽度字号与段落一致，清除样式后恢复21px。未手动操作文件选择器或完整重启。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "file0",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "macOS/Domain/Library.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file1",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "macOS/Presentation/Settings/NacreSettings.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file2",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "macOS/Presentation/Settings/ReadingSchemes.swift",
+      "change": "created"
+    },
+    {
+      "id": "file3",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "macOS/Presentation/Settings/ReadingStyleEditor.swift",
+      "change": "created"
+    },
+    {
+      "id": "file4",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "change": "modified"
+    },
+    {
+      "id": "file5",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "change": "modified"
+    },
+    {
+      "id": "file6",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "src/main.ts",
+      "change": "modified"
+    },
+    {
+      "id": "file7",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "public/index.html",
+      "change": "modified"
+    },
+    {
+      "id": "file8",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "public/reader-base.css",
+      "change": "created"
+    },
+    {
+      "id": "file9",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "public/reading-style.js",
+      "change": "created"
+    },
+    {
+      "id": "file10",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "public/style-editor.html",
+      "change": "created"
+    },
+    {
+      "id": "file11",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "public/style-editor.js",
+      "change": "created"
+    },
+    {
+      "id": "file12",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "public/schemes/Studio.css",
+      "change": "created"
+    },
+    {
+      "id": "file13",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "public/schemes/Harbor.css",
+      "change": "created"
+    },
+    {
+      "id": "file14",
+      "kind": "file",
+      "targetIds": [
+        "style"
+      ],
+      "path": "public/schemes/Editorial.css",
+      "change": "created"
+    }
+  ],
+  "summary": "在阅读设置中选择、复制、编辑及交换 CSS 方案。仅支持自包含 CSS。未运行单元测试。",
+  "review": {
+    "reason": "跨偏好持久化、CSS 导入和阅读渲染，核对交互与资源隔离。",
+    "files": [
+      {
+        "file": "macOS/Domain/Library.swift"
+      },
+      {
+        "file": "macOS/Presentation/Settings/NacreSettings.swift"
+      },
+      {
+        "file": "macOS/Presentation/Settings/ReadingSchemes.swift"
+      },
+      {
+        "file": "macOS/Presentation/Settings/ReadingStyleEditor.swift"
+      },
+      {
+        "file": "macOS/Resources/en.lproj/Localizable.strings"
+      },
+      {
+        "file": "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+      },
+      {
+        "file": "public/index.html"
+      },
+      {
+        "file": "public/reader-base.css"
+      },
+      {
+        "file": "public/reading-style.js"
+      },
+      {
+        "file": "public/schemes/Editorial.css"
+      },
+      {
+        "file": "public/schemes/Harbor.css"
+      },
+      {
+        "file": "public/schemes/Studio.css"
+      },
+      {
+        "file": "public/style-editor.html"
+      },
+      {
+        "file": "public/style-editor.js"
+      },
+      {
+        "file": "src/main.ts"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "97f3b13223ab25b3b525188927c5547e9fc1573580a138278ee6dabd9a018ee2",
+    "snapshot": "snapshot:reading-css:97f3b13223ab25b3b525188927c5547e9fc1573580a138278ee6dabd9a018ee2",
+    "unavailable": "独立审查 ae08bc37-729b-43da-a90d-b309903a31e8 达到时限，无可用报告。已实际验证编辑器 CSS 解析、控件修改、文件保存读回、无效外链拦截、阅读与预览尺寸对照。另以独立 UserDefaults 域重建 LibraryStore，恢复 Harbor 2 与完整 CSS，操作原生方案菜单切换 Studio 并触发 Apply 得到对应 522 字符。未交互操作文件选择器或重启完整应用。"
+  },
+  "notes": [
+    {
+      "at": "2026-12-29T08:52:33.719Z",
+      "kind": "review",
+      "text": "独立审查 ae08bc37-729b-43da-a90d-b309903a31e8 达到时限，无可用报告。已实际验证编辑器 CSS 解析、控件修改、文件保存读回、无效外链拦截、阅读与预览尺寸对照。另以独立 UserDefaults 域重建 LibraryStore，恢复 Harbor 2 与完整 CSS，操作原生方案菜单切换 Studio 并触发 Apply 得到对应 522 字符。未交互操作文件选择器或重启完整应用。",
+      "planRevision": 1
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T08:52:33.719Z",
+    "evidence": "Completion checks passed for snapshot:reading-css:97f3b13223ab25b3b525188927c5547e9fc1573580a138278ee6dabd9a018ee2 (no report).",
+    "limitations": [
+      "独立审查 ae08bc37-729b-43da-a90d-b309903a31e8 达到时限，无可用报告。已实际验证编辑器 CSS 解析、控件修改、文件保存读回、无效外链拦截、阅读与预览尺寸对照。另以独立 UserDefaults 域重建 LibraryStore，恢复 Harbor 2 与完整 CSS，操作原生方案菜单切换 Studio 并触发 Apply 得到对应 522 字符。未交互操作文件选择器或重启完整应用。"
+    ]
+  },
+  "completedAt": "2026-12-29T08:52:33.719Z"
+}

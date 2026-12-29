@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' file:; script-src 'self' file:; frame-src 'self' about:; font-src 'self' file:">
+<title>Reading Styles</title>
+<style>
+:root{color-scheme:light dark;font:13px system-ui;--edge:color-mix(in srgb,CanvasText 14%,transparent);--muted:color-mix(in srgb,CanvasText 65%,transparent)}
+*{box-sizing:border-box}body{margin:0;display:grid;grid-template-columns:minmax(315px,40%) 1fr;height:100vh;background:Canvas;color:CanvasText}
+aside,main{display:flex;flex-direction:column;min-height:0;min-width:0}aside{border-right:1px solid var(--edge)}nav,header,footer{padding:12px 16px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--edge)}header{height:51px;justify-content:space-between}small,footer{color:var(--muted);font-size:11px}footer{border:0;border-top:1px solid var(--edge);min-height:42px}button,input,select{font:inherit;color:inherit}button{flex:1;height:26px;border:0;background:transparent;border-radius:6px}button[aria-pressed=true]{background:var(--edge);font-weight:600}#fields{overflow:auto;padding:0 16px 18px}h3{font-size:12px;margin:20px 0 6px}label{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--edge);min-height:37px}input,select{width:53%;min-width:0;background:Canvas;border:1px solid var(--edge);border-radius:5px;padding:3px 6px}input[type=color]{width:32px;height:24px;padding:1px}input:invalid{outline:1px solid #e55344}textarea,iframe,#fields{flex:1;border:0;margin:0;width:100%;min-height:0}textarea{resize:none;padding:16px;font:12px/1.6 ui-monospace,monospace;outline:none}details{padding-top:14px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}#status.error{color:#e55344} [hidden]{display:none!important}
+</style>
+<aside>
+<nav><button aria-pressed="true" id="visual">Design</button><button id="code">CSS</button></nav>
+<div id="fields"></div><textarea hidden spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="CSS source"></textarea>
+<footer id="status" role="status"></footer>
+</aside>
+<main><header><strong>Live Preview</strong><small id="info"></small></header>
+<iframe title="Sample article" sandbox="allow-same-origin" srcdoc='<!doctype html><html data-kind="markdown" data-paper="classic"><head><link rel="stylesheet" href="reader-base.css"></head><body><main id="document"><article id="write" data-kind="markdown"><h1>The quiet coast</h1><p>At first light the sea was still. We followed the path past the <a>old lighthouse</a>, looking for a way down to the shore.</p><h2>Field notes</h2><p>Light, distance, and the <strong>texture of paper</strong> change the rhythm of a page. 阅读是一种节奏。</p><blockquote>Leave a little room for the eye to rest.</blockquote><h3>Observations</h3><ul><li>Wind from the north</li><li>High tide at noon</li></ul><p>Use <code>tone</code> to describe the sky.</p><pre><code>const tone = "indigo";</code></pre><table><thead><tr><th>Place</th><th>Time</th></tr></thead><tbody><tr><td>North pier</td><td>08:30</td></tr></tbody></table></article></main></body></html>'></iframe></main>
+<script src="reading-style.js"></script><script src="style-editor.js"></script>

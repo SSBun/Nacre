@@ -138,6 +138,8 @@ package struct ReaderPreferences: Codable, Equatable {
     package var paper: String?
     package var columnWidth: Double?
     package var paragraphSpacing: Double?
+    package var readingScheme: String?
+    package var readingCSS: String?
     package var restoreSession = true
     package var appearance = "system"
     package var reduceTransparency = false

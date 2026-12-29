@@ -207,6 +207,8 @@
 "READING LIBRARY" = "阅读资料库";
 "Reading" = "阅读";
 "Reading Column" = "阅读栏宽度";
+"Content Style" = "内容样式";
+"CSS Scheme" = "CSS 方案";
 "Reading Font" = "阅读字体";
 "Reading Width" = "阅读宽度";
 "Reading folders…" = "正在读取文件夹…";
