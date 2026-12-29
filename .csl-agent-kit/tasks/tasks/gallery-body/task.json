@@ -1,0 +1,133 @@
+{
+  "schema": "task/v3",
+  "id": "gallery-body",
+  "title": "缩小 A4 卡片并展示正文",
+  "version": 11,
+  "updatedAt": "2026-12-28T12:18:29.428Z",
+  "status": "completed",
+  "createdAt": "2026-12-28T12:16:24.199Z",
+  "scope": "画廊正文和预览读取，保留阅读列表摘要",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "body",
+      "description": "小尺寸 A4 卡片从上到下展示多行正文"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "source",
+      "description": "提供多段预览",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "card",
+      "description": "缩小卡片并排版正文",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-28T12:16:30.201Z",
+  "states": {
+    "source": {
+      "status": "completed",
+      "startedAt": "2026-12-28T12:16:36.977Z",
+      "result": "画廊读取 8 KiB 正文，其他调用默认摘要。",
+      "finishedAt": "2026-12-28T12:17:03.314Z"
+    },
+    "card": {
+      "status": "completed",
+      "startedAt": "2026-12-28T12:17:03.416Z",
+      "result": "146×206 点离屏实绘正文 128 点高，页脚独立。",
+      "finishedAt": "2026-12-28T12:18:28.996Z"
+    }
+  },
+  "results": {
+    "body": "swift build 和 git diff --check 通过。画廊单独请求正文，列宽基准由186降为140，保持297/210高度。提取实际卡片布局与预览函数，用样例离屏绘制，观察到标题、换行、列表和独立页脚。未启动完整应用。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "file0",
+      "targetIds": [
+        "body"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryBrowser.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file1",
+      "targetIds": [
+        "body"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file2",
+      "targetIds": [
+        "body"
+      ],
+      "kind": "file",
+      "path": "macOS/Application/Library/LibraryCoordinator.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file3",
+      "targetIds": [
+        "body"
+      ],
+      "kind": "file",
+      "path": "macOS/Application/Library/LibraryServices.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file4",
+      "targetIds": [
+        "body"
+      ],
+      "kind": "file",
+      "path": "macOS/Infrastructure/Files/FileAccess.swift",
+      "change": "modified"
+    }
+  ],
+  "summary": "缩小 A4 卡片，Markdown 和 JSON 可多行展示。仅做离屏样例和构建验证。",
+  "required": false,
+  "review": {
+    "reason": "目标明确，仅画廊启用有界文本读取和排版，授权与其他摘要路径不变，失败仍显示文件信息。实际布局和编译已验证，影响局部可逆，无强制评审条件。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Application/Library/LibraryCoordinator.swift"
+      },
+      {
+        "file": "macOS/Application/Library/LibraryServices.swift"
+      },
+      {
+        "file": "macOS/Infrastructure/Files/FileAccess.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryBrowser.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "89465c87089cf539d418462de973b92b1fb6d02e1fbf44a6808e3d9039c7f058",
+    "snapshot": "snapshot:gallery-body:89465c87089cf539d418462de973b92b1fb6d02e1fbf44a6808e3d9039c7f058"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-28T12:18:29.428Z",
+    "evidence": "Completion checks passed for snapshot:gallery-body:89465c87089cf539d418462de973b92b1fb6d02e1fbf44a6808e3d9039c7f058 (not_required)."
+  },
+  "completedAt": "2026-12-28T12:18:29.428Z"
+}

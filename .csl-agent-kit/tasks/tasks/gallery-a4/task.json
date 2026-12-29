@@ -1,0 +1,57 @@
+{
+  "schema": "task/v3",
+  "id": "gallery-a4",
+  "title": "画廊使用竖版 A4 比例",
+  "version": 7,
+  "updatedAt": "2026-12-28T12:13:10.727Z",
+  "status": "completed",
+  "createdAt": "2026-12-28T12:12:31.040Z",
+  "scope": "LibraryBrowser 画廊尺寸",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "ratio",
+      "description": "卡片随列宽保持 210:297"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "仅调整一个尺寸计算",
+  "steps": [],
+  "startedAt": "2026-12-28T12:12:37.699Z",
+  "results": {
+    "ratio": "画廊宽度变化触发布局失效，尺寸代理按列宽乘 297/210。640、1024、1644 点计算为 3、4、8 列，比例一致。swift build 和 git diff --check 通过，未实机查看。"
+  },
+  "deliverables": [
+    {
+      "id": "layout",
+      "targetIds": [
+        "ratio"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryBrowser.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "画廊卡片改为竖版 A4 比例，保留原有列宽和分组。未运行测试或界面验收。",
+  "required": false,
+  "review": {
+    "reason": "仅画廊尺寸代理高度变化，目标明确，其他视图和交互未改，计算及构建通过，影响局部可回退，无强制审核条件。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibraryBrowser.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "7767648a8bfd590afaebb7b619f715decab677066f00ecfcda11629fe79b5b32",
+    "snapshot": "snapshot:gallery-a4:7767648a8bfd590afaebb7b619f715decab677066f00ecfcda11629fe79b5b32"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-28T12:13:10.727Z",
+    "evidence": "Completion checks passed for snapshot:gallery-a4:7767648a8bfd590afaebb7b619f715decab677066f00ecfcda11629fe79b5b32 (not_required)."
+  },
+  "completedAt": "2026-12-28T12:13:10.727Z"
+}

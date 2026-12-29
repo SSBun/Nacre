@@ -349,7 +349,7 @@ package final class LibraryWindow: NSWindowController {
         }
         browser.onChooseFile = { [weak self] in self?.chooseFile() }
         browser.onHeadingPlacementChange = { [weak self] in self?.updateWindowHeading() }
-        browser.loadPreview = { [library] document in await library.preview(for: document) }
+        browser.loadPreview = { [library] document in await library.preview(for: document, gallery: true) }
         browser.onOpen = { [weak self] document in self?.openFromBrowser(document.item) }
         browser.onMenu = { [weak self] document in self?.documentMenu(document.item) ?? NSMenu() }
         reader.onFollowLink = { [weak self] source, target in try await self?.followLink(source: source, reference: target) }
@@ -402,7 +402,7 @@ package final class LibraryWindow: NSWindowController {
         library.refresh(directories: affected) { [weak self] in
             guard let self else { return }
             let previous = toolbarItems
-            updateBrowser(incremental: true)
+            updateBrowser(incremental: true, changedPaths: Set(changes.documents).union(structure))
             artifactSession?.refresh()
             if previous != toolbarItems { updateToolbar() }
         }
@@ -530,7 +530,7 @@ package final class LibraryWindow: NSWindowController {
         updateToolbar()
     }
 
-    private func updateBrowser(incremental: Bool = false) {
+    private func updateBrowser(incremental: Bool = false, changedPaths: Set<String> = []) {
         let result = library.result()
         if focusMode.active { focusMode.list.present(result, location: library.query.location, selection: currentItem, incremental: incremental) }
         if usesColumns {
@@ -541,7 +541,7 @@ package final class LibraryWindow: NSWindowController {
         if !usesColumns || result.sections.isEmpty {
             browser.present(title: result.title, sections: result.sections, gallery: store.state.gallery, query: result.query,
                             busy: result.busy, notice: result.notice, location: library.query.location,
-                            hasFolders: !store.roots.isEmpty, incremental: incremental)
+                            hasFolders: !store.roots.isEmpty, incremental: incremental, changedPaths: changedPaths)
         }
         arrangeColumns(reading: showingReader)
         updateWindowHeading()

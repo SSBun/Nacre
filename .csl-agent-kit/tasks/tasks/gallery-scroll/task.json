@@ -1,0 +1,146 @@
+{
+  "schema": "task/v3",
+  "id": "gallery-scroll",
+  "title": "降低画廊滚动预览开销",
+  "version": 19,
+  "updatedAt": "2026-12-28T12:48:09.752Z",
+  "status": "completed",
+  "createdAt": "2026-12-28T12:29:13.133Z",
+  "scope": "AppKit 预览渲染、复用与性能对比",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "speed",
+      "description": "保持 A4 文本预览并量化滚动优化，争取百倍主线程提速"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "baseline",
+      "description": "记录原版预览耗时",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "render",
+      "description": "后台排版和缓存",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "measure",
+      "description": "对比耗时和成像",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-28T12:29:24.236Z",
+  "states": {
+    "baseline": {
+      "status": "completed",
+      "startedAt": "2026-12-28T12:29:32.118Z",
+      "result": "300 张离屏正文平均 9476 微秒，解析 1049 微秒。",
+      "finishedAt": "2026-12-28T12:30:09.333Z"
+    },
+    "render": {
+      "status": "completed",
+      "startedAt": "2026-12-28T12:30:09.407Z",
+      "result": "后台 Core Text 绘制，缓存带版本预览，复用和离窗取消。",
+      "finishedAt": "2026-12-28T12:32:15.930Z"
+    },
+    "measure": {
+      "status": "completed",
+      "startedAt": "2026-12-28T12:32:16.011Z",
+      "result": "三轮每轮150张，主线程 CPU 均值的中位数，旧版回看34.11ms、缓存0.411ms、普通0.359ms。手动布局较慢已撤回。",
+      "finishedAt": "2026-12-28T12:35:30.361Z"
+    }
+  },
+  "results": {
+    "speed": "swift build 和 git diff --check 通过。TR-1 修复后 150 张离屏样例回看、单路径失效、全量失效分别读 0、1、150 次，主线程回看 0.623ms、普通0.784ms、冷1.384ms。修复前同一渲染策略三轮回看中位0.411ms，旧版34.11ms。连续集合视图每步含16ms等待，旧版首次71.95ms，新版22.65ms，普通22.83ms。未测完整应用FPS，未稳定百倍。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "browser",
+      "targetIds": [
+        "speed"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryBrowser.swift",
+      "change": "modified"
+    },
+    {
+      "id": "window",
+      "targetIds": [
+        "speed"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "change": "modified"
+    }
+  ],
+  "reviewLedger": {
+    "entries": [],
+    "pass": 1,
+    "nextFinding": 2
+  },
+  "notes": [
+    {
+      "at": "2026-12-28T12:38:00.351Z",
+      "kind": "review",
+      "text": "确认 TR-1，相同路径时间和长度会复用旧图，需在刷新时失效。",
+      "planRevision": 1
+    },
+    {
+      "at": "2026-12-28T12:48:09.752Z",
+      "kind": "review",
+      "text": "第二轮 d8372af1 在 find 停滞两次告警后取消，无可用报告。已构建并复测 150 张连续滚动，回看 P95 225.51→28.95ms，普通28.33ms，含每步16ms等待。",
+      "planRevision": 1
+    },
+    {
+      "at": "2026-12-28T12:48:09.752Z",
+      "kind": "review",
+      "text": "TR-1 fixed: 文件变更路径传入增量刷新并按路径提升版本，完整刷新切换全局代次。相同时间和长度的150张卡片回看读0次，单路径失效读1次，全量读150次。",
+      "planRevision": 1
+    }
+  ],
+  "reports": [
+    {
+      "runId": "da647773-1d11-4605-b937-add2462a38e3",
+      "snapshot": "snapshot:gallery-scroll:28b05f123817fcf6b1a95311b44d5dc0a2501baca72ef04f4ebe4062d2baa2c6",
+      "outcome": "findings",
+      "archiveHash": "950b307b365235b9257771bd81c73134053fcb3141c387bf00eb40b354166282"
+    }
+  ],
+  "summary": "后台绘制和有界缓存，按文件事件或全量刷新失效。离屏模拟接近普通卡片，未验证实际 FPS。",
+  "review": {
+    "reason": "核验 TR-1 缓存失效修复",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibraryBrowser.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "0b46874443a3bde89153f7d2311b986b6f1e952077874de73695ef34f8958131",
+    "snapshot": "snapshot:gallery-scroll:0b46874443a3bde89153f7d2311b986b6f1e952077874de73695ef34f8958131",
+    "unavailable": "第二轮 d8372af1 在 find 停滞两次告警后取消，无可用报告。已构建并复测 150 张连续滚动，回看 P95 225.51→28.95ms，普通28.33ms，含每步16ms等待。"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-28T12:48:09.752Z",
+    "evidence": "Completion checks passed for snapshot:gallery-scroll:0b46874443a3bde89153f7d2311b986b6f1e952077874de73695ef34f8958131 (no report).",
+    "limitations": [
+      "第二轮 d8372af1 在 find 停滞两次告警后取消，无可用报告。已构建并复测 150 张连续滚动，回看 P95 225.51→28.95ms，普通28.33ms，含每步16ms等待。"
+    ]
+  },
+  "completedAt": "2026-12-28T12:48:09.752Z"
+}

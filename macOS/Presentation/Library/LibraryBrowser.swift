@@ -33,6 +33,7 @@ final class LibraryBrowser: NSViewController {
     var onMenu: ((LibraryDocument) -> NSMenu)?
     var onChooseFile: (() -> Void)?
     var onHeadingPlacementChange: (() -> Void)?
+    private let previewCache = GalleryPreviewCache()
     var loadPreview: ((LibraryDocument) async -> String)?
     private(set) var showsCompactHeading = false
 
@@ -192,8 +193,12 @@ final class LibraryBrowser: NSViewController {
     }
 
     func present(title: String, sections: [LibrarySection], gallery: Bool, query: String,
-                 busy: Bool, notice: String?, location: LibraryDestination, hasFolders: Bool, incremental: Bool = false) {
+                 busy: Bool, notice: String?, location: LibraryDestination, hasFolders: Bool, incremental: Bool = false,
+                 changedPaths: Set<String> = []) {
         _ = view
+        // File replacements can preserve size and mtime. Invalidate only the affected
+        // paths during incremental updates, and all versions on a full refresh.
+        previewCache.invalidate(incremental ? changedPaths : nil)
         let previous = selectedItem
         let resetScroll = self.gallery != gallery || compactTitle.stringValue != title
         let oldGroups = groups
@@ -250,7 +255,8 @@ final class LibraryBrowser: NSViewController {
             var changed = Set<IndexPath>()
             for section in sections.indices {
                 let documents = sections[section].documents
-                for i in documents.indices where documents[i] != oldGroups[section].documents[i] {
+                for i in documents.indices where documents[i] != oldGroups[section].documents[i] ||
+                    changedPaths.contains(documents[i].item.path) {
                     changed.insert(IndexPath(item: i, section: section))
                 }
             }
@@ -326,7 +332,7 @@ extension LibraryBrowser: NSCollectionViewDataSource, NSCollectionViewDelegateFl
     func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
         let item = collectionView.makeItem(withIdentifier: DocumentCard.identifier, for: indexPath)
         if let card = item as? DocumentCard, let document = document(at: indexPath) {
-            card.configure(document, loadPreview: loadPreview) { [weak self] in self?.onOpen?(document) }
+            card.configure(document, cache: previewCache, loadPreview: loadPreview) { [weak self] in self?.onOpen?(document) }
         }
         return item
     }
@@ -345,8 +351,10 @@ extension LibraryBrowser: NSCollectionViewDataSource, NSCollectionViewDelegateFl
 
     func collectionView(_ collectionView: NSCollectionView, layout: NSCollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> NSSize {
         let available = max(105, gridScroll.contentSize.width - 52)
-        let count = max(1, Int((available + 13) / 199))
-        return NSSize(width: floor((available - CGFloat(count - 1) * 13) / CGFloat(count)), height: 145)
+        let count = max(1, Int((available + 13) / 153))
+        let width = floor((available - CGFloat(count - 1) * 13) / CGFloat(count))
+        let a4Height = width * 297 / 210
+        return NSSize(width: width, height: a4Height)
     }
 
     func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) {
@@ -487,14 +495,39 @@ private final class SectionLabel: NSView {
     required init?(coder: NSCoder) { nil }
 }
 
+private final class GalleryPreviewCache {
+    let images = NSCache<NSString, CGImage>()
+    let renderer = GalleryRenderer()
+    private var generation: UInt64 = 0
+    private var versions: [String: UInt64] = [:]
+
+    func invalidate(_ paths: Set<String>?) {
+        if let paths {
+            for path in paths { versions[path, default: 0] &+= 1 }
+        } else {
+            generation &+= 1
+            versions.removeAll()
+            images.removeAllObjects()
+        }
+    }
+
+    func revision(for path: String) -> String { "\(generation):\(versions[path] ?? 0):\(path)" }
+
+    init() {
+        images.totalCostLimit = 48 * 1024 * 1024
+        images.countLimit = 512
+    }
+}
+
 private final class DocumentCard: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("LibraryDocument")
     private let icon = NSImageView()
     private let format = NSTextField(labelWithString: "")
     private let titleLabel = NSTextField(labelWithString: "")
     private let date = NSTextField(labelWithString: "")
-    private let excerpt = NSTextField(labelWithString: "")
+    private let excerpt = PreviewSurface()
     private var previewTask: Task<Void, Never>?
+    private var previewKey: NSString?
 
     override var isSelected: Bool { didSet { updateBorder() } }
     override var highlightState: NSCollectionViewItem.HighlightState { didSet { updateBorder() } }
@@ -508,50 +541,56 @@ private final class DocumentCard: NSCollectionViewItem {
         surface.setAccessibilityElement(true)
         surface.setAccessibilityRole(.cell)
         view = surface
-        icon.symbolConfiguration = .init(pointSize: 19, weight: .medium)
+        icon.symbolConfiguration = .init(pointSize: 13, weight: .medium)
         icon.contentTintColor = LibraryInk.accent
         format.font = .monospacedSystemFont(ofSize: 10, weight: .semibold)
         format.textColor = LibraryInk.accent
-        titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
-        titleLabel.maximumNumberOfLines = 2
+        titleLabel.font = .systemFont(ofSize: 11, weight: .semibold)
+        titleLabel.maximumNumberOfLines = 1
         titleLabel.lineBreakMode = .byTruncatingMiddle
         date.font = .systemFont(ofSize: 11)
         date.textColor = .secondaryLabelColor
         date.lineBreakMode = .byTruncatingTail
-        excerpt.maximumNumberOfLines = 2
-        excerpt.lineBreakMode = .byTruncatingTail
-        excerpt.font = .systemFont(ofSize: 11)
-        excerpt.textColor = .secondaryLabelColor
+        excerpt.wantsLayer = true
+        excerpt.layerContentsRedrawPolicy = .never
         let spacer = NSView()
         let header = NSStackView(views: [icon, spacer, format])
         header.alignment = .centerY
-        let footer = NSStackView(views: [titleLabel, excerpt, date])
+        let footer = NSStackView(views: [titleLabel, date])
         footer.orientation = .vertical
         footer.alignment = .leading
-        footer.spacing = 4
-        for component in [header, footer] {
+        footer.spacing = 2
+        for component in [header, excerpt, footer] {
             component.translatesAutoresizingMaskIntoConstraints = false
             surface.addSubview(component)
-            NSLayoutConstraint.activate([component.leadingAnchor.constraint(equalTo: surface.leadingAnchor, constant: 13),
-                                         component.trailingAnchor.constraint(equalTo: surface.trailingAnchor, constant: -13)])
+            NSLayoutConstraint.activate([component.leadingAnchor.constraint(equalTo: surface.leadingAnchor, constant: 10),
+                                         component.trailingAnchor.constraint(equalTo: surface.trailingAnchor, constant: -10)])
         }
-        NSLayoutConstraint.activate([header.topAnchor.constraint(equalTo: surface.topAnchor, constant: 14),
-                                     footer.bottomAnchor.constraint(equalTo: surface.bottomAnchor, constant: -13),
-                                     footer.topAnchor.constraint(greaterThanOrEqualTo: header.bottomAnchor, constant: 9)])
+        NSLayoutConstraint.activate([header.topAnchor.constraint(equalTo: surface.topAnchor, constant: 10),
+                                     excerpt.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 7),
+                                     excerpt.bottomAnchor.constraint(equalTo: footer.topAnchor, constant: -8),
+                                     footer.bottomAnchor.constraint(equalTo: surface.bottomAnchor, constant: -10)])
         updateBorder()
     }
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        previewTask?.cancel()
+        resetPreview()
         (view as? CardSurface)?.onOpen = nil
     }
 
-    func configure(_ document: LibraryDocument, loadPreview: ((LibraryDocument) async -> String)?, onOpen: @escaping () -> Void) {
-        _ = view
+    private func resetPreview() {
         previewTask?.cancel()
-        excerpt.stringValue = ""
-        excerpt.isHidden = true
+        previewTask = nil
+        previewKey = nil
+        excerpt.refresh = nil
+        excerpt.layer?.contents = nil
+    }
+
+    func configure(_ document: LibraryDocument, cache: GalleryPreviewCache,
+                   loadPreview: ((LibraryDocument) async -> String)?, onOpen: @escaping () -> Void) {
+        _ = view
+        resetPreview()
         icon.image = LibraryInk.image(document.symbol)
         format.stringValue = document.shortType
         titleLabel.stringValue = document.item.title
@@ -561,12 +600,41 @@ private final class DocumentCard: NSCollectionViewItem {
         view.setAccessibilityLabel(document.item.title)
         (view as? CardSurface)?.onOpen = onOpen
         guard let loadPreview, ["markdown", "json"].contains(document.kind) else { return }
-        previewTask = Task { [weak self] in
-            let result = await loadPreview(document)
-            guard !Task.isCancelled, let self, !result.isEmpty else { return }
-            excerpt.stringValue = result
-            excerpt.isHidden = false
+        let markdown = document.kind == "markdown"
+        let revision = "\(document.modified?.timeIntervalSinceReferenceDate.bitPattern ?? 0):\(document.byteCount ?? -1):\(cache.revision(for: document.item.path))"
+        excerpt.refresh = { [weak self] in
+            guard let self else { return }
+            guard let window = excerpt.window, excerpt.bounds.width > 0, excerpt.bounds.height > 0 else {
+                previewTask?.cancel()
+                previewKey = nil
+                return
+            }
+            let size = excerpt.bounds.size
+            let scale = window.backingScaleFactor
+            let dark = excerpt.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            let key = "\(size.width):\(size.height):\(scale):\(dark):\(revision)" as NSString
+            guard previewKey != key else { return }
+            previewTask?.cancel()
+            previewKey = key
+            if document.modified != nil, let image = cache.images.object(forKey: key) {
+                excerpt.layer?.contents = image
+                return
+            }
+            excerpt.layer?.contents = nil
+            previewTask = Task { [weak self] in
+                // Skip transient cells during rapid scrolling and live resizing.
+                do { try await Task.sleep(for: .milliseconds(24)) } catch { return }
+                let source = await loadPreview(document)
+                guard !Task.isCancelled, !source.isEmpty,
+                      let image = await cache.renderer.render(source, markdown: markdown, size: size, scale: scale, dark: dark),
+                      !Task.isCancelled, let self, previewKey == key else { return }
+                if document.modified != nil {
+                    cache.images.setObject(image, forKey: key, cost: image.bytesPerRow * image.height)
+                }
+                excerpt.layer?.contents = image
+            }
         }
+        excerpt.refresh?()
     }
 
     private func updateBorder() {
@@ -577,6 +645,60 @@ private final class DocumentCard: NSCollectionViewItem {
             view.layer?.backgroundColor = (selected ? LibraryInk.accent.withAlphaComponent(0.14) : NSColor.controlBackgroundColor).cgColor
             view.layer?.borderColor = (selected ? LibraryInk.accent : NSColor.separatorColor).cgColor
         }
+    }
+}
+
+private final class PreviewSurface: NSView {
+    var refresh: (() -> Void)?
+
+    override func layout() { super.layout(); refresh?() }
+    override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); refresh?() }
+    override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); refresh?() }
+    override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); refresh?() }
+}
+
+// Serialize cold renders off the main actor so a fast fling cannot saturate the CPU.
+private actor GalleryRenderer {
+    func render(_ source: String, markdown: Bool, size: CGSize, scale: CGFloat, dark: Bool) -> CGImage? {
+        guard !Task.isCancelled,
+              let context = CGContext(data: nil, width: Int(ceil(size.width * scale)), height: Int(ceil(size.height * scale)),
+                                      bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.scaleBy(x: scale, y: scale)
+        let color = CGColor(gray: dark ? 1 : 0, alpha: 0.88)
+        let output = NSMutableAttributedString()
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.paragraphSpacing = markdown ? 4 : 0
+        paragraph.lineSpacing = 1
+        var inCode = false
+        for raw in source.split(whereSeparator: \.isNewline).prefix(32) {
+            guard !Task.isCancelled else { return nil }
+            var line = String(raw.prefix(1024))
+            if markdown && (line.hasPrefix("```") || line.hasPrefix("~~~")) {
+                inCode.toggle()
+                continue
+            }
+            let prose = markdown && !inCode
+            let hashes = line.prefix { $0 == "#" }.count
+            let heading = prose && (1...6).contains(hashes) && line.dropFirst(hashes).first == " "
+            if heading { line.removeFirst(hashes + 1) }
+            if prose {
+                if line.hasPrefix("- ") || line.hasPrefix("* ") { line = "• " + line.dropFirst(2) }
+                if let parsed = try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
+                    line = String(parsed.characters)
+                }
+            }
+            guard !line.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
+            let font: NSFont = heading ? .boldSystemFont(ofSize: 11) :
+                (prose ? .systemFont(ofSize: 9) : .monospacedSystemFont(ofSize: 9, weight: .regular))
+            output.append(NSAttributedString(string: (output.length == 0 ? "" : "\n") + line,
+                                             attributes: [.font: font, NSAttributedString.Key(kCTForegroundColorAttributeName as String): color, .paragraphStyle: paragraph]))
+        }
+        guard !Task.isCancelled, output.length > 0 else { return nil }
+        let setter = CTFramesetterCreateWithAttributedString(output)
+        let path = CGPath(rect: CGRect(origin: .zero, size: size), transform: nil)
+        CTFrameDraw(CTFramesetterCreateFrame(setter, CFRange(), path, nil), context)
+        return context.makeImage()
     }
 }
 
