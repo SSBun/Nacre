@@ -1,0 +1,7 @@
+{"id":"hover-toc","version":1,"seq":1,"type":"task.created","at":"2026-12-30T02:10:54.662Z","change":{"status":"pending","planRevision":1}}
+{"id":"hover-toc","version":2,"seq":2,"type":"task.start","at":"2026-12-30T02:11:01.845Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"hover-toc","version":3,"seq":3,"type":"task.describe","at":"2026-12-30T02:14:37.038Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"hover-toc","version":4,"seq":4,"type":"task.result","at":"2026-12-30T02:14:37.133Z","change":{"status":"in_progress","planRevision":1,"targetId":"toc"}}
+{"id":"hover-toc","version":5,"seq":5,"type":"task.note","at":"2026-12-30T02:14:37.220Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"hover-toc","version":6,"seq":6,"type":"task.assess","at":"2026-12-30T02:14:37.302Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"hover-toc","version":7,"seq":7,"type":"task.complete","at":"2026-12-30T02:14:37.377Z","change":{"status":"completed","planRevision":1}}

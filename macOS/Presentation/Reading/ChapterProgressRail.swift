@@ -2,7 +2,7 @@ import AppKit
 import NacreApplication
 import NacreDomain
 
-/// A transparent overlay. Only the strip beside the visible markers takes mouse input.
+/// Only the marker strip and its open outline intercept reader input.
 final class ChapterProgressRail: NSView {
     var onJump: ((String) -> Void)?
     weak var scrollTarget: NSView?
@@ -14,8 +14,8 @@ final class ChapterProgressRail: NSView {
     private var marks: [CALayer] = []
     private var hover: Int?
     private var tracking: NSTrackingArea?
-    private let preview = NSVisualEffectView()
-    private let label = NSTextField(labelWithString: "")
+    private let preview = ChapterOutlinePreview()
+    private var dismissal: Task<Void, Never>?
     private var strip = NSRect.zero
     override var isFlipped: Bool { true }
 
@@ -23,14 +23,14 @@ final class ChapterProgressRail: NSView {
         super.init(frame: frame)
         wantsLayer = true
         isHidden = true
-        preview.material = .popover
-        preview.blendingMode = .withinWindow
-        preview.wantsLayer = true
-        preview.layer?.cornerRadius = 9
-        preview.layer?.masksToBounds = true
-        label.font = .systemFont(ofSize: 12, weight: .medium)
-        label.lineBreakMode = .byTruncatingMiddle
-        preview.addSubview(label)
+        preview.onHover = { [weak self] inside in
+            if inside { self?.dismissal?.cancel() }
+            else { self?.scheduleDismissal() }
+        }
+        preview.onJump = { [weak self] id in
+            self?.dismissPreview()
+            self?.onJump?(id)
+        }
         preview.isHidden = true
         addSubview(preview)
     }
@@ -39,6 +39,7 @@ final class ChapterProgressRail: NSView {
 
     func reset() {
         headings = []
+        preview.setOutline([])
         offsets = []
         state = nil
         hover = nil
@@ -47,6 +48,7 @@ final class ChapterProgressRail: NSView {
 
     func setOutline(_ outline: [DocumentHeading]) {
         headings = outline
+        preview.setOutline(outline)
         refresh()
     }
 
@@ -93,8 +95,7 @@ final class ChapterProgressRail: NSView {
         guard !suppressed, let state, state.scrollable, bounds.height > 80,
               offsets.count == headings.count else {
             if !isHidden { isHidden = true }
-            preview.isHidden = true
-            hover = nil
+            dismissPreview()
             if !strip.isEmpty { strip = .zero; updateTrackingAreas() }
             return
         }
@@ -161,8 +162,10 @@ final class ChapterProgressRail: NSView {
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
-        guard !isHidden, !indices.isEmpty, strip.contains(convert(point, from: superview)) else { return nil }
-        return self
+        guard !isHidden, !indices.isEmpty else { return nil }
+        let local = convert(point, from: superview)
+        if !preview.isHidden, preview.frame.contains(local) { return preview.hitTest(local) }
+        return strip.contains(local) ? self : nil
     }
 
     override func scrollWheel(with event: NSEvent) { scrollTarget?.scrollWheel(with: event) }
@@ -180,24 +183,52 @@ final class ChapterProgressRail: NSView {
     }
 
     override func mouseEntered(with event: NSEvent) { mouseMoved(with: event) }
-    override func mouseExited(with event: NSEvent) { setHover(nil) }
-    override func mouseMoved(with event: NSEvent) { setHover(row(at: event)) }
+    override func mouseExited(with event: NSEvent) {
+        hover = nil
+        drawMarks(animated: true)
+        scheduleDismissal()
+    }
 
-    private func setHover(_ row: Int?) {
-        guard hover != row else { return }
+    override func mouseMoved(with event: NSEvent) {
+        guard let row = row(at: event) else { return }
+        dismissal?.cancel()
+        guard hover != row || preview.isHidden else { return }
         hover = row
         drawMarks(animated: true)
         updatePreview()
     }
 
+    private func scheduleDismissal() {
+        dismissal?.cancel()
+        dismissal = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(130))
+            guard !Task.isCancelled, let self else { return }
+            if let window {
+                let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+                if strip.contains(point) || preview.frame.contains(point) { return }
+            }
+            dismissPreview()
+        }
+    }
+
+    private func dismissPreview() {
+        dismissal?.cancel()
+        hover = nil
+        preview.isHidden = true
+    }
+
+    override func viewDidHide() {
+        super.viewDidHide()
+        dismissPreview()
+    }
+
     private func updatePreview() {
-        guard let hover, indices.indices.contains(hover) else { preview.isHidden = true; return }
-        let index = indices[hover]
-        let percent = offsets[index].formatted(.percent.precision(.fractionLength(0)))
-        label.stringValue = "\(headings[index].title)   ·   \(percent)"
-        let width = max(0, min(label.fittingSize.width + 24, 320, strip.minX - 12))
-        preview.frame = NSRect(x: strip.minX - width, y: strip.minY + CGFloat(hover) * 12 - 10, width: width, height: 32)
-        label.frame = preview.bounds.insetBy(dx: 12, dy: 8)
-        preview.isHidden = false
+        guard !indices.isEmpty, let state, strip.minX > 120 else { dismissPreview(); return }
+        guard hover != nil || !preview.isHidden else { return }
+        let width = min(292, strip.minX - 12)
+        let height = min(bounds.height - 40, CGFloat(headings.count) * ChapterOutlinePreview.rowHeight + 16)
+        preview.frame = NSRect(x: strip.minX - width, y: floor(bounds.midY - height / 2), width: width, height: height)
+        let target = hover.flatMap { indices.indices.contains($0) ? indices[$0] : nil }
+        preview.show(current: state.current, target: target)
     }
 }

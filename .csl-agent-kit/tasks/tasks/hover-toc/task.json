@@ -1,0 +1,69 @@
+{
+  "schema": "task/v3",
+  "id": "hover-toc",
+  "title": "章节刻度悬停目录",
+  "version": 7,
+  "updatedAt": "2026-12-30T02:14:37.377Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T02:10:54.662Z",
+  "scope": "阅读器右侧章节导航",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "toc",
+      "description": "悬停显示层级目录、当前章节、滚动、跳转及离开收起"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单个章节导航控件的悬停交互",
+  "steps": [],
+  "startedAt": "2026-12-30T02:11:01.845Z",
+  "results": {
+    "toc": "swift build 和差异检查通过。80标题 AppKit 样例显示完整层级，移入保持、滚到底部点击回调 id-77、关闭、离开和重置均通过，截图核对缩进与高亮。正文跳转沿用 DocumentReader 既有接口。"
+  },
+  "deliverables": [
+    {
+      "id": "rail",
+      "kind": "file",
+      "targetIds": [
+        "toc"
+      ],
+      "path": "macOS/Presentation/Reading/ChapterProgressRail.swift",
+      "change": "modified"
+    },
+    {
+      "id": "panel",
+      "kind": "file",
+      "targetIds": [
+        "toc"
+      ],
+      "path": "macOS/Presentation/Reading/ChapterOutlinePreview.swift",
+      "change": "created"
+    }
+  ],
+  "childVersions": {},
+  "summary": "章节刻度悬停显示目录。使用模拟鼠标事件，未跑单元测试。",
+  "required": false,
+  "review": {
+    "reason": "仅局部悬停展示复用现有跳转，范围可逆、无数据写入，AppKit 实测覆盖输入和关闭，无其他审核义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Reading/ChapterOutlinePreview.swift"
+      },
+      {
+        "file": "macOS/Presentation/Reading/ChapterProgressRail.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "bf38e5b83571285ddc8b623e0391a20ae66927d0aadf544cf659e3ca87e20852",
+    "snapshot": "snapshot:hover-toc:bf38e5b83571285ddc8b623e0391a20ae66927d0aadf544cf659e3ca87e20852"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T02:14:37.377Z",
+    "evidence": "Completion checks passed for snapshot:hover-toc:bf38e5b83571285ddc8b623e0391a20ae66927d0aadf544cf659e3ca87e20852 (not_required)."
+  },
+  "completedAt": "2026-12-30T02:14:37.377Z"
+}
