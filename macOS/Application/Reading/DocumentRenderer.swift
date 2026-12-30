@@ -8,6 +8,8 @@ package struct RenderRequest {
     package let position: ReadingPosition
     package let bookmark: ReadingBookmark?
     package let preferences: ReaderPreferences
+    package let edit: (@MainActor (String) -> Void)?
+    package let exitEditing: (@MainActor () -> Void)?
     package let reportPosition: @MainActor (ReadingPosition) -> Void
     package let followLink: @MainActor (String) async throws -> Void
     package let readImage: @MainActor (String) async throws -> String?
@@ -19,6 +21,8 @@ package struct RenderRequest {
         position: ReadingPosition,
         bookmark: ReadingBookmark?,
         preferences: ReaderPreferences,
+        edit: (@MainActor (String) -> Void)? = nil,
+        exitEditing: (@MainActor () -> Void)? = nil,
         reportPosition: @escaping @MainActor (ReadingPosition) -> Void,
         followLink: @escaping @MainActor (String) async throws -> Void,
         readImage: @escaping @MainActor (String) async throws -> String?,
@@ -29,6 +33,8 @@ package struct RenderRequest {
         self.position = position
         self.bookmark = bookmark
         self.preferences = preferences
+        self.edit = edit
+        self.exitEditing = exitEditing
         self.reportPosition = reportPosition
         self.followLink = followLink
         self.readImage = readImage
@@ -46,6 +52,11 @@ package protocol DocumentRenderer<Surface>: AnyObject {
     func render(_ request: RenderRequest) async throws -> [DocumentHeading]
     /// Invalidates pending work and releases the current document.
     func reset()
+}
+
+@MainActor
+package protocol LiveEditingSurface: AnyObject {
+    func restoreEditingPosition(_ position: ReadingPosition)
 }
 
 /// Navigates to identifiers supplied by the current document's outline.

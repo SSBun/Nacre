@@ -1,0 +1,146 @@
+{
+  "schema": "task/v3",
+  "id": "live-edit",
+  "title": "Markdown 文内编辑和块操作",
+  "version": 12,
+  "updatedAt": "2026-12-30T02:48:36.090Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T02:31:18.046Z",
+  "scope": "阅读页、Markdown草稿、块编辑与选择工具",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "edit",
+      "description": "原地编辑、源码切换、草稿撤销保存、保留未改源码，提供块操作排序、选择工具和斜杠菜单"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "native",
+      "description": "草稿与阅读页面对接",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "web",
+      "description": "文内编辑与块交互及源码保真",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "构建与实际编辑保存验证",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-30T02:31:28.934Z",
+  "states": {
+    "native": {
+      "status": "completed",
+      "startedAt": "2026-12-30T02:31:29.011Z",
+      "result": "接入现有 Markdown 草稿和渲染请求，原生编译通过。",
+      "finishedAt": "2026-12-30T02:36:26.989Z"
+    },
+    "web": {
+      "status": "completed",
+      "startedAt": "2026-12-30T02:36:27.109Z",
+      "result": "实现块级源码保留、选区格式、浮动块操作、插入与拖动、斜杠命令。",
+      "finishedAt": "2026-12-30T02:45:40.831Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-30T02:45:40.912Z",
+      "result": "Swift、TS、前端构建、两份本地化和 diff 检查通过。WKWebView 已实测编辑、格式、排序和保存。",
+      "finishedAt": "2026-12-30T02:46:15.189Z"
+    }
+  },
+  "results": {
+    "edit": "实际 WebRenderer 与 MarkdownEditor 输入中文，混合 CRLF/LF、YAML、Mermaid、列表保存字节一致，撤销恢复原文，重做后 FileAccess 写盘并拒绝外部改写冲突。选择加粗、上移、模拟拖动、/h2、源码切换通过，70 段恢复 60% 实测 59.99%。未验证真实鼠标及完整应用快捷键、IME 候选过程，未运行单元测试。"
+  },
+  "childVersions": {},
+  "summary": "接入 Live Edit 和 Markdown Source，共用原生草稿，支持格式、块菜单、排序与斜杠命令。复杂语法保留原文，提供块源码编辑。",
+  "review": {
+    "reason": "跨 WebKit 与原生草稿交互、文件写回需要独立检查。",
+    "files": [
+      {
+        "file": "macOS/App/NacreApp.swift"
+      },
+      {
+        "file": "macOS/Application/Editing/DraftController.swift"
+      },
+      {
+        "file": "macOS/Application/Reading/DocumentRenderer.swift"
+      },
+      {
+        "file": "macOS/Application/Workspace/WorkspaceCoordinator.swift"
+      },
+      {
+        "file": "macOS/Infrastructure/Rendering/WebRenderer.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      },
+      {
+        "file": "macOS/Presentation/Reading/MarkdownEditor.swift"
+      },
+      {
+        "file": "macOS/Resources/en.lproj/Localizable.strings"
+      },
+      {
+        "file": "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+      },
+      {
+        "file": "package-lock.json"
+      },
+      {
+        "file": "package.json"
+      },
+      {
+        "file": "public/index.html"
+      },
+      {
+        "file": "public/live-editor.css"
+      },
+      {
+        "file": "src/article.ts"
+      },
+      {
+        "file": "src/live-editor.ts"
+      },
+      {
+        "file": "src/live-tools.ts"
+      },
+      {
+        "file": "src/main.ts"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "45a9c5c59dd8d17313b8a269f983d7299605c18f360858ebf2e2802a5063a47b",
+    "snapshot": "snapshot:live-edit:45a9c5c59dd8d17313b8a269f983d7299605c18f360858ebf2e2802a5063a47b",
+    "unavailable": "独立审查 13709b8a-d747-476c-86f5-69bdb8066d04 超时，无有效报告。已用原生编译、TS 检查、WKWebView 编辑与文件写回及冲突拦截实测验证，具体范围和限制见目标证据。"
+  },
+  "notes": [
+    {
+      "at": "2026-12-30T02:48:36.090Z",
+      "kind": "review",
+      "text": "独立审查 13709b8a-d747-476c-86f5-69bdb8066d04 超时，无有效报告。已用原生编译、TS 检查、WKWebView 编辑与文件写回及冲突拦截实测验证，具体范围和限制见目标证据。",
+      "planRevision": 1
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T02:48:36.090Z",
+    "evidence": "Completion checks passed for snapshot:live-edit:45a9c5c59dd8d17313b8a269f983d7299605c18f360858ebf2e2802a5063a47b (no report).",
+    "limitations": [
+      "独立审查 13709b8a-d747-476c-86f5-69bdb8066d04 超时，无有效报告。已用原生编译、TS 检查、WKWebView 编辑与文件写回及冲突拦截实测验证，具体范围和限制见目标证据。"
+    ]
+  },
+  "completedAt": "2026-12-30T02:48:36.090Z"
+}

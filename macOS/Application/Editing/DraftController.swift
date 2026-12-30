@@ -22,6 +22,7 @@ package final class MarkdownDraft<Buffer: DraftBuffer> {
     fileprivate(set) var file: MarkdownFile
     package fileprivate(set) var isEditing = true
     package let editor: Buffer
+    package var preview: DocumentData { file.preview(of: editor.source) }
     package var isDirty: Bool { !editor.source.utf8.elementsEqual(file.source.utf8) }
 
     fileprivate init(file: MarkdownFile, editor: Buffer) {
@@ -73,8 +74,7 @@ package final class DraftController<Buffer: DraftBuffer> {
     func preview(_ path: String) { drafts[path]?.isEditing = false }
 
     func previewData(at path: String) -> DocumentData? {
-        guard let draft = drafts[path] else { return nil }
-        return draft.file.preview(of: draft.editor.source)
+        drafts[path]?.preview
     }
 
     func protects(_ change: LibraryRelocation) -> Bool {

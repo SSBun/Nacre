@@ -7,7 +7,44 @@ import NacreApplication
 @MainActor
 final class MarkdownEditor: NSViewController, DraftBuffer {
     var onChange: (() -> Void)?
-    var source: String { textView.string }
+    var source: String { liveSource ?? textView.string }
+    var wantsLive = false
+    private var liveSource: String?
+    private(set) var liveRenderer: (any DocumentRenderer<NSView>)?
+    private let scroll = NSScrollView()
+
+    func mountLive(_ renderer: any DocumentRenderer<NSView>) {
+        _ = view
+        liveSource = source
+        liveRenderer = renderer
+        let surface = renderer.view
+        surface.frame = view.bounds
+        surface.autoresizingMask = [.width, .height]
+        view.addSubview(surface)
+        scroll.isHidden = true
+    }
+
+    func acceptLiveChange(_ text: String) {
+        guard liveRenderer != nil else { return }
+        liveSource = text
+        onChange?()
+    }
+
+    func showSource() {
+        wantsLive = false
+        guard let renderer = liveRenderer, let text = liveSource else { return }
+        renderer.reset()
+        renderer.view.removeFromSuperview()
+        liveRenderer = nil
+        liveSource = nil
+        if !text.utf8.elementsEqual(textView.string.utf8) {
+            undoHistory.removeAllActions()
+            textView.string = text
+            lines = MarkdownLine.scan(text)
+            updatePresentation(trigger: .load, force: true)
+        }
+        scroll.isHidden = false
+    }
 
     private let layout = NSLayoutManager()
     private let storage = NSTextStorage()
@@ -41,7 +78,10 @@ final class MarkdownEditor: NSViewController, DraftBuffer {
     required init?(coder: NSCoder) { nil }
 
     override func loadView() {
-        let scroll = NSScrollView()
+        let root = NSView()
+        scroll.autoresizingMask = [.width, .height]
+        scroll.frame = root.bounds
+        root.addSubview(scroll)
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.documentView = textView
@@ -58,7 +98,7 @@ final class MarkdownEditor: NSViewController, DraftBuffer {
         textView.isAutomaticLinkDetectionEnabled = false
         textView.setAccessibilityLabel(String(localized: "Markdown Editor"))
         textView.delegate = self
-        view = scroll
+        view = root
         updatePresentation(trigger: .load, force: true)
     }
 
@@ -66,6 +106,7 @@ final class MarkdownEditor: NSViewController, DraftBuffer {
     @discardableResult
     func focus() -> Bool {
         guard let window = view.window else { return false }
+        if let liveRenderer { return window.makeFirstResponder(liveRenderer.view) }
         return window.makeFirstResponder(textView) && window.firstResponder === textView
     }
 
