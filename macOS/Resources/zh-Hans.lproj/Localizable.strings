@@ -22,6 +22,10 @@
 "Library Actions" = "资料库操作";
 "New" = "新建";
 "New Whiteboard" = "新建白板";
+"Open Whiteboard…" = "打开白板…";
+"Save As…" = "另存为…";
+"Save changes to this whiteboard?" = "要保存对白板的更改吗？";
+"The whiteboard changed on disk. Use Save As to keep your changes." = "磁盘上的白板已更改，请使用“另存为”保留你的修改。";
 "New Mind Map" = "新建思维导图";
 "Import…" = "导入…";
 "Customize Sidebar" = "自定义侧边栏";

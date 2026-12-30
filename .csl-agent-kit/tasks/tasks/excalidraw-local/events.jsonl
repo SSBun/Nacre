@@ -1,0 +1,12 @@
+{"id":"excalidraw-local","version":1,"seq":1,"type":"task.created","at":"2026-12-29T16:15:29.668Z","change":{"status":"pending","planRevision":1}}
+{"id":"excalidraw-local","version":2,"seq":2,"type":"task.start","at":"2026-12-29T16:15:39.442Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"excalidraw-local","version":3,"seq":3,"type":"task.node","at":"2026-12-29T16:15:39.528Z","change":{"status":"in_progress","planRevision":1,"nodeId":"web","nodeStatus":"in_progress"}}
+{"id":"excalidraw-local","version":4,"seq":4,"type":"task.node","at":"2026-12-29T16:18:08.767Z","change":{"status":"in_progress","planRevision":1,"nodeId":"web","nodeStatus":"completed"}}
+{"id":"excalidraw-local","version":5,"seq":5,"type":"task.node","at":"2026-12-29T16:18:08.924Z","change":{"status":"in_progress","planRevision":1,"nodeId":"native","nodeStatus":"in_progress"}}
+{"id":"excalidraw-local","version":6,"seq":6,"type":"task.node","at":"2026-12-29T16:21:03.157Z","change":{"status":"in_progress","planRevision":1,"nodeId":"native","nodeStatus":"completed"}}
+{"id":"excalidraw-local","version":7,"seq":7,"type":"task.node","at":"2026-12-29T16:21:03.260Z","change":{"status":"in_progress","planRevision":1,"nodeId":"verify","nodeStatus":"in_progress"}}
+{"id":"excalidraw-local","version":8,"seq":8,"type":"task.node","at":"2026-12-29T16:27:59.256Z","change":{"status":"in_progress","planRevision":1,"nodeId":"verify","nodeStatus":"completed"}}
+{"id":"excalidraw-local","version":9,"seq":9,"type":"task.result","at":"2026-12-29T16:27:59.340Z","change":{"status":"in_progress","planRevision":1,"targetId":"board"}}
+{"id":"excalidraw-local","version":10,"seq":10,"type":"task.note","at":"2026-12-29T16:27:59.424Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"excalidraw-local","version":11,"seq":11,"type":"task.assess","at":"2026-12-29T16:27:59.507Z","change":{"status":"in_review","planRevision":1}}
+{"id":"excalidraw-local","version":12,"seq":12,"type":"task.complete","at":"2026-12-29T16:29:52.642Z","change":{"status":"completed","planRevision":1}}

@@ -56,13 +56,25 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         installStatusMenu()
         showLibrary()
         library.restoreLegacyState(using: web.legacyData)
-        if !pending.isEmpty { library.receive(pending); pending = [] }
+        if !pending.isEmpty { receive(pending, in: library); pending = [] }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let library else { pending.append(contentsOf: urls); return }
         showLibrary()
-        library.receive(urls)
+        receive(urls, in: library)
+    }
+
+    private func receive(_ urls: [URL], in library: LibraryWindow) {
+        var documents: [URL] = []
+        for url in urls {
+            if url.isFileURL, !url.hasDirectoryPath, url.pathExtension.lowercased() == "excalidraw" {
+                WhiteboardWindow.open(url)
+            } else {
+                documents.append(url)
+            }
+        }
+        if !documents.isEmpty { library.receive(documents) }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -80,6 +92,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
                 sender.reply(toApplicationShouldTerminate: false)
                 return
             }
+        guard WhiteboardWindow.canTerminate() else { return .terminateCancel }
             await diagnostics.finishForTermination()
             sender.reply(toApplicationShouldTerminate: true)
         }

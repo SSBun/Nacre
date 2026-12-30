@@ -1,0 +1,146 @@
+{
+  "schema": "task/v3",
+  "id": "excalidraw-local",
+  "title": "接入本地 Excalidraw",
+  "version": 12,
+  "updatedAt": "2026-12-29T16:29:52.642Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T16:15:29.668Z",
+  "alignmentTarget": {
+    "outcome": "在 Nacre 中接入可实际绘制的 Excalidraw 白板。",
+    "doneWhen": [
+      "侧边栏可以新建和打开本地 `.excalidraw` 文件，画布支持编辑、保存和重新打开，构建并启动最新版。"
+    ],
+    "boundaries": [
+      "首版使用独立画板窗口，资源随应用打包，不接入云端协作，不改动现有 Markdown 编辑流程。"
+    ]
+  },
+  "scope": "本地编辑器与原生文件桥接",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "board",
+      "description": "离线画板编辑、保存与重新打开"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "web",
+      "description": "接入官方组件与离线资源",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "native",
+      "description": "原生窗口和文件入口",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "构建与本地场景往返验证",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-29T16:15:39.442Z",
+  "states": {
+    "web": {
+      "status": "completed",
+      "startedAt": "2026-12-29T16:15:39.528Z",
+      "result": "官方组件、页面和本地字体打包成功，dist/whiteboard 25M",
+      "finishedAt": "2026-12-29T16:18:08.767Z"
+    },
+    "native": {
+      "status": "completed",
+      "startedAt": "2026-12-29T16:18:08.924Z",
+      "result": "窗口、类型注册、打开保存命令和侧栏已接入，Swift 构建通过",
+      "finishedAt": "2026-12-29T16:21:03.157Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-29T16:21:03.260Z",
+      "result": "独立 WKWebView 鼠标事件绘图，保存 914 字节并重开矩形 150×80。npm run dev 后开发包已打开示例。",
+      "finishedAt": "2026-12-29T16:27:59.256Z"
+    }
+  },
+  "results": {
+    "board": "官方 0.18.1 组件、字体打包。侧栏新建和打开菜单及文件树路由静态核对。临时真实窗口绘制矩形，已编辑标记变化、保存和重开通过。check、Swift 构建、plutil 通过，开发包外部打开 Sample.excalidraw 成功。未手点完整菜单及异常确认，未跑测试套件。"
+  },
+  "childVersions": {},
+  "summary": "独立本地白板已集成并启动，无云协作，Markdown 保存保留原路径。",
+  "review": {
+    "reason": "本地文件保存和 WebKit 桥接交互复杂",
+    "files": [
+      {
+        "file": "macOS/App/NacreApp.swift"
+      },
+      {
+        "file": "macOS/Domain/DocumentData.swift"
+      },
+      {
+        "file": "macOS/Info.plist"
+      },
+      {
+        "file": "macOS/Infrastructure/Files/FileAccess.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/WhiteboardWindow.swift"
+      },
+      {
+        "file": "macOS/Resources/en.lproj/Localizable.strings"
+      },
+      {
+        "file": "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+      },
+      {
+        "file": "package-lock.json"
+      },
+      {
+        "file": "package.json"
+      },
+      {
+        "file": "public/whiteboard/index.html"
+      },
+      {
+        "file": "scripts/build.mjs"
+      },
+      {
+        "file": "src/board.jsx"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "488c6925fb137033f8e8dc91f683652d5b563f3433eb0581b867a1f2b6c30d2e",
+    "snapshot": "snapshot:excalidraw-local:488c6925fb137033f8e8dc91f683652d5b563f3433eb0581b867a1f2b6c30d2e",
+    "unavailable": "复核 36a5d1b4-dab6-4ad0-985e-7bae121f9b54 超时无报告。已验证编译、真实 WKWebView 编辑保存重开，开发包中文窗口截图确认矩形正常。"
+  },
+  "notes": [
+    {
+      "at": "2026-12-29T16:29:52.642Z",
+      "kind": "review",
+      "text": "复核 36a5d1b4-dab6-4ad0-985e-7bae121f9b54 超时无报告。已验证编译、真实 WKWebView 编辑保存重开，开发包中文窗口截图确认矩形正常。",
+      "planRevision": 1
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T16:29:52.642Z",
+    "evidence": "Completion checks passed for snapshot:excalidraw-local:488c6925fb137033f8e8dc91f683652d5b563f3433eb0581b867a1f2b6c30d2e (no report).",
+    "limitations": [
+      "复核 36a5d1b4-dab6-4ad0-985e-7bae121f9b54 超时无报告。已验证编译、真实 WKWebView 编辑保存重开，开发包中文窗口截图确认矩形正常。"
+    ]
+  },
+  "completedAt": "2026-12-29T16:29:52.642Z"
+}

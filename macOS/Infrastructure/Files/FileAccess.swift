@@ -27,7 +27,7 @@ package actor FileAccess: LibraryFileAccess {
         grants = (try? JSONDecoder().decode(Grants.self, from: Data(contentsOf: source))) ?? Grants()
     }
 
-    package static let types: [UTType] = ["md", "markdown", "json", "html", "htm", "pdf", "png", "jpg", "jpeg", "gif", "webp", "avif", "svg"]
+    package static let types: [UTType] = ["md", "markdown", "excalidraw", "json", "html", "htm", "pdf", "png", "jpg", "jpeg", "gif", "webp", "avif", "svg"]
         .compactMap { UTType(filenameExtension: $0) }
 
     private func identify(_ path: String) throws -> (url: URL, directory: Bool) {

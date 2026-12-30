@@ -11,6 +11,7 @@ final class LibrarySource: NSObject {
     let symbol: String
     var children: [LibrarySource]
     var section: String?
+    var isWhiteboard: Bool { destination == .status && symbol == "pencil.and.outline" }
     var invalidated = false
     var needsLoading = false
 
@@ -34,6 +35,7 @@ final class LibrarySource: NSObject {
         } else {
             let icon: String
             switch entry.fileKind {
+            case "excalidraw": icon = "pencil.and.outline"
             case "image": icon = "photo"
             case "link": icon = "link"
             case "markdown": icon = "doc.richtext"
@@ -201,6 +203,13 @@ final class LibrarySidebar: NSViewController {
     /// Uses the clicked row so keyboard selection and tree restoration stay quiet.
     @objc private func animateClickedIcon(_ sender: NSOutlineView) {
         let index = sender.clickedRow
+        if index >= 0, (sender.item(atRow: index) as? LibrarySource)?.isWhiteboard == true {
+            let rect = sender.rect(ofRow: index)
+            let menu = NSMenu()
+            appendWhiteboardActions(to: menu)
+            menu.popUp(positioning: nil, at: NSPoint(x: 20, y: rect.maxY), in: sender)
+            return
+        }
         guard index >= 0, index < sender.numberOfRows,
               let row = sender.rowView(atRow: index, makeIfNecessary: false) as? SourceHoverRow,
               row.animatesOnClick,
@@ -233,6 +242,11 @@ final class LibrarySidebar: NSViewController {
         menu.popUp(positioning: nil, at: origin, in: view)
     }
 
+    private func appendWhiteboardActions(to menu: NSMenu) {
+        menu.command(String(localized: "New Whiteboard")) { WhiteboardWindow.open() }.image = LibraryInk.image("pencil.and.outline")
+        menu.command(String(localized: "Open Whiteboard…")) { WhiteboardWindow.choose() }.image = LibraryInk.image("folder")
+    }
+
     @objc private func showCreateMenu(_ sender: NSButton) {
         let menu = NSMenu()
         menu.command(String(localized: "New Document…")) { [weak self] in self?.onFooterAction?(.newDocument) }.image = LibraryInk.image("doc.badge.plus")
@@ -241,8 +255,9 @@ final class LibrarySidebar: NSViewController {
         menu.addItem(.separator())
         menu.command(String(localized: "Add Folder…")) { [weak self] in self?.onFooterAction?(.addFolder) }.image = LibraryInk.image("folder")
         menu.command(String(localized: "Open Document…")) { [weak self] in self?.onFooterAction?(.openDocument) }.image = LibraryInk.image("doc")
+        appendWhiteboardActions(to: menu)
         let preview = menu.submenu(String(localized: "Preview"))
-        for (name, icon) in [(String(localized: "New Whiteboard"), "pencil.and.outline"), (String(localized: "New Mind Map"), "point.3.connected.trianglepath.dotted"), ("Canvas", "rectangle.3.group")] {
+        for (name, icon) in [(String(localized: "New Mind Map"), "point.3.connected.trianglepath.dotted"), ("Canvas", "rectangle.3.group")] {
             preview.addItem(withTitle: name, action: nil, keyEquivalent: "").image = LibraryInk.image(icon)
         }
         menu.command(String(localized: "Import…")) { [weak self] in self?.chooseImports() }.image = LibraryInk.image("square.and.arrow.down")
@@ -307,7 +322,8 @@ final class LibrarySidebar: NSViewController {
             }
         case .library: menu.command(String(localized: "New Document…")) { [weak self] in self?.onFooterAction?(.newDocument) }
         case .creative:
-            for title in [String(localized: "New Whiteboard"), String(localized: "New Mind Map"), "Canvas"] {
+            appendWhiteboardActions(to: menu)
+            for title in [String(localized: "New Mind Map"), "Canvas"] {
                 menu.addItem(withTitle: title, action: nil, keyEquivalent: "")
             }
         default: break
@@ -913,7 +929,7 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
 
     func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool {
         guard let node = item as? LibrarySource else { return false }
-        return node.destination != .heading && node.destination != .status
+        return node.isWhiteboard || (node.destination != .heading && node.destination != .status)
     }
 
     func outlineView(_ outlineView: NSOutlineView, rowViewForItem item: Any) -> NSTableRowView? {
@@ -922,7 +938,7 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
         let row = outlineView.makeView(withIdentifier: id, owner: self) as? SourceHoverRow ?? SourceHoverRow()
         row.identifier = id
         row.guideDepth = max(0, outlineView.level(forItem: node) - 1)
-        row.showsHighlight = node.destination != .heading && node.destination != .status
+        row.showsHighlight = node.isWhiteboard || (node.destination != .heading && node.destination != .status)
         switch node.destination {
         case .file, .folder:
             row.animatesOnClick = (outlineView.parent(forItem: node) as? LibrarySource)?.section != "pins"
@@ -954,12 +970,6 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
                 hint.setAccessibilityElement(false)
                 header.addArrangedSubview(hint)
             }
-            if node.section == "creative" {
-                let badge = NSTextField(labelWithString: String(localized: "Preview"))
-                badge.font = .systemFont(ofSize: 10, weight: .medium)
-                badge.textColor = .secondaryLabelColor
-                header.addArrangedSubview(badge)
-            }
             header.addArrangedSubview(NSView())
             header.installActions()
             return header
@@ -971,9 +981,12 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
         let content = SourceRowView(label: label, symbol: node.symbol)
         content.icon.image = LibraryInk.image(node.symbol)
         switch node.destination {
+        case .status where node.isWhiteboard:
+            content.icon.contentTintColor = .systemOrange
+            content.toolTip = String(localized: "Open Whiteboard…")
         case .status:
             label.textColor = .secondaryLabelColor
-            content.icon.contentTintColor = node.title == "Excalidraw" ? .systemOrange : .systemIndigo
+            content.icon.contentTintColor = .systemIndigo
             content.toolTip = String(localized: "Preview")
             content.setAccessibilityEnabled(false)
         case .favorites: content.icon.contentTintColor = .systemOrange
@@ -1088,6 +1101,7 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
         guard !isUpdating, outline.numberOfSelectedRows == 1, let item = outline.item(atRow: outline.selectedRow) as? LibrarySource else { return }
+        if item.isWhiteboard { selectCurrentRow(); return }
         if item === contextRoot {
             if outline.isItemExpanded(item) { outline.collapseItem(item) }
             else { outline.expandItem(item) }

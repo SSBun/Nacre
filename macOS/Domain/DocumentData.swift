@@ -23,6 +23,7 @@ package struct DocumentData: Sendable {
     package static func kind(of url: URL) -> String {
         switch url.pathExtension.lowercased() {
         case "md", "markdown": return "markdown"
+        case "excalidraw": return "excalidraw"
         case "json": return "json"
         case "htm", "html": return "html"
         case "pdf": return "pdf"

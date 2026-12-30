@@ -22,6 +22,10 @@
 "Library Actions" = "Library Actions";
 "New" = "New";
 "New Whiteboard" = "New Whiteboard";
+"Open Whiteboard…" = "Open Whiteboard…";
+"Save As…" = "Save As…";
+"Save changes to this whiteboard?" = "Save changes to this whiteboard?";
+"The whiteboard changed on disk. Use Save As to keep your changes." = "The whiteboard changed on disk. Use Save As to keep your changes.";
 "New Mind Map" = "New Mind Map";
 "Import…" = "Import…";
 "Customize Sidebar" = "Customize Sidebar";

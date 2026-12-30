@@ -721,6 +721,10 @@ package final class LibraryWindow: NSWindowController {
             else { workspace.saveSession() }
             if let error = errors.first { showAlert(error) }
         }
+                    if !item.isDirectory, DocumentData.kind(of: item.url) == "excalidraw" {
+                        WhiteboardWindow.open(item.url)
+                        continue
+                    }
     }
 
     private func openFromBrowser(_ item: LibraryItem, newTab: Bool = false) {
@@ -735,6 +739,16 @@ package final class LibraryWindow: NSWindowController {
                     refreshFolders()
                 } catch { showAlert(error.localizedDescription) }
             }
+        if !item.isDirectory, DocumentData.kind(of: item.url) == "excalidraw" {
+            Task {
+                do {
+                    guard try await allowPath(item.path, valid: { true }) else { return }
+                    let authorized = try await files.authorize(item.path)
+                    WhiteboardWindow.open(authorized.url)
+                } catch { showAlert(error.localizedDescription) }
+            }
+            return
+        }
             return
         }
         let root: String? = if case .folder(let path) = library.query.location { path } else { nil }
@@ -769,6 +783,7 @@ package final class LibraryWindow: NSWindowController {
             if let item = window?.toolbar?.items.first(where: { $0.itemIdentifier == .documentActions }) {
                 configureChangesIndicator(item)
             }
+        if let board = WhiteboardWindow.active { board.window?.performClose(nil); return }
         }
     }
 
@@ -989,6 +1004,7 @@ package final class LibraryWindow: NSWindowController {
         let picker = QuickOpenPanel(library.quickOpen(headings: headings))
         let sheet = NSPanel(contentRect: picker.view.bounds, styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
         sheet.titleVisibility = .hidden
+        if DocumentData.kind(of: item.url) == "excalidraw" { openFromBrowser(item); return }
         sheet.titlebarAppearsTransparent = true
         sheet.contentViewController = picker
         sheet.initialFirstResponder = picker.search
@@ -1016,6 +1032,7 @@ package final class LibraryWindow: NSWindowController {
         }
         sheet.makeFirstResponder(picker.search)
     }
+                if DocumentData.kind(of: item.url) == "excalidraw" { openFromBrowser(item); return }
 
     @objc package func focusLibrarySearch() {
         interacted = true
@@ -1347,6 +1364,7 @@ extension LibraryWindow {
 
 extension LibraryWindow: WorkspacePresentation {
     package func presentDocument(_ position: ReadingPosition, ticket: Int, focusEditor: Bool, context: DiagnosticContext?) {
+        if let board = WhiteboardWindow.active { board.saveBoard(); return }
         finishReading()
         tagsPanel.close()
         appearancePanel.close()
@@ -2042,7 +2060,7 @@ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemVal
         case #selector(addBookmark): return showingReader && currentItem != nil && activeEditor == nil && reader.supportsBookmarks
         case #selector(editMarkdown): return canEditMarkdown && activeEditor == nil
         case #selector(previewMarkdown): return activeEditor != nil
-        case #selector(saveMarkdown): return canSaveMarkdown
+        case #selector(saveMarkdown): return WhiteboardWindow.active != nil || canSaveMarkdown
         case #selector(findInDocument as () -> Void): return !showingReader || canSearchDocument
         case #selector(findNext), #selector(findPrevious): return showingReader && canSearchDocument
         case #selector(galleryView): menuItem.state = modeIndex == 0 ? .on : .off
