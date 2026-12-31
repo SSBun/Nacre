@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { Excalidraw, MainMenu, loadFromBlob, serializeAsJSON } from '@excalidraw/excalidraw';
+import { Excalidraw, MainMenu, exportToCanvas, loadFromBlob, serializeAsJSON } from '@excalidraw/excalidraw';
 import '@excalidraw/excalidraw/index.css';
 
 const root = document.querySelector('#board');
@@ -22,6 +22,33 @@ function changed(elements, state, files) {
 }
 
 window.board = {
+  async thumbnail(json, dark) {
+    const scene = await loadFromBlob(new Blob([json], { type: 'application/vnd.excalidraw+json' }));
+    if (!scene.elements?.length) return '';
+    const canvas = await exportToCanvas({ elements: scene.elements, files: scene.files,
+      appState: { ...scene.appState, exportBackground: true, exportWithDarkMode: false },
+      exportPadding: 18, maxWidthOrHeight: 720 });
+    const card = document.createElement('canvas');
+    card.width = 630;
+    card.height = 891;
+    const ctx = card.getContext('2d');
+    ctx.fillStyle = scene.appState?.viewBackgroundColor || '#ffffff';
+    ctx.fillRect(0, 0, card.width, card.height);
+    const scale = Math.min(574 / canvas.width, 820 / canvas.height);
+    const w = canvas.width * scale, h = canvas.height * scale;
+    ctx.drawImage(canvas, (card.width - w) / 2, (card.height - h) / 2, w, h);
+    // WebKit may ignore canvas filters. Invert lightness while retaining hue.
+    if (dark) {
+      const pixels = ctx.getImageData(0, 0, card.width, card.height);
+      const rgb = pixels.data;
+      for (let i = 0; i < rgb.length; i += 4) {
+        const delta = 255 - Math.max(rgb[i], rgb[i + 1], rgb[i + 2]) - Math.min(rgb[i], rgb[i + 1], rgb[i + 2]);
+        for (let c = i; c < i + 3; c++) rgb[c] = 18 + (rgb[c] + delta) * 0.86;
+      }
+      ctx.putImageData(pixels, 0, 0);
+    }
+    return card.toDataURL().split(',')[1];
+  },
   async open(json, chinese) {
     const scene = json ? await loadFromBlob(new Blob([json], { type: 'application/vnd.excalidraw+json' })) : null;
     const editor = createRoot(root);

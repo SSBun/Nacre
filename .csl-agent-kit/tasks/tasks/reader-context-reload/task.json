@@ -1,0 +1,81 @@
+{
+  "schema": "task/v3",
+  "id": "reader-context-reload",
+  "title": "修复正文右键 Reload 白屏",
+  "version": 7,
+  "updatedAt": "2026-12-29T05:18:07.620Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T05:16:17.474Z",
+  "scope": "WebKit 主框架重载转交现有文档刷新入口",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "reload",
+      "description": "右键重载恢复当前文档并保留切换保护"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "将单个导航动作接到已有刷新入口",
+  "steps": [],
+  "startedAt": "2026-12-29T05:16:24.206Z",
+  "results": {
+    "reload": "swift build、git diff --check 通过。链接实际 WebRenderer 和阅读器资源，WKWebView 连续 reload 三次均触发回调，回调传入更新后的 Markdown，DOM 正文依次为 Body 1、2、3、4。应用入口静态核对 ticket、当前文档、workspace.reload 的草稿确认和重读路径。未手点菜单。"
+  },
+  "deliverables": [
+    {
+      "id": "f0",
+      "targetIds": [
+        "reload"
+      ],
+      "kind": "file",
+      "path": "macOS/App/NacreApp.swift",
+      "change": "modified"
+    },
+    {
+      "id": "f1",
+      "targetIds": [
+        "reload"
+      ],
+      "kind": "file",
+      "path": "macOS/Infrastructure/Rendering/WebRenderer.swift",
+      "change": "modified"
+    },
+    {
+      "id": "f2",
+      "targetIds": [
+        "reload"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "主框架 Reload 转交原生文档刷新，取消壳页面重载。实际 WebKit 复载验证通过，未运行单元测试或完整窗口交互。",
+  "required": false,
+  "review": {
+    "reason": "仅本地主框架 reload 分支转发现有命令，保留导航限制和草稿确认，旧会话被拦截。回调及正文已实测，风险局部、可恢复，无其他评审义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/App/NacreApp.swift"
+      },
+      {
+        "file": "macOS/Infrastructure/Rendering/WebRenderer.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "94275e13ce8b09b4060294c663997d9c260d2fc13b5b395a88c1ec2802ff6da2",
+    "snapshot": "snapshot:reader-context-reload:94275e13ce8b09b4060294c663997d9c260d2fc13b5b395a88c1ec2802ff6da2"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T05:18:07.620Z",
+    "evidence": "Completion checks passed for snapshot:reader-context-reload:94275e13ce8b09b4060294c663997d9c260d2fc13b5b395a88c1ec2802ff6da2 (not_required)."
+  },
+  "completedAt": "2026-12-29T05:18:07.620Z"
+}

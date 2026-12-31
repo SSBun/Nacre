@@ -142,13 +142,17 @@ package final class NacreSettings: NSWindowController {
     private var pages: [Category: NSView] = [:]
 
     private let language = NSPopUpButton()
-    private var styleEditor: ReadingStyleEditor?
-    private lazy var styleButton = NSButton(title: "Default…", target: self, action: #selector(editReadingStyle))
-    private let fonts = NSPopUpButton()
-    private let width = NSPopUpButton()
-    private let size = NSTextField(string: "")
-    private let leading = NSTextField(string: "")
+    private lazy var styleEditor = ReadingStyleEditor(preferences: store.state.preferences) { [weak self] name, css in
+        guard let self else { return }
+        store.update { state in
+            state.preferences.readingScheme = name == "Default" ? nil : name
+            state.preferences.readingCSS = css.isEmpty ? nil : css
+        }
+        onChange()
+    }
     private let restore = NSSwitch()
+    private let openInEditMode = NSSwitch()
+    private let autoRefresh = NSSwitch()
     private let reduced = NSSwitch()
     private let recordDiagnostics = NSSwitch()
     private let diagnosticStatus = NSTextField(wrappingLabelWithString: "")
@@ -291,7 +295,7 @@ package final class NacreSettings: NSWindowController {
             canvas.widthAnchor.constraint(equalTo: clip.widthAnchor)
         ])
 
-        let languageHint = NSTextField(wrappingLabelWithString: String(localized: "Quit and reopen Nacre to apply a language change. Your system language stays the same."))
+        let languageHint = NSTextField(wrappingLabelWithString: String(localized: "Your system language stays the same."))
         languageHint.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         languageHint.textColor = .secondaryLabelColor
         let languageOptions = vertical([row(String(localized: "App Language"), language), languageHint], spacing: 4)
@@ -305,10 +309,9 @@ package final class NacreSettings: NSWindowController {
                 section(String(localized: "Sidebar"), [row(String(localized: "Use an opaque sidebar"), reduced)])
             ]),
             .reading: vertical([
-                section(String(localized: "Content Style"), [row(String(localized: "CSS Scheme"), styleButton)]),
-                section(String(localized: "Typography"), [row(String(localized: "Reading Font"), fonts),
-                    row(String(localized: "Font Size (8–28)"), size), row(String(localized: "Line Height (1.40–2.40)"), leading)]),
-                section(String(localized: "Layout"), [row(String(localized: "Reading Width"), width)])
+                section("Markdown", [row(String(localized: "Open in Live Edit by default"), openInEditMode)]),
+                section(String(localized: "Color Scheme"), [styleEditor]),
+                section(String(localized: "File Changes"), [row(String(localized: "Automatically refresh open text files"), autoRefresh)])
             ]),
             .development: vertical([makeDevelopmentSection()])
         ]
@@ -479,8 +482,12 @@ package final class NacreSettings: NSWindowController {
             }
             return view.subviews.contains(where: matches)
         }
+        let readingTerms = ["CSS", String(localized: "Reading Font"), String(localized: "Reading Width"),
+                            String(localized: "Font Size"), String(localized: "Line Height"), String(localized: "Typography"),
+                            String(localized: "Paragraph Spacing"), String(localized: "Paper")]
         visibleCategories = Category.allCases.filter { category in
             query.isEmpty || category.title.localizedStandardContains(query) || pages[category].map(matches) == true
+                || (category == .reading && readingTerms.contains { $0.localizedStandardContains(query) })
         }
         categories.reloadData()
         noMatches.isHidden = !visibleCategories.isEmpty
@@ -512,20 +519,10 @@ package final class NacreSettings: NSWindowController {
         configure(language, [(String(localized: "Follow System"), "system"), ("English", "en"), ("简体中文", "zh-Hans")])
         language.target = self
         language.action = #selector(changeLanguage)
-        size.widthAnchor.constraint(equalToConstant: 76).isActive = true
-        leading.widthAnchor.constraint(equalToConstant: 76).isActive = true
-        size.alignment = .right
-        leading.alignment = .right
-        fonts.widthAnchor.constraint(lessThanOrEqualToConstant: 175).isActive = true
-        configure(width, [(String(localized: "Reading Column"), "fixed"), (String(localized: "Full Width"), "full")])
-        configure(fonts, [(String(localized: "Theme Default"), "theme"), (String(localized: "System"), "system"),
-                          (String(localized: "Serif"), "serif")] + NSFontManager.shared.availableFontFamilies.map { ($0, "installed:\($0)") })
-        for control in [fonts, width, size, leading, restore, reduced] {
+        for control in [restore, openInEditMode, autoRefresh, reduced] {
             control.target = self
             control.action = #selector(save(_:))
         }
-        size.delegate = self
-        leading.delegate = self
     }
 
     private func configure(_ popup: NSPopUpButton, _ options: [(String, String)]) {
@@ -546,34 +543,25 @@ package final class NacreSettings: NSWindowController {
         return "system"
     }
 
+    package var onLanguageChange: (() -> Void)?
+
     @objc private func changeLanguage() {
-        guard let choice = language.selectedItem?.representedObject as? String else { return }
-        if choice == "system" {
-            UserDefaults.standard.removeObject(forKey: "AppleLanguages")
-        } else {
-            UserDefaults.standard.set([choice], forKey: "AppleLanguages")
-        }
+        guard let choice = language.selectedItem?.representedObject as? String, choice != languageChoice else { return }
+        AppLanguage.select(choice)
+        onLanguageChange?()
     }
 
-    @objc private func editReadingStyle() {
-        guard let window, styleEditor == nil else { return }
-        let editor = ReadingStyleEditor(preferences: store.state.preferences) { [weak self] name, css in
-            guard let self else { return }
-            store.update { state in
-                state.preferences.readingScheme = name == "Default" ? nil : name
-                state.preferences.readingCSS = css.isEmpty ? nil : css
-            }
-            refreshControls()
-            onChange()
-        }
-        styleEditor = editor
-        if let sheet = editor.window {
-            window.beginSheet(sheet) { [weak self] _ in self?.styleEditor = nil }
-        }
+    package func showReadingSettings() {
+        search.stringValue = ""
+        filterCategories()
+        guard let index = visibleCategories.firstIndex(of: .reading) else { return }
+        categories.selectRowIndexes(IndexSet(integer: index), byExtendingSelection: false)
+        showCategory(.reading)
+        detailScroll.contentView.scroll(to: .zero)
+        detailScroll.reflectScrolledClipView(detailScroll.contentView)
     }
 
     private func refreshControls() {
-        styleButton.title = (store.state.preferences.readingScheme ?? "Default") + "…"
         let selectedLanguage = languageChoice
         language.select(language.itemArray.first { $0.representedObject as? String == selectedLanguage })
         let prefs = store.state.preferences
@@ -584,23 +572,17 @@ package final class NacreSettings: NSWindowController {
             button.state = selected ? .on : .off
             button.image = choice.preview(selected: selected)
         }
-        for (button, key) in [(fonts, prefs.font), (width, prefs.readingWidth)] {
-            if let item = button.itemArray.first(where: { $0.representedObject as? String == key }) { button.select(item) }
-        }
-        size.stringValue = prefs.fontSize.formatted(.number.precision(.fractionLength(0)))
-        leading.stringValue = prefs.lineHeight.formatted(.number.precision(.fractionLength(2)))
+        openInEditMode.state = prefs.openMarkdownInEditMode == false ? .off : .on
+        autoRefresh.state = prefs.autoRefreshText == false ? .off : .on
         restore.state = prefs.restoreSession ? .on : .off
         reduced.state = prefs.reduceTransparency ? .on : .off
     }
 
     @objc private func save(_ sender: NSControl) {
         store.update { state in
-            let value = (sender as? NSPopUpButton)?.selectedItem?.representedObject as? String
             switch sender {
-            case fonts: state.preferences.font = value ?? state.preferences.font
-            case width: state.preferences.readingWidth = value ?? state.preferences.readingWidth
-            case size: state.preferences.fontSize = localizedNumber(size.stringValue) ?? state.preferences.fontSize
-            case leading: state.preferences.lineHeight = localizedNumber(leading.stringValue) ?? state.preferences.lineHeight
+            case openInEditMode: state.preferences.openMarkdownInEditMode = openInEditMode.state == .on
+            case autoRefresh: state.preferences.autoRefreshText = autoRefresh.state == .on
             case restore: state.preferences.restoreSession = restore.state == .on
             case reduced: state.preferences.reduceTransparency = reduced.state == .on
             default:
@@ -614,11 +596,6 @@ package final class NacreSettings: NSWindowController {
         onChange()
     }
 
-    private func localizedNumber(_ value: String) -> Double? {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        return formatter.number(from: value)?.doubleValue ?? Double(value)
-    }
 }
 
 private final class SettingsDocumentView: NSView {
@@ -670,13 +647,5 @@ extension NacreSettings: NSTableViewDelegate {
         let row = categories.selectedRow
         guard visibleCategories.indices.contains(row) else { return }
         showCategory(visibleCategories[row])
-    }
-}
-
-// MARK: - NSTextFieldDelegate
-
-extension NacreSettings: NSTextFieldDelegate {
-    package func controlTextDidEndEditing(_ notification: Notification) {
-        if let input = notification.object as? NSTextField, input === size || input === leading { save(input) }
     }
 }

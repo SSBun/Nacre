@@ -42,8 +42,8 @@ extension NSMenu {
 
 enum LibraryPalette {
     static let colors: [NSColor] = [.systemRed, .systemOrange, .systemYellow, .systemGreen, .systemBlue, .systemPurple, .systemGray]
-    static let names = [String(localized: "Red"), String(localized: "Orange"), String(localized: "Yellow"),
-                        String(localized: "Green"), String(localized: "Blue"), String(localized: "Purple"), String(localized: "Gray")]
+    static var names: [String] { [String(localized: "Red"), String(localized: "Orange"), String(localized: "Yellow"),
+                        String(localized: "Green"), String(localized: "Blue"), String(localized: "Purple"), String(localized: "Gray")] }
     static func dot(_ index: Int) -> NSImage {
         NSImage(size: NSSize(width: 12, height: 12), flipped: false) { rect in
             colors[index].setFill()

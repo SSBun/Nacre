@@ -169,7 +169,7 @@
 "Local document library and reader" = "本地文档库与阅读器";
 "Language" = "语言";
 "App Language" = "应用语言";
-"Quit and reopen Nacre to apply a language change. Your system language stays the same." = "退出并重新打开 Nacre 后生效。此设置不会更改系统语言。";
+"Your system language stays the same." = "此设置不会更改系统语言。";
 "Search Tags" = "搜索标签";
 "Manage Tags…" = "管理标签…";
 "Assigned" = "已添加";
@@ -226,9 +226,12 @@
 "Quit Nacre" = "退出 Nacre";
 "READING LIBRARY" = "阅读资料库";
 "Reading" = "阅读";
+"File Changes" = "文件变更";
+"Automatically refresh open text files" = "自动刷新已打开的文本文件";
+"This file has changed on disk." = "本地文件内容已变更。";
+"Refresh Now" = "立即刷新";
 "Reading Column" = "阅读栏宽度";
-"Content Style" = "内容样式";
-"CSS Scheme" = "CSS 方案";
+"Color Scheme" = "配色方案";
 "Reading Font" = "阅读字体";
 "Reading Width" = "阅读宽度";
 "Reading folders…" = "正在读取文件夹…";
@@ -338,6 +341,9 @@
 "Save" = "保存";
 "Discard Changes" = "放弃更改";
 "Edit Markdown" = "编辑 Markdown";
+"Open in Live Edit by default" = "默认以文内编辑模式打开";
+"Live Edit" = "文内编辑";
+"Markdown Source" = "Markdown 源码";
 "Markdown Editor" = "Markdown 编辑器";
 "Only Markdown files can be edited." = "只能编辑 Markdown 文件。";
 "Preview Markdown" = "预览 Markdown";

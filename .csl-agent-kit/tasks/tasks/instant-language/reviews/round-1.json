@@ -1,0 +1,79 @@
+{
+  "taskId": "instant-language",
+  "snapshot": "snapshot:instant-language:e77843e96d0b199e061da98b2ed7a61509989c6ad40f0fb8df004dbd3d54e883",
+  "model": "magpie/codex/gpt-6.1-sol:low",
+  "fingerprint": "e77843e96d0b199e061da98b2ed7a61509989c6ad40f0fb8df004dbd3d54e883",
+  "files": [
+    "macOS/App/NacreApp.swift",
+    "macOS/Domain/AppLanguage.swift",
+    "macOS/Presentation/Library/ArtifactFilters.swift",
+    "macOS/Presentation/Library/ArtifactPanel.swift",
+    "macOS/Presentation/Library/ArtifactWorkspace.swift",
+    "macOS/Presentation/Library/DocumentTagsPanel.swift",
+    "macOS/Presentation/Library/LibraryActions.swift",
+    "macOS/Presentation/Library/LibraryBrowser.swift",
+    "macOS/Presentation/Library/LibraryWindow.swift",
+    "macOS/Presentation/Library/QuickOpenPanel.swift",
+    "macOS/Presentation/Reading/DocumentInspector.swift",
+    "macOS/Presentation/Reading/ReadingChangesPanel.swift",
+    "macOS/Presentation/Reading/ReadingPane.swift",
+    "macOS/Presentation/Settings/NacreSettings.swift",
+    "macOS/Resources/en.lproj/Localizable.strings",
+    "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+  ],
+  "structured": {
+    "outcome": "findings",
+    "findings": [
+      {
+        "id": "TR-1",
+        "requirement": "类别：功能缺陷；严重程度：中。language 目标要求选择语言后立即更新界面，包括保留的阅读界面及其后续显示的控件。",
+        "location": "[DocumentReader.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Reading/DocumentReader.swift)，第 98–111 行；[LibraryWindow.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryWindow.swift)，第 530–543 行。",
+        "trigger": "以英文启动应用，在设置中关闭文本文件自动刷新，然后选择简体中文。打开一个文本或 Markdown 文件，再用外部编辑器修改并保存该文件。文件可读且主窗口可见时，observeText 会显示文档变更提示条。",
+        "impact": "提示条仍显示英文“This file has changed on disk.”和“Refresh Now”。这些控件在主窗口初始化时创建，语言切换既不重新创建 DocumentReader，也不更新提示条文字。重新打开文档只会隐藏或显示同一提示条，因此不能恢复为所选语言。界面出现中英文混用。",
+        "fix": "为 DocumentReader 增加语言刷新方法，更新提示文字、刷新按钮及关闭按钮的提示和辅助功能文字，并从 LibraryWindow.refreshLanguage 调用。保留现有文档、观察任务和提示条显示状态。"
+      }
+    ],
+    "evidence": [
+      {
+        "requirement": "设置中的语言选择立即更新本地化来源。",
+        "location": "[NacreSettings.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Settings/NacreSettings.swift)，第 485–488、513–528 行；[AppLanguage.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Domain/AppLanguage.swift)，第 10–29 行。",
+        "observed": "语言控件 action 调用 AppLanguage.select，再执行 onLanguageChange。select 选择对应 lproj bundle，单参数 String(localized:) 使用当前 bundle。同一选择有提前返回保护；资源 bundle 不可用时回退到主 bundle。"
+      },
+      {
+        "requirement": "保存应用语言偏好，并支持恢复跟随系统。",
+        "location": "[AppLanguage.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Domain/AppLanguage.swift)，第 11–22 行；[NacreSettings.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Settings/NacreSettings.swift)，第 513–533 行。",
+        "observed": "明确选择语言时，将语言数组写入标准 UserDefaults 的 AppleLanguages；选择跟随系统时删除应用覆盖值，并读取全局语言列表。设置控件从应用 persistentDomain 读取覆盖值，避免把系统语言误当成应用选择。未发现该路径中可证实的保存缺陷；本轮未验证退出后重新启动的实际结果。"
+      },
+      {
+        "requirement": "刷新设置、主菜单和主窗口，同时保留主窗口与编辑器。",
+        "location": "[NacreApp.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/App/NacreApp.swift)，第 100–119、209–219 行；[LibraryWindow.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryWindow.swift)，第 530–549 行。",
+        "observed": "应用回调重建主菜单和状态菜单，调用现有 LibraryWindow 的刷新方法，并重建设置窗口、恢复其位置。该路径没有替换 LibraryWindow，也没有调用文档清除或编辑器卸载方法。反面证据是刷新列表没有包含 DocumentReader，导致 TR-1。"
+      },
+      {
+        "requirement": "切换后，阅读界面后续显示的文档变更提示使用所选语言。",
+        "location": "[DocumentReader.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Reading/DocumentReader.swift)，第 41–79、98–111、158–187、272–274 行；[LibraryWindow.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryWindow.swift)，第 199–202、1409–1416 行。",
+        "observed": "DocumentReader.view 在主窗口初始化时加载。提示条文字和按钮标题仅在 loadView 中赋值。observeText 在文件内容改变且自动刷新关闭时显示该提示条；clear 只隐藏提示条，changePreferences 只转发阅读偏好。完整读取 DocumentReader 后，未发现更新这些本地化文字的恢复路径。"
+      },
+      {
+        "requirement": "中英文资源包含设置与变更提示所需文字。",
+        "location": "[Localizable.strings（英文）](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Resources/en.lproj/Localizable.strings)，第 117–119、174–177 行；[Localizable.strings（简体中文）](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Resources/zh-Hans.lproj/Localizable.strings)，第 153–155、209–212 行。",
+        "observed": "两份资源均包含应用语言说明、文件变更提示和立即刷新按钮的对应文字。TR-1 的原因是保留控件没有重新取值，并非缺少中文资源。"
+      }
+    ],
+    "risks": [],
+    "previous": [],
+    "authorEvidence": "已核对用户提供的作者自检摘要。作者报告 swift build、plutil、nm 和同进程资源探针通过，并明确说明未实机点击。这些结果支持构建和资源查询，但没有覆盖保留的 DocumentReader 控件。本轮独立检查了全部 16 个 review.files 文件、相关入口与依赖代码，以及 NacreApp、NacreSettings、LibraryWindow 的差异；未取得上述命令的原始输出，也未复跑。",
+    "limits": "本轮为只读静态审查，范围是当前工作区的 macOS 语言选择、偏好写入和界面刷新路径。全部指定文件均从头读取并完成续读。未运行测试套件、构建、资源探针或图形界面操作；未实际验证跨进程偏好恢复。项目级文本搜索调用失败，后续使用目录列表、文件读取及文件级搜索完成相关调用追踪。发现项依据已读取代码中的可行路径，未声称已完成实机复现。"
+  },
+  "runId": "49e37d8e-27c3-4406-a056-04a25785363d",
+  "mode": "independent subagent",
+  "outcome": "findings",
+  "findings": [
+    "TR-1: 类别：功能缺陷；严重程度：中。language 目标要求选择语言后立即更新界面，包括保留的阅读界面及其后续显示的控件。 at [DocumentReader.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Reading/DocumentReader.swift)，第 98–111 行；[LibraryWindow.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryWindow.swift)，第 530–543 行。. 以英文启动应用，在设置中关闭文本文件自动刷新，然后选择简体中文。打开一个文本或 Markdown 文件，再用外部编辑器修改并保存该文件。文件可读且主窗口可见时，observeText 会显示文档变更提示条。 → 提示条仍显示英文“This file has changed on disk.”和“Refresh Now”。这些控件在主窗口初始化时创建，语言切换既不重新创建 DocumentReader，也不更新提示条文字。重新打开文档只会隐藏或显示同一提示条，因此不能恢复为所选语言。界面出现中英文混用。. 为 DocumentReader 增加语言刷新方法，更新提示文字、刷新按钮及关闭按钮的提示和辅助功能文字，并从 LibraryWindow.refreshLanguage 调用。保留现有文档、观察任务和提示条显示状态。"
+  ],
+  "risks": [],
+  "previous": [],
+  "checks": "设置中的语言选择立即更新本地化来源。 ([NacreSettings.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Settings/NacreSettings.swift)，第 485–488、513–528 行；[AppLanguage.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Domain/AppLanguage.swift)，第 10–29 行。): 语言控件 action 调用 AppLanguage.select，再执行 onLanguageChange。select 选择对应 lproj bundle，单参数 String(localized:) 使用当前 bundle。同一选择有提前返回保护；资源 bundle 不可用时回退到主 bundle。\n保存应用语言偏好，并支持恢复跟随系统。 ([AppLanguage.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Domain/AppLanguage.swift)，第 11–22 行；[NacreSettings.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Settings/NacreSettings.swift)，第 513–533 行。): 明确选择语言时，将语言数组写入标准 UserDefaults 的 AppleLanguages；选择跟随系统时删除应用覆盖值，并读取全局语言列表。设置控件从应用 persistentDomain 读取覆盖值，避免把系统语言误当成应用选择。未发现该路径中可证实的保存缺陷；本轮未验证退出后重新启动的实际结果。\n刷新设置、主菜单和主窗口，同时保留主窗口与编辑器。 ([NacreApp.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/App/NacreApp.swift)，第 100–119、209–219 行；[LibraryWindow.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryWindow.swift)，第 530–549 行。): 应用回调重建主菜单和状态菜单，调用现有 LibraryWindow 的刷新方法，并重建设置窗口、恢复其位置。该路径没有替换 LibraryWindow，也没有调用文档清除或编辑器卸载方法。反面证据是刷新列表没有包含 DocumentReader，导致 TR-1。\n切换后，阅读界面后续显示的文档变更提示使用所选语言。 ([DocumentReader.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Reading/DocumentReader.swift)，第 41–79、98–111、158–187、272–274 行；[LibraryWindow.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryWindow.swift)，第 199–202、1409–1416 行。): DocumentReader.view 在主窗口初始化时加载。提示条文字和按钮标题仅在 loadView 中赋值。observeText 在文件内容改变且自动刷新关闭时显示该提示条；clear 只隐藏提示条，changePreferences 只转发阅读偏好。完整读取 DocumentReader 后，未发现更新这些本地化文字的恢复路径。\n中英文资源包含设置与变更提示所需文字。 ([Localizable.strings（英文）](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Resources/en.lproj/Localizable.strings)，第 117–119、174–177 行；[Localizable.strings（简体中文）](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Resources/zh-Hans.lproj/Localizable.strings)，第 153–155、209–212 行。): 两份资源均包含应用语言说明、文件变更提示和立即刷新按钮的对应文字。TR-1 的原因是保留控件没有重新取值，并非缺少中文资源。",
+  "authorEvidence": "已核对用户提供的作者自检摘要。作者报告 swift build、plutil、nm 和同进程资源探针通过，并明确说明未实机点击。这些结果支持构建和资源查询，但没有覆盖保留的 DocumentReader 控件。本轮独立检查了全部 16 个 review.files 文件、相关入口与依赖代码，以及 NacreApp、NacreSettings、LibraryWindow 的差异；未取得上述命令的原始输出，也未复跑。",
+  "limits": "本轮为只读静态审查，范围是当前工作区的 macOS 语言选择、偏好写入和界面刷新路径。全部指定文件均从头读取并完成续读。未运行测试套件、构建、资源探针或图形界面操作；未实际验证跨进程偏好恢复。项目级文本搜索调用失败，后续使用目录列表、文件读取及文件级搜索完成相关调用追踪。发现项依据已读取代码中的可行路径，未声称已完成实机复现。"
+}

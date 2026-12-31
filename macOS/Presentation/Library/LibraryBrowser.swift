@@ -10,6 +10,7 @@ extension LibraryDocument {
         case "folder": return "folder"
         case "pdf": return "doc.richtext"
         case "image": return "photo"
+        case "excalidraw": return "pencil.and.outline"
         case "json": return "curlybraces"
         case "html": return "globe"
         default: return "doc.plaintext"
@@ -34,7 +35,15 @@ final class LibraryBrowser: NSViewController {
     var onChooseFile: (() -> Void)?
     var onHeadingPlacementChange: (() -> Void)?
     private let previewCache = GalleryPreviewCache()
-    var loadPreview: ((LibraryDocument) async -> String)?
+    var thumbnails: GalleryThumbnails?
+    private lazy var quickLook = GalleryQuickLook()
+    func applyPreviewPreferences(_ preferences: ReaderPreferences) {
+        quickLook.preferences = preferences
+    }
+    private var paperWidth: CGFloat = {
+        let saved = UserDefaults.standard.integer(forKey: "galleryPaperWidth")
+        return saved == 0 ? 140 : CGFloat(min(260, max(105, saved)))
+    }()
     private(set) var showsCompactHeading = false
 
     var libraryHeading: (title: String, subtitle: String) {
@@ -125,7 +134,49 @@ final class LibraryBrowser: NSViewController {
         collection.collectionViewLayout?.invalidateLayout()
     }
 
+    private func preview(_ delta: Int, hovered: IndexPath? = nil) {
+        guard let thumbnails, gallery else { return }
+        let paths = groups.indices.flatMap { section in
+            groups[section].documents.indices.compactMap { item -> IndexPath? in
+                guard !groups[section].documents[item].item.isDirectory else { return nil }
+                return IndexPath(item: item, section: section)
+            }
+        }
+        guard let origin = hovered ?? collection.selectionIndexPaths.first,
+              let current = paths.firstIndex(of: origin), paths.indices.contains(current + delta) else { return }
+        let path = paths[current + delta]
+        guard let document = document(at: path) else { return }
+        collection.selectionIndexPaths = [path]
+        collection.scrollToItems(at: [path], scrollPosition: .nearestVerticalEdge)
+        let page = (collection.item(at: path) as? DocumentCard)?.transitionPage
+        quickLook.returnPage = { [weak self] in
+            guard let self, let selected = collection.selectionIndexPaths.first,
+                  self.document(at: selected)?.item.path == document.item.path else { return nil }
+            return (collection.item(at: selected) as? DocumentCard)?.transitionPage
+        }
+        quickLook.show(document, from: collection, using: thumbnails, page: page)
+    }
+
+    override func viewWillDisappear() {
+        if quickLook.isVisible { quickLook.closeImmediately() }
+        super.viewWillDisappear()
+    }
+
     private func configureGrid() {
+        collection.onPreview = { [weak self] in self?.preview(0, hovered: $0) }
+        quickLook.move = { [weak self] in self?.preview($0) }
+        quickLook.openDocument = { [weak self] in
+            guard let self, let path = collection.selectionIndexPaths.first, let doc = document(at: path) else { return }
+            onOpen?(doc)
+        }
+        gridScroll.zoom = { [weak self] delta in
+            guard let self else { return }
+            let next = min(260, max(105, paperWidth + delta))
+            guard next != paperWidth else { return }
+            paperWidth = next
+            UserDefaults.standard.set(Int(next), forKey: "galleryPaperWidth")
+            collection.collectionViewLayout?.invalidateLayout()
+        }
         let layout = NSCollectionViewFlowLayout()
         layout.sectionInset = NSEdgeInsets(top: 7, left: 25, bottom: 16, right: 25)
         layout.minimumInteritemSpacing = 13
@@ -150,10 +201,20 @@ final class LibraryBrowser: NSViewController {
         gridScroll.documentView = collection
     }
 
+    func refreshLanguage() {
+        openButton.title = String(localized: "Open Document…")
+        collection.setAccessibilityLabel(String(localized: "Document Gallery"))
+        table.setAccessibilityLabel(String(localized: "Document List"))
+        for (id, key, _) in columns {
+            table.tableColumn(withIdentifier: .init(id))?.title = AppLanguage.bundle.localizedString(forKey: key, value: nil, table: nil)
+        }
+    }
+
+    private let columns = [("title", "Document", 280.0), ("format", "Format", 85.0), ("date", "Modified", 140.0)]
+
     private func configureList() {
-        for (id, text, width) in [("title", "Document", 280.0), ("format", "Format", 85.0), ("date", "Modified", 140.0)] {
+        for (id, _, width) in columns {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(id))
-            column.title = NSLocalizedString(text, comment: "Document table column")
             column.width = width
             column.minWidth = id == "title" ? 150 : 60
             column.resizingMask = id == "title" ? [.autoresizingMask, .userResizingMask] : [.userResizingMask]
@@ -172,7 +233,7 @@ final class LibraryBrowser: NSViewController {
             guard let self, let doc = self.document(at: row) else { return nil }
             return self.onMenu?(doc)
         }
-        table.setAccessibilityLabel(String(localized: "Document List"))
+        refreshLanguage()
         listScroll.documentView = table
     }
 
@@ -198,6 +259,7 @@ final class LibraryBrowser: NSViewController {
         _ = view
         // File replacements can preserve size and mtime. Invalidate only the affected
         // paths during incremental updates, and all versions on a full refresh.
+        if quickLook.isVisible && (!gallery || !incremental) { quickLook.closeImmediately() }
         previewCache.invalidate(incremental ? changedPaths : nil)
         let previous = selectedItem
         let resetScroll = self.gallery != gallery || compactTitle.stringValue != title
@@ -332,7 +394,7 @@ extension LibraryBrowser: NSCollectionViewDataSource, NSCollectionViewDelegateFl
     func collectionView(_ collectionView: NSCollectionView, itemForRepresentedObjectAt indexPath: IndexPath) -> NSCollectionViewItem {
         let item = collectionView.makeItem(withIdentifier: DocumentCard.identifier, for: indexPath)
         if let card = item as? DocumentCard, let document = document(at: indexPath) {
-            card.configure(document, cache: previewCache, loadPreview: loadPreview) { [weak self] in self?.onOpen?(document) }
+            card.configure(document, cache: previewCache, thumbnails: thumbnails) { [weak self] in self?.onOpen?(document) }
         }
         return item
     }
@@ -351,10 +413,10 @@ extension LibraryBrowser: NSCollectionViewDataSource, NSCollectionViewDelegateFl
 
     func collectionView(_ collectionView: NSCollectionView, layout: NSCollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> NSSize {
         let available = max(105, gridScroll.contentSize.width - 52)
-        let count = max(1, Int((available + 13) / 153))
+        let count = max(1, Int((available + 13) / (paperWidth + 13)))
         let width = floor((available - CGFloat(count - 1) * 13) / CGFloat(count))
         let a4Height = width * 297 / 210
-        return NSSize(width: width, height: a4Height)
+        return NSSize(width: width, height: a4Height + 38)
     }
 
     func collectionView(_ collectionView: NSCollectionView, didSelectItemsAt indexPaths: Set<IndexPath>) {
@@ -406,6 +468,19 @@ extension LibraryBrowser: NSTableViewDataSource, NSTableViewDelegate {
 }
 
 private final class LibraryScrollView: NSScrollView {
+    var zoom: ((CGFloat) -> Void)?
+    private var accumulated: CGFloat = 0
+
+    override func scrollWheel(with event: NSEvent) {
+        guard let zoom, event.modifierFlags.contains(.command) else { super.scrollWheel(with: event); return }
+        guard event.momentumPhase.isEmpty else { return }
+        accumulated += event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 0.5 : 12)
+        if abs(accumulated) >= 10 {
+            zoom(accumulated > 0 ? 12 : -12)
+            accumulated = 0
+        }
+    }
+
     private let topFade = CAGradientLayer()
 
     override init(frame frameRect: NSRect) {
@@ -448,15 +523,43 @@ private final class LibraryScrollView: NSScrollView {
 }
 
 private final class DocumentCollectionView: NSCollectionView {
+    var onPreview: ((IndexPath?) -> Void)?
+    private var spaceMonitor: Any?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let spaceMonitor { NSEvent.removeMonitor(spaceMonitor); self.spaceMonitor = nil }
+        guard window != nil else { return }
+        spaceMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            let handled = MainActor.assumeIsolated { () -> Bool in
+                guard event.keyCode == 49, event.modifierFlags.intersection([.command, .control, .option]).isEmpty,
+                      let self, let window = self.window, event.window === window, window.isKeyWindow,
+                      !(window.firstResponder is NSText), !self.isHiddenOrHasHiddenAncestor else { return false }
+                let point = self.convert(window.mouseLocationOutsideOfEventStream, from: nil)
+                guard self.visibleRect.contains(point), let index = self.indexPathForItem(at: point),
+                      let hit = window.contentView?.hitTest(window.mouseLocationOutsideOfEventStream),
+                      hit === self || hit.isDescendant(of: self) else { return false }
+                if !event.isARepeat { self.onPreview?(index) }
+                return true
+            }
+            return handled ? nil : event
+        }
+    }
     var onOpen: ((IndexPath?) -> Void)?
     var onMenu: ((IndexPath) -> NSMenu?)?
 
     override func mouseDown(with event: NSEvent) {
         super.mouseDown(with: event)
-        if event.clickCount == 2 { onOpen?(indexPathForItem(at: convert(event.locationInWindow, from: nil))) }
+        guard event.clickCount == 1, event.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty,
+              let index = indexPathForItem(at: convert(event.locationInWindow, from: nil)) else { return }
+        onOpen?(index)
     }
 
     override func keyDown(with event: NSEvent) {
+        if event.keyCode == 49, event.modifierFlags.intersection([.command, .control, .option]).isEmpty {
+            if !event.isARepeat { onPreview?(nil) }
+            return
+        }
         if [36, 76].contains(event.keyCode), !selectionIndexPaths.isEmpty { onOpen?(selectionIndexPaths.first) }
         else { super.keyDown(with: event) }
     }
@@ -497,7 +600,6 @@ private final class SectionLabel: NSView {
 
 private final class GalleryPreviewCache {
     let images = NSCache<NSString, CGImage>()
-    let renderer = GalleryRenderer()
     private var generation: UInt64 = 0
     private var versions: [String: UInt64] = [:]
 
@@ -522,29 +624,39 @@ private final class GalleryPreviewCache {
 private final class DocumentCard: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("LibraryDocument")
     private let icon = NSImageView()
-    private let format = NSTextField(labelWithString: "")
+    private let paper = NSView()
     private let titleLabel = NSTextField(labelWithString: "")
     private let date = NSTextField(labelWithString: "")
     private let excerpt = PreviewSurface()
     private var previewTask: Task<Void, Never>?
     private var previewKey: NSString?
 
-    override var isSelected: Bool { didSet { updateBorder() } }
-    override var highlightState: NSCollectionViewItem.HighlightState { didSet { updateBorder() } }
+    var transitionPage: GalleryPage? {
+        guard let window = paper.window, !paper.visibleRect.isEmpty, !paper.bounds.isEmpty,
+              let contents = excerpt.layer?.contents, icon.isHidden else { return nil }
+        return GalleryPage(frame: window.convertToScreen(paper.convert(paper.bounds, to: nil)),
+                           contents: contents, background: paper.layer?.backgroundColor)
+    }
+
+    override var isSelected: Bool { didSet { if isViewLoaded { view.setAccessibilitySelected(isSelected) } } }
 
     override func loadView() {
         let surface = CardSurface()
+        paper.wantsLayer = true
+        paper.layer?.cornerRadius = 4
+        paper.layer?.borderWidth = 1
+        paper.layer?.masksToBounds = true
         surface.wantsLayer = true
-        surface.layer?.cornerRadius = 9
-        surface.layer?.borderWidth = 1
+        surface.layer?.masksToBounds = false
         surface.onAppearance = { [weak self] in self?.updateBorder() }
+        surface.onHover = { [weak self] in self?.updateBorder(animated: $0) }
         surface.setAccessibilityElement(true)
         surface.setAccessibilityRole(.cell)
         view = surface
-        icon.symbolConfiguration = .init(pointSize: 13, weight: .medium)
+        icon.symbolConfiguration = .init(pointSize: 30, weight: .regular)
         icon.contentTintColor = LibraryInk.accent
-        format.font = .monospacedSystemFont(ofSize: 10, weight: .semibold)
-        format.textColor = LibraryInk.accent
+        titleLabel.alignment = .center
+        date.alignment = .center
         titleLabel.font = .systemFont(ofSize: 11, weight: .semibold)
         titleLabel.maximumNumberOfLines = 1
         titleLabel.lineBreakMode = .byTruncatingMiddle
@@ -553,29 +665,37 @@ private final class DocumentCard: NSCollectionViewItem {
         date.lineBreakMode = .byTruncatingTail
         excerpt.wantsLayer = true
         excerpt.layerContentsRedrawPolicy = .never
-        let spacer = NSView()
-        let header = NSStackView(views: [icon, spacer, format])
-        header.alignment = .centerY
-        let footer = NSStackView(views: [titleLabel, date])
-        footer.orientation = .vertical
-        footer.alignment = .leading
-        footer.spacing = 2
-        for component in [header, excerpt, footer] {
+        excerpt.layer?.contentsGravity = .resizeAspect
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+        surface.addSubview(titleLabel)
+        for component in [paper, date] {
             component.translatesAutoresizingMaskIntoConstraints = false
             surface.addSubview(component)
-            NSLayoutConstraint.activate([component.leadingAnchor.constraint(equalTo: surface.leadingAnchor, constant: 10),
-                                         component.trailingAnchor.constraint(equalTo: surface.trailingAnchor, constant: -10)])
+            NSLayoutConstraint.activate([component.leadingAnchor.constraint(equalTo: surface.leadingAnchor),
+                                         component.trailingAnchor.constraint(equalTo: surface.trailingAnchor)])
         }
-        NSLayoutConstraint.activate([header.topAnchor.constraint(equalTo: surface.topAnchor, constant: 10),
-                                     excerpt.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 7),
-                                     excerpt.bottomAnchor.constraint(equalTo: footer.topAnchor, constant: -8),
-                                     footer.bottomAnchor.constraint(equalTo: surface.bottomAnchor, constant: -10)])
+        for component in [icon, excerpt] {
+            component.translatesAutoresizingMaskIntoConstraints = false
+            paper.addSubview(component)
+        }
+        NSLayoutConstraint.activate([
+            paper.topAnchor.constraint(equalTo: surface.topAnchor),
+            paper.bottomAnchor.constraint(equalTo: surface.bottomAnchor, constant: -38),
+            excerpt.topAnchor.constraint(equalTo: paper.topAnchor), excerpt.bottomAnchor.constraint(equalTo: paper.bottomAnchor),
+            excerpt.leadingAnchor.constraint(equalTo: paper.leadingAnchor), excerpt.trailingAnchor.constraint(equalTo: paper.trailingAnchor),
+            icon.centerXAnchor.constraint(equalTo: paper.centerXAnchor), icon.centerYAnchor.constraint(equalTo: paper.centerYAnchor),
+            titleLabel.centerXAnchor.constraint(equalTo: surface.centerXAnchor),
+            titleLabel.widthAnchor.constraint(lessThanOrEqualTo: surface.widthAnchor, constant: -14),
+            titleLabel.topAnchor.constraint(equalTo: paper.bottomAnchor, constant: 5),
+            date.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 2)
+        ])
         updateBorder()
     }
 
     override func prepareForReuse() {
         super.prepareForReuse()
         resetPreview()
+        (view as? CardSurface)?.setHovered(false, animated: false)
         (view as? CardSurface)?.onOpen = nil
     }
 
@@ -588,62 +708,83 @@ private final class DocumentCard: NSCollectionViewItem {
     }
 
     func configure(_ document: LibraryDocument, cache: GalleryPreviewCache,
-                   loadPreview: ((LibraryDocument) async -> String)?, onOpen: @escaping () -> Void) {
+                   thumbnails: GalleryThumbnails?, onOpen: @escaping () -> Void) {
         _ = view
         resetPreview()
         icon.image = LibraryInk.image(document.symbol)
-        format.stringValue = document.shortType
+        icon.isHidden = false
         titleLabel.stringValue = document.item.title
         date.stringValue = document.modified?.formatted(date: .abbreviated, time: .omitted) ?? document.directoryName
         if let badge = document.readingBadge { date.stringValue = badge }
+        if document.kind == "excalidraw" { date.stringValue = "Excalidraw · " + date.stringValue }
         view.toolTip = document.readingDetail
         view.setAccessibilityLabel(document.item.title)
         (view as? CardSurface)?.onOpen = onOpen
-        guard let loadPreview, ["markdown", "json"].contains(document.kind) else { return }
-        let markdown = document.kind == "markdown"
+        guard let thumbnails, !document.item.isDirectory else { return }
         let revision = "\(document.modified?.timeIntervalSinceReferenceDate.bitPattern ?? 0):\(document.byteCount ?? -1):\(cache.revision(for: document.item.path))"
         excerpt.refresh = { [weak self] in
             guard let self else { return }
-            guard let window = excerpt.window, excerpt.bounds.width > 0, excerpt.bounds.height > 0 else {
+            guard excerpt.window != nil, excerpt.bounds.width > 0, excerpt.bounds.height > 0 else {
                 previewTask?.cancel()
                 previewKey = nil
                 return
             }
-            let size = excerpt.bounds.size
-            let scale = window.backingScaleFactor
             let dark = excerpt.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            let key = "\(size.width):\(size.height):\(scale):\(dark):\(revision)" as NSString
+            let key = "\(dark):\(revision)" as NSString
             guard previewKey != key else { return }
             previewTask?.cancel()
             previewKey = key
             if document.modified != nil, let image = cache.images.object(forKey: key) {
+                icon.isHidden = true
                 excerpt.layer?.contents = image
                 return
             }
+            icon.isHidden = false
             excerpt.layer?.contents = nil
             previewTask = Task { [weak self] in
                 // Skip transient cells during rapid scrolling and live resizing.
                 do { try await Task.sleep(for: .milliseconds(24)) } catch { return }
-                let source = await loadPreview(document)
-                guard !Task.isCancelled, !source.isEmpty,
-                      let image = await cache.renderer.render(source, markdown: markdown, size: size, scale: scale, dark: dark),
-                      !Task.isCancelled, let self, previewKey == key else { return }
+                let result = try? await thumbnails.image(for: document.item.path, dark: dark) { [weak self] in
+                    guard let self, previewKey == key, excerpt.window != nil else { return nil }
+                    return excerpt.enclosingScrollView?.documentVisibleRect.minY
+                }
+                guard let image = result, !Task.isCancelled, let self, previewKey == key else { return }
                 if document.modified != nil {
                     cache.images.setObject(image, forKey: key, cost: image.bytesPerRow * image.height)
                 }
+                icon.isHidden = true
                 excerpt.layer?.contents = image
             }
         }
         excerpt.refresh?()
     }
 
-    private func updateBorder() {
-        guard isViewLoaded else { return }
-        view.setAccessibilitySelected(isSelected)
-        view.effectiveAppearance.performAsCurrentDrawingAppearance {
-            let selected = isSelected || highlightState == .forSelection
-            view.layer?.backgroundColor = (selected ? LibraryInk.accent.withAlphaComponent(0.14) : NSColor.controlBackgroundColor).cgColor
-            view.layer?.borderColor = (selected ? LibraryInk.accent : NSColor.separatorColor).cgColor
+    private func updateBorder(animated: Bool = false) {
+        guard isViewLoaded, let surface = view as? CardSurface, let layer = paper.layer else { return }
+        let motion = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let active = surface.hovered
+        let scale: CGFloat = active && motion ? 1.035 : 1
+        let anchor = layer.anchorPoint
+        let dx = (0.5 - anchor.x) * layer.bounds.width * (1 - scale)
+        let dy = (0.5 - anchor.y) * layer.bounds.height * (1 - scale)
+        let transform = CATransform3DScale(CATransform3DMakeTranslation(dx, dy, 0), scale, scale, 1)
+        surface.effectiveAppearance.performAsCurrentDrawingAppearance {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            defer { CATransaction.commit() }
+            for key in ["transform", "borderWidth", "borderColor"] {
+                if animated && motion {
+                    let fade = CABasicAnimation(keyPath: key)
+                    fade.fromValue = (layer.presentation() ?? layer).value(forKeyPath: key)
+                    fade.duration = 0.16
+                    fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                    layer.add(fade, forKey: key)
+                } else { layer.removeAnimation(forKey: key) }
+            }
+            layer.transform = transform
+            layer.backgroundColor = NSColor.controlBackgroundColor.cgColor
+            layer.borderWidth = active ? 3 : 1
+            layer.borderColor = (active ? LibraryInk.accent : NSColor.separatorColor).cgColor
         }
     }
 }
@@ -657,53 +798,37 @@ private final class PreviewSurface: NSView {
     override func viewDidChangeEffectiveAppearance() { super.viewDidChangeEffectiveAppearance(); refresh?() }
 }
 
-// Serialize cold renders off the main actor so a fast fling cannot saturate the CPU.
-private actor GalleryRenderer {
-    func render(_ source: String, markdown: Bool, size: CGSize, scale: CGFloat, dark: Bool) -> CGImage? {
-        guard !Task.isCancelled,
-              let context = CGContext(data: nil, width: Int(ceil(size.width * scale)), height: Int(ceil(size.height * scale)),
-                                      bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        context.scaleBy(x: scale, y: scale)
-        let color = CGColor(gray: dark ? 1 : 0, alpha: 0.88)
-        let output = NSMutableAttributedString()
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.paragraphSpacing = markdown ? 4 : 0
-        paragraph.lineSpacing = 1
-        var inCode = false
-        for raw in source.split(whereSeparator: \.isNewline).prefix(32) {
-            guard !Task.isCancelled else { return nil }
-            var line = String(raw.prefix(1024))
-            if markdown && (line.hasPrefix("```") || line.hasPrefix("~~~")) {
-                inCode.toggle()
-                continue
-            }
-            let prose = markdown && !inCode
-            let hashes = line.prefix { $0 == "#" }.count
-            let heading = prose && (1...6).contains(hashes) && line.dropFirst(hashes).first == " "
-            if heading { line.removeFirst(hashes + 1) }
-            if prose {
-                if line.hasPrefix("- ") || line.hasPrefix("* ") { line = "• " + line.dropFirst(2) }
-                if let parsed = try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
-                    line = String(parsed.characters)
-                }
-            }
-            guard !line.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
-            let font: NSFont = heading ? .boldSystemFont(ofSize: 11) :
-                (prose ? .systemFont(ofSize: 9) : .monospacedSystemFont(ofSize: 9, weight: .regular))
-            output.append(NSAttributedString(string: (output.length == 0 ? "" : "\n") + line,
-                                             attributes: [.font: font, NSAttributedString.Key(kCTForegroundColorAttributeName as String): color, .paragraphStyle: paragraph]))
-        }
-        guard !Task.isCancelled, output.length > 0 else { return nil }
-        let setter = CTFramesetterCreateWithAttributedString(output)
-        let path = CGPath(rect: CGRect(origin: .zero, size: size), transform: nil)
-        CTFrameDraw(CTFramesetterCreateFrame(setter, CFRange(), path, nil), context)
-        return context.makeImage()
-    }
-}
-
 private final class CardSurface: NSView {
     var onAppearance: (() -> Void)?
+    var onHover: ((Bool) -> Void)?
+    private(set) var hovered = false
+    private var tracking: NSTrackingArea?
+
+    func setHovered(_ value: Bool, animated: Bool) {
+        guard hovered != value else { return }
+        hovered = value
+        onHover?(animated)
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        // The scaled paper can draw outside its cell. Keep the hit area inside the card.
+        let area = bounds.intersection(visibleRect)
+        if tracking?.rect != area {
+            if let tracking { removeTrackingArea(tracking) }
+            tracking = nil
+            if !area.isEmpty {
+                let region = NSTrackingArea(rect: area, options: [.mouseEnteredAndExited, .activeInKeyWindow], owner: self)
+                addTrackingArea(region)
+                tracking = region
+            }
+        }
+        let inside = window.map { $0.isKeyWindow && area.contains(convert($0.mouseLocationOutsideOfEventStream, from: nil)) } ?? false
+        setHovered(inside, animated: true)
+    }
+
+    override func mouseEntered(with event: NSEvent) { setHovered(true, animated: true) }
+    override func mouseExited(with event: NSEvent) { setHovered(false, animated: true) }
     var onOpen: (() -> Void)?
 
     override func accessibilityPerformPress() -> Bool {

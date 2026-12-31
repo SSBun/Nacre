@@ -1,5 +1,5 @@
 {
-  "schema": "task/v2",
+  "schema": "task/v3",
   "id": "history-button-group",
   "title": "独立显示历史导航按钮",
   "version": 8,
@@ -54,5 +54,14 @@
     "evidence": "最终源码确认固定间距按历史状态插入，swift build 和 git diff --check 通过，未验证实机视觉效果。",
     "at": "2026-12-22T08:26:26.322Z"
   },
-  "completedAt": "2026-12-22T08:26:26.522Z"
+  "completedAt": "2026-12-22T08:26:26.522Z",
+  "atomicReason": "[v2 import] No steps were recorded. Imported as one unit without inferring a plan.",
+  "notes": [
+    {
+      "at": "2026-12-22T08:26:26.322Z",
+      "kind": "progress",
+      "planRevision": 1,
+      "text": "[v2 import] task.verify v7: {\"status\":\"in_progress\",\"planRevision\":1}"
+    }
+  ]
 }

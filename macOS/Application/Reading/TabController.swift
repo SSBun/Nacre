@@ -98,7 +98,7 @@ package final class TabController {
         return true
     }
 
-    func isLastReference(to path: String, excluding id: UUID) -> Bool {
+    package func isLastReference(to path: String, excluding id: UUID) -> Bool {
         !items.contains { $0.id != id && $0.item?.path == path }
     }
 

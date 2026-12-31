@@ -1,0 +1,86 @@
+{
+  "schema": "task/v3",
+  "id": "path-guides",
+  "title": "动态路径辅助线",
+  "version": 10,
+  "updatedAt": "2026-12-30T02:44:01.295Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T02:40:46.810Z",
+  "alignmentTarget": {
+    "outcome": "实现方案五的动态文件树辅助线。",
+    "doneWhen": [
+      "默认、进入文件树、悬停和选中状态按方案切换，整段父子路径高亮，深层弱化、末端圆角、箭头对齐，展开折叠有淡入淡出，构建并启动新版。"
+    ],
+    "boundaries": [
+      "保留现有图标触发规则和文件操作，尊重减少动态效果设置。"
+    ]
+  },
+  "scope": "侧栏文件树辅助线",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "guides",
+      "description": "方案五状态与布局"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "draw",
+      "description": "按父文件夹绘制动态线条",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "验证交互与启动应用",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-30T02:40:46.890Z",
+  "states": {
+    "draw": {
+      "status": "completed",
+      "startedAt": "2026-12-30T02:40:59.513Z",
+      "result": "按父节点绘制连续线，实际三层窗口显示 6%、10%、28% 及选中强调，折叠移除子层。",
+      "finishedAt": "2026-12-30T02:43:18.604Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-30T02:43:18.702Z",
+      "result": "开发版 PID 18796，实拍默认线。独立窗口模拟悬停、选中、深浅色、折叠，线中心 21.5/34.5/47.5 与箭头一致。",
+      "finishedAt": "2026-12-30T02:44:00.904Z"
+    }
+  },
+  "results": {
+    "guides": "npm run dev 通过，窗口 118731 截图确认默认线。三层 AppKit 模拟悬停下首层由 6% 到 10%，Docs 子区间 704–856 和 UI.md 父区间 742–818 分别达到 28%，选中 40% 青色，折叠后只剩根线。静态核对圆角、150ms 动画、减少动态效果分支与原图标规则，未切换系统设置。"
+  },
+  "childVersions": {},
+  "summary": "实现动态辅助线，已构建启动并通过窗口模拟与截图核对，未运行单元测试。",
+  "required": false,
+  "review": {
+    "reason": "只读可见行状态并绘制辅助线，局部可逆，不改文件与选择行为。多层窗口验证颜色、范围、折叠与布局，影响限于辅助线显示，无独立复核义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/FolderGuides.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "51d66cedfd21e331d69578ce9755e4e8dfab8fc4f561f7d4b0a6809bce45c31b",
+    "snapshot": "snapshot:path-guides:51d66cedfd21e331d69578ce9755e4e8dfab8fc4f561f7d4b0a6809bce45c31b"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T02:44:01.295Z",
+    "evidence": "Completion checks passed for snapshot:path-guides:51d66cedfd21e331d69578ce9755e4e8dfab8fc4f561f7d4b0a6809bce45c31b (not_required)."
+  },
+  "completedAt": "2026-12-30T02:44:01.295Z"
+}

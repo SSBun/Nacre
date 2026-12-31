@@ -1,0 +1,118 @@
+{
+  "schema": "task/v3",
+  "id": "board-cards",
+  "title": "白板卡片与内容区编辑",
+  "version": 10,
+  "updatedAt": "2026-12-30T01:21:10.642Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T01:10:11.131Z",
+  "alignmentTarget": {
+    "outcome": "让 Excalidraw 白板像普通文档一样显示为卡片，点击后直接在主窗口内容区编辑。",
+    "doneWhen": [
+      "白板卡片可识别，打开后能绘图、保存、返回资料库并重新打开，最新版应用已启动。"
+    ],
+    "boundaries": [
+      "保留本地文件格式和普通文档的现有操作，保护未保存的白板内容。"
+    ]
+  },
+  "scope": "白板卡片、主窗口编辑及导航",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "board",
+      "description": "卡片及内嵌编辑"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "integrate",
+      "description": "接入卡片与编辑器",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "构建和实际窗口验证",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-30T01:10:11.242Z",
+  "states": {
+    "integrate": {
+      "status": "completed",
+      "startedAt": "2026-12-30T01:10:20.861Z",
+      "result": "主窗口已实际打开 Sketch.excalidraw，截图确认内嵌画布、侧栏与工具栏。",
+      "finishedAt": "2026-12-30T01:15:18.497Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-30T01:15:18.605Z",
+      "result": "npm run check、npm run dev、差异检查通过。临时窗口卡片单击回调、630×891 预览、嵌入编辑前后脏标记、重开 3 图形通过。",
+      "finishedAt": "2026-12-30T01:18:52.437Z"
+    }
+  },
+  "results": {
+    "board": "开发版实际主窗打开 Sketch.excalidraw。独立 AppKit 画廊单击 Draw.excalidraw 回调正确，缩略图显示图形，ReadingPane 内新增图形、拆装编辑器、保存后重新载入 3 个图形。返回走现有 presentLibrary，未在主窗手点完整往返，未测全部退出弹框。"
+  },
+  "childVersions": {},
+  "summary": "白板使用画廊卡片、标签页和内容区，按路径保留未保存编辑。开发包运行，临时窗口验证绘制保存重开，未运行测试套件。",
+  "review": {
+    "reason": "编辑器生命周期、文档存储与导航交互",
+    "files": [
+      {
+        "file": "macOS/App/NacreApp.swift"
+      },
+      {
+        "file": "macOS/Application/Reading/TabController.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/GalleryThumbnails.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryBrowser.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/WhiteboardEditor.swift"
+      },
+      {
+        "file": "macOS/Presentation/Reading/ReadingPane.swift"
+      },
+      {
+        "file": "src/board.jsx"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "f9e9f16d5bc989ee9f8fdde6794fee8c8b2df62d52e3f81c82faece85b655965",
+    "snapshot": "snapshot:board-cards:f9e9f16d5bc989ee9f8fdde6794fee8c8b2df62d52e3f81c82faece85b655965",
+    "unavailable": "独立复核 f748ac00-888b-4691-a14b-cdba052af808 超时无报告。已核对主窗口截图、独立画廊单击及实际内嵌 WKWebView 保存重开，未验证所有关闭提示。"
+  },
+  "notes": [
+    {
+      "at": "2026-12-30T01:21:10.642Z",
+      "kind": "review",
+      "text": "独立复核 f748ac00-888b-4691-a14b-cdba052af808 超时无报告。已核对主窗口截图、独立画廊单击及实际内嵌 WKWebView 保存重开，未验证所有关闭提示。",
+      "planRevision": 1
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T01:21:10.642Z",
+    "evidence": "Completion checks passed for snapshot:board-cards:f9e9f16d5bc989ee9f8fdde6794fee8c8b2df62d52e3f81c82faece85b655965 (no report).",
+    "limitations": [
+      "独立复核 f748ac00-888b-4691-a14b-cdba052af808 超时无报告。已核对主窗口截图、独立画廊单击及实际内嵌 WKWebView 保存重开，未验证所有关闭提示。"
+    ]
+  },
+  "completedAt": "2026-12-30T01:21:10.642Z"
+}

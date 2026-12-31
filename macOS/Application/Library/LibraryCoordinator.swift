@@ -52,8 +52,8 @@ package final class LibraryCoordinator {
         try await scanner.sidebarEntries(in: path, showHidden: showHidden)
     }
 
-    package func preview(for document: LibraryDocument, gallery: Bool = false) async -> String {
-        (try? await previews.previewText(document.item.path, gallery: gallery)) ?? ""
+    package func preview(for document: LibraryDocument) async -> String {
+        (try? await previews.previewText(document.item.path)) ?? ""
     }
 
     /// Serialize event batches behind the initial scan. Unchanged branches keep their cached children.

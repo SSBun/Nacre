@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import NacreDomain
 
 @MainActor
-final class ReadingStyleEditor: NSWindowController, WKNavigationDelegate {
+final class ReadingStyleEditor: NSView, WKNavigationDelegate {
     private let cssType = UTType(filenameExtension: "css") ?? .plainText
     private let schemes = ReadingSchemes()
     private let web = WKWebView()
@@ -20,49 +20,54 @@ final class ReadingStyleEditor: NSWindowController, WKNavigationDelegate {
         self.preferences = preferences
         self.apply = apply
         selected = preferences.readingScheme ?? "Default"
-        let panel = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 970, height: 650),
-                             styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        panel.minSize = NSSize(width: 740, height: 440)
-        panel.title = "Reading Styles"
-        super.init(window: panel)
+        super.init(frame: .zero)
         picker.target = self
         picker.action = #selector(performAction(_:))
         picker.setAccessibilityLabel("Reading style")
         bar.spacing = 8
         bar.addArrangedSubview(picker)
-        for (tag, title) in ["Duplicate…", "Import…", "Export…"].enumerated() {
-            let button = NSButton(title: title, target: self, action: #selector(performAction(_:)))
-            button.tag = tag + 1
-            bar.addArrangedSubview(button)
+        let actions = NSPopUpButton(frame: .zero, pullsDown: true)
+        actions.addItem(withTitle: "")
+        actions.item(at: 0)?.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: "Scheme actions")
+        actions.setAccessibilityLabel("Scheme actions")
+        for (tag, title) in ["Duplicate…", "Import…", "Export…", "Revert Changes"].enumerated() {
+            let item = NSMenuItem(title: title, action: #selector(performAction(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = tag + 1
+            actions.menu?.addItem(item)
         }
-        let spacer = NSView()
-        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        bar.addArrangedSubview(spacer)
-        let cancel = NSButton(title: "Cancel", target: self, action: #selector(performAction(_:)))
-        cancel.tag = 4
-        cancel.keyEquivalent = "\u{1b}"
-        bar.addArrangedSubview(cancel)
+        bar.addArrangedSubview(actions)
+        picker.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        picker.setContentHuggingPriority(.defaultLow, for: .horizontal)
         save.tag = 5
         save.keyEquivalent = "s"
         save.keyEquivalentModifierMask = .command
         bar.addArrangedSubview(save)
-        let root = panel.contentView!
+        let root = self
         for view in [bar, web] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             root.addSubview(view)
         }
         NSLayoutConstraint.activate([
-            bar.topAnchor.constraint(equalTo: root.topAnchor, constant: 12),
-            bar.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 14),
-            bar.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14),
-            picker.widthAnchor.constraint(equalToConstant: 170),
+            bar.topAnchor.constraint(equalTo: root.topAnchor),
+            bar.leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            bar.trailingAnchor.constraint(equalTo: root.trailingAnchor),
+            web.heightAnchor.constraint(equalToConstant: 390),
             web.topAnchor.constraint(equalTo: bar.bottomAnchor, constant: 12),
             web.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             web.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             web.bottomAnchor.constraint(equalTo: root.bottomAnchor)
         ])
         enable(false)
+        web.wantsLayer = true
+        web.layer?.cornerRadius = 8
+        web.layer?.masksToBounds = true
         web.navigationDelegate = self
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil, web.url == nil, !web.isLoading else { return }
         web.loadFileURL(schemes.resources.appending(path: "style-editor.html"), allowingReadAccessTo: schemes.resources)
     }
 
@@ -89,13 +94,14 @@ final class ReadingStyleEditor: NSWindowController, WKNavigationDelegate {
         let css = try schemes.load(name)
         let builtIn = ReadingSchemes.builtIns.contains(name)
         let prefs = try JSONSerialization.jsonObject(with: JSONEncoder().encode(preferences))
-        _ = try await web.callAsyncJavaScript("loadStyle(css, locked, prefs)",
-            arguments: ["css": css, "locked": builtIn, "prefs": prefs], in: nil, contentWorld: .page)
+        _ = try await web.callAsyncJavaScript("loadStyle(css, builtIn, prefs, fonts)",
+            arguments: ["css": css, "builtIn": builtIn, "prefs": prefs,
+                        "fonts": NSFontManager.shared.availableFontFamilies.sorted()], in: nil, contentWorld: .page)
         selected = name
         picker.removeAllItems()
         picker.addItems(withTitles: try schemes.names())
         picker.selectItem(withTitle: name)
-        save.title = builtIn ? "Apply" : "Save & Apply"
+        save.title = "Save & Apply"
     }
 
     private func present(_ error: Error) {
@@ -111,10 +117,9 @@ final class ReadingStyleEditor: NSWindowController, WKNavigationDelegate {
         return alert.runModal() == .alertSecondButtonReturn
     }
 
-    @objc private func performAction(_ sender: NSControl) {
-        guard let window else { return }
-        let action = sender === picker ? 0 : sender.tag
-        if !ready { window.sheetParent?.endSheet(window); return }
+    @objc private func performAction(_ sender: NSObject) {
+        guard let window, ready else { return }
+        let action = sender === picker ? 0 : (sender as? NSMenuItem)?.tag ?? 5
         let next = picker.titleOfSelectedItem
         picker.selectItem(withTitle: selected)
         enable(false)
@@ -157,10 +162,17 @@ final class ReadingStyleEditor: NSWindowController, WKNavigationDelegate {
                     guard await export.beginSheetModal(for: window) == .OK, let url = export.url else { return }
                     try Data(css.utf8).write(to: url, options: .atomic)
                 case 5:
-                    if !ReadingSchemes.builtIns.contains(selected) { try schemes.save(css, as: selected) }
-                    apply(selected, css)
-                    window.sheetParent?.endSheet(window)
-                default: window.sheetParent?.endSheet(window)
+                    var name = selected
+                    if ReadingSchemes.builtIns.contains(name) {
+                        if result["dirty"] as? Bool == true {
+                            name = try schemes.create(css, suggested: name + " Copy")
+                        }
+                    } else {
+                        try schemes.save(css, as: name)
+                    }
+                    apply(name, css)
+                    try await select(name)
+                default: try await select(selected)
                 }
             } catch { present(error) }
         }

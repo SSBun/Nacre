@@ -1,0 +1,118 @@
+{
+  "schema": "task/v3",
+  "id": "live-state",
+  "title": "阅读与文内编辑共享正文",
+  "version": 10,
+  "updatedAt": "2026-12-30T05:56:06.262Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T05:48:02.045Z",
+  "scope": "Markdown 阅读、草稿和 WebKit 状态",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "state",
+      "description": "同一 WebView 和正文节点切换可编辑性，保留位置和草稿"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "switch",
+      "description": "统一阅读与编辑渲染",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "验证节点与草稿",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-30T05:48:02.119Z",
+  "states": {
+    "switch": {
+      "status": "completed",
+      "startedAt": "2026-12-30T05:48:02.197Z",
+      "result": "移除独立编辑 WebView，阅读时挂载只读编辑器，状态切换复用实例并保留独立源码模式。",
+      "finishedAt": "2026-12-30T05:52:31.533Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-30T05:52:31.614Z",
+      "result": "Swift 和前端构建、类型检查、diff 检查通过。DocumentReader 实际切换四次，节点一致，位置逐次保持。",
+      "finishedAt": "2026-12-30T05:53:49.608Z"
+    }
+  },
+  "results": {
+    "state": "DocumentReader + WebRenderer + WKWebView 80 段 Markdown，四次切换 root、editor、段落和表格对象严格相等。只读与可编辑交替，控件随之隐藏及显示。滚动前后三次 1200→1200，撤销回到 36 后切换 36→36。中文输入、FileAccess 保存、重进编辑撤销恢复原文和 TOC 可见。未运行单元测试或完整 GUI。"
+  },
+  "childVersions": {},
+  "summary": "正式 Markdown 页共用一个只读或可编辑实例；同路径、同源码时只发状态和票据，源码编辑、外部内容变化和独立预览保留原有分支。",
+  "review": {
+    "reason": "涉及阅读器、草稿、WebKit 和跨模式状态。",
+    "files": [
+      {
+        "file": "macOS/App/NacreApp.swift"
+      },
+      {
+        "file": "macOS/Application/Editing/DraftController.swift"
+      },
+      {
+        "file": "macOS/Application/Reading/DocumentRenderer.swift"
+      },
+      {
+        "file": "macOS/Application/Workspace/WorkspaceCoordinator.swift"
+      },
+      {
+        "file": "macOS/Infrastructure/Rendering/WebRenderer.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      },
+      {
+        "file": "macOS/Presentation/Reading/DocumentReader.swift"
+      },
+      {
+        "file": "macOS/Presentation/Reading/MarkdownEditor.swift"
+      },
+      {
+        "file": "public/live-editor.css"
+      },
+      {
+        "file": "src/live-editor.ts"
+      },
+      {
+        "file": "src/live-tools.ts"
+      },
+      {
+        "file": "src/main.ts"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "803e499fca20477e45e8ff58617d32e6c5fd02957877a3f0f1841ac9a9e63e8c",
+    "snapshot": "snapshot:live-state:803e499fca20477e45e8ff58617d32e6c5fd02957877a3f0f1841ac9a9e63e8c",
+    "unavailable": "独立审查 0306ad43-9108-4568-9796-518b3379e47f 超时，无可用报告。已通过实际 DocumentReader、WKWebView 四次状态切换、保存与撤销以及构建验证。"
+  },
+  "notes": [
+    {
+      "at": "2026-12-30T05:56:06.262Z",
+      "kind": "review",
+      "text": "独立审查 0306ad43-9108-4568-9796-518b3379e47f 超时，无可用报告。已通过实际 DocumentReader、WKWebView 四次状态切换、保存与撤销以及构建验证。",
+      "planRevision": 1
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T05:56:06.262Z",
+    "evidence": "Completion checks passed for snapshot:live-state:803e499fca20477e45e8ff58617d32e6c5fd02957877a3f0f1841ac9a9e63e8c (no report).",
+    "limitations": [
+      "独立审查 0306ad43-9108-4568-9796-518b3379e47f 超时，无可用报告。已通过实际 DocumentReader、WKWebView 四次状态切换、保存与撤销以及构建验证。"
+    ]
+  },
+  "completedAt": "2026-12-30T05:56:06.262Z"
+}

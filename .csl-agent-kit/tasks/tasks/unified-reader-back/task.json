@@ -1,5 +1,5 @@
 {
-  "schema": "task/v2",
+  "schema": "task/v3",
   "id": "unified-reader-back",
   "title": "合并标题旁的返回导航",
   "version": 8,
@@ -54,5 +54,14 @@
     "evidence": "最终差异确认阅读时仅标题前有导航，资料库分支不变。构建和差异检查通过，未确认视觉渲染。",
     "at": "2026-12-22T08:49:35.936Z"
   },
-  "completedAt": "2026-12-22T08:49:36.179Z"
+  "completedAt": "2026-12-22T08:49:36.179Z",
+  "atomicReason": "[v2 import] No steps were recorded. Imported as one unit without inferring a plan.",
+  "notes": [
+    {
+      "at": "2026-12-22T08:49:35.936Z",
+      "kind": "progress",
+      "planRevision": 1,
+      "text": "[v2 import] task.verify v7: {\"status\":\"in_progress\",\"planRevision\":1}"
+    }
+  ]
 }

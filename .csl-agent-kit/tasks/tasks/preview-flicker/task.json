@@ -1,0 +1,57 @@
+{
+  "schema": "task/v3",
+  "id": "preview-flicker",
+  "title": "消除预览交接闪烁",
+  "version": 7,
+  "updatedAt": "2026-12-29T08:03:53.073Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T08:02:49.553Z",
+  "scope": "展开图层合成",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "fade",
+      "description": "交接不透底并兼容慢加载和中断"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单一动画合成修复",
+  "steps": [],
+  "startedAt": "2026-12-29T08:02:55.832Z",
+  "results": {
+    "fade": "修复前 AppKit 采样53/46，修复后交接样本有一层始终100%，两次完整展开和一次中断关闭焦点均恢复。慢加载走原占位路径，静态复核。swift build通过。"
+  },
+  "deliverables": [
+    {
+      "id": "zoom",
+      "kind": "file",
+      "targetIds": [
+        "fade"
+      ],
+      "path": "macOS/Presentation/Library/GalleryPageZoom.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "消除双层同时半透明造成的透底，未进行屏幕录像或单元测试。",
+  "required": false,
+  "review": {
+    "reason": "仅改变已有动画两层透明度曲线，可逆且通过真实窗口采样核对，无额外审核义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/GalleryPageZoom.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "000973386865cbf30cc5492db73a5a234d3c34e2fc695df6ae1ce80275d64948",
+    "snapshot": "snapshot:preview-flicker:000973386865cbf30cc5492db73a5a234d3c34e2fc695df6ae1ce80275d64948"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T08:03:53.073Z",
+    "evidence": "Completion checks passed for snapshot:preview-flicker:000973386865cbf30cc5492db73a5a234d3c34e2fc695df6ae1ce80275d64948 (not_required)."
+  },
+  "completedAt": "2026-12-29T08:03:53.073Z"
+}

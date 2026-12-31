@@ -54,11 +54,6 @@ package protocol DocumentRenderer<Surface>: AnyObject {
     func reset()
 }
 
-@MainActor
-package protocol LiveEditingSurface: AnyObject {
-    func restoreEditingPosition(_ position: ReadingPosition)
-}
-
 /// Navigates to identifiers supplied by the current document's outline.
 @MainActor
 package protocol OutlineNavigating: DocumentRenderer {

@@ -34,7 +34,7 @@ package protocol DirectoryScanning: Sendable {
 }
 
 package protocol DocumentPreviewProviding: Sendable {
-    func previewText(_ path: String, gallery: Bool) async throws -> String
+    func previewText(_ path: String) async throws -> String
 }
 
 /// File permissions and metadata used by native panels and document actions.
@@ -50,6 +50,7 @@ package protocol LibraryFileAccess: DocumentReading, MarkdownStorage, DirectoryS
     func changes(in roots: [String]) async -> AsyncStream<LibraryChanges>
     func mutationIdentity(_ request: LibraryFileRequest) async throws -> String
     func perform(_ request: LibraryFileRequest, matching identity: String) async throws -> String?
+    func previewRevision(_ path: String) async throws -> String
     func fileInfo(for path: String) async throws -> DocumentFileInfo
     func link(source: String, target: String) async throws -> (url: URL, directory: Bool, authorized: Bool)
 }

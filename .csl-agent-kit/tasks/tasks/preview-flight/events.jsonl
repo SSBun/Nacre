@@ -1,0 +1,7 @@
+{"id":"preview-flight","version":1,"seq":1,"type":"task.created","at":"2026-12-29T07:27:26.828Z","change":{"status":"pending","planRevision":1}}
+{"id":"preview-flight","version":2,"seq":2,"type":"task.start","at":"2026-12-29T07:27:34.230Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"preview-flight","version":3,"seq":3,"type":"task.describe","at":"2026-12-29T07:30:56.766Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"preview-flight","version":4,"seq":4,"type":"task.result","at":"2026-12-29T07:30:56.853Z","change":{"status":"in_progress","planRevision":1,"targetId":"flight"}}
+{"id":"preview-flight","version":5,"seq":5,"type":"task.note","at":"2026-12-29T07:30:56.947Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"preview-flight","version":6,"seq":6,"type":"task.assess","at":"2026-12-29T07:30:57.056Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"preview-flight","version":7,"seq":7,"type":"task.complete","at":"2026-12-29T07:30:57.169Z","change":{"status":"completed","planRevision":1}}

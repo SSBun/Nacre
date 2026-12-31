@@ -214,6 +214,15 @@ package actor FileAccess: LibraryFileAccess {
         return nil
     }
 
+    package func previewRevision(_ path: String) throws -> String {
+        try Task.checkCancellation()
+        try checkPreviewPath(path)
+        let entry = try authorize(path)
+        guard !entry.directory else { throw ReaderError(localized: "This file type is unsupported.") }
+        let (_, metadata) = try openFile(entry.url)
+        return fileRevision(metadata)
+    }
+
     package func read(_ path: String, revision: String? = nil) throws -> DocumentData? {
         try Task.checkCancellation()
         try checkPreviewPath(path)
@@ -389,21 +398,13 @@ package actor FileAccess: LibraryFileAccess {
         return Data(text.utf8)
     }
 
-    package func previewText(_ path: String, gallery: Bool = false) throws -> String {
+    package func previewText(_ path: String) throws -> String {
         try Task.checkCancellation()
         let entry = try authorize(path)
         guard !entry.directory, ["markdown", "json"].contains(DocumentData.kind(of: entry.url)) else { return "" }
         let (handle, _) = try openFile(entry.url)
-        let prefix = try handle.read(upToCount: gallery ? 8_192 : 2_048) ?? Data()
+        let prefix = try handle.read(upToCount: 2_048) ?? Data()
         let text = String(decoding: prefix, as: UTF8.self)
-        if gallery {
-            guard DocumentData.kind(of: entry.url) == "markdown" else { return text }
-            let source = text.drop(while: { $0 == "\u{FEFF}" })
-            let lines = source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
-            guard lines.first?.trimmingCharacters(in: .whitespaces) == "---" else { return String(source) }
-            let body = lines.dropFirst().drop(while: { !["---", "..."].contains($0.trimmingCharacters(in: .whitespaces)) }).dropFirst()
-            return body.isEmpty ? MarkdownSummary.extract(from: text) : body.joined(separator: "\n")
-        }
         if DocumentData.kind(of: entry.url) == "markdown" { return MarkdownSummary.extract(from: text) }
         return text.split(whereSeparator: \.isNewline)
             .filter { !$0.hasPrefix("```") && !$0.hasPrefix("---") }

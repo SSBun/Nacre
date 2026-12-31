@@ -8,34 +8,19 @@ import NacreApplication
 final class MarkdownEditor: NSViewController, DraftBuffer {
     var onChange: (() -> Void)?
     var source: String { liveSource ?? textView.string }
-    var wantsLive = false
+    var usesReader = false
     private var liveSource: String?
-    private(set) var liveRenderer: (any DocumentRenderer<NSView>)?
     private let scroll = NSScrollView()
 
-    func mountLive(_ renderer: any DocumentRenderer<NSView>) {
-        _ = view
-        liveSource = source
-        liveRenderer = renderer
-        let surface = renderer.view
-        surface.frame = view.bounds
-        surface.autoresizingMask = [.width, .height]
-        view.addSubview(surface)
-        scroll.isHidden = true
-    }
-
     func acceptLiveChange(_ text: String) {
-        guard liveRenderer != nil else { return }
+        guard usesReader else { return }
         liveSource = text
         onChange?()
     }
 
     func showSource() {
-        wantsLive = false
-        guard let renderer = liveRenderer, let text = liveSource else { return }
-        renderer.reset()
-        renderer.view.removeFromSuperview()
-        liveRenderer = nil
+        usesReader = false
+        guard let text = liveSource else { return }
         liveSource = nil
         if !text.utf8.elementsEqual(textView.string.utf8) {
             undoHistory.removeAllActions()
@@ -106,7 +91,6 @@ final class MarkdownEditor: NSViewController, DraftBuffer {
     @discardableResult
     func focus() -> Bool {
         guard let window = view.window else { return false }
-        if let liveRenderer { return window.makeFirstResponder(liveRenderer.view) }
         return window.makeFirstResponder(textView) && window.firstResponder === textView
     }
 

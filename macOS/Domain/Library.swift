@@ -141,6 +141,8 @@ package struct ReaderPreferences: Codable, Equatable {
     package var readingScheme: String?
     package var readingCSS: String?
     package var restoreSession = true
+    package var openMarkdownInEditMode: Bool?
+    package var autoRefreshText: Bool?
     package var appearance = "system"
     package var reduceTransparency = false
 

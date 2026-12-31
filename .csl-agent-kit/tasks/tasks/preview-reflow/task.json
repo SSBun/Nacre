@@ -1,0 +1,93 @@
+{
+  "schema": "task/v3",
+  "id": "preview-reflow",
+  "title": "预览按正式阅读器排版",
+  "version": 7,
+  "updatedAt": "2026-12-29T07:24:42.445Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T07:21:13.438Z",
+  "scope": "快速预览实际视口和阅读偏好",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "flow",
+      "description": "按正文规则重排文本与表格，调整窗口保持字号和默认 A4 转场"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "用正式阅读器视口和偏好替代固定缩放",
+  "steps": [],
+  "startedAt": "2026-12-29T07:21:19.811Z",
+  "results": {
+    "flow": "swift build 和 diff --check 通过。AppKit 预览和普通 WebRenderer 同一 Markdown 在480、960、787宽均17px，段高324、135、162，表宽393、667、667，逐项一致。偏好更新21px生效，默认787×1113，切换 JSON 和关闭焦点正常。"
+  },
+  "deliverables": [
+    {
+      "id": "panel",
+      "kind": "file",
+      "targetIds": [
+        "flow"
+      ],
+      "path": "macOS/Presentation/Library/GalleryQuickLook.swift",
+      "change": "modified"
+    },
+    {
+      "id": "request",
+      "kind": "file",
+      "targetIds": [
+        "flow"
+      ],
+      "path": "macOS/Presentation/Library/GalleryThumbnails.swift",
+      "change": "modified"
+    },
+    {
+      "id": "browser",
+      "kind": "file",
+      "targetIds": [
+        "flow"
+      ],
+      "path": "macOS/Presentation/Library/LibraryBrowser.swift",
+      "change": "modified"
+    },
+    {
+      "id": "settings",
+      "kind": "file",
+      "targetIds": [
+        "flow"
+      ],
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "原生四边约束与正文偏好替代整页缩放，独立预览保留。未跑单元测试。",
+  "required": false,
+  "review": {
+    "reason": "局部预览布局和现有偏好传递，复用阅读器约束，未改持久化、授权或渲染器，直接实测对照通过，无其他审核义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/GalleryQuickLook.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/GalleryThumbnails.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryBrowser.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "f6533b353f2d767f696d874e72676edb794d1fb0fab33dc680295f8a74076bed",
+    "snapshot": "snapshot:preview-reflow:f6533b353f2d767f696d874e72676edb794d1fb0fab33dc680295f8a74076bed"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T07:24:42.445Z",
+    "evidence": "Completion checks passed for snapshot:preview-reflow:f6533b353f2d767f696d874e72676edb794d1fb0fab33dc680295f8a74076bed (not_required)."
+  },
+  "completedAt": "2026-12-29T07:24:42.445Z"
+}

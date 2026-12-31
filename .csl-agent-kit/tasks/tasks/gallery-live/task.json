@@ -1,0 +1,205 @@
+{
+  "schema": "task/v3",
+  "id": "gallery-live",
+  "title": "真实缩略图、快速预览及画廊缩放",
+  "version": 13,
+  "updatedAt": "2026-12-29T05:40:46.735Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T05:28:21.567Z",
+  "scope": "文档画廊及其本地渲染与缓存",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "gallery",
+      "description": "各格式 A4 缩略图、下方信息、可见优先与磁盘复用，⌘ 滚轮调节，空格方向键 Enter 预览"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "images",
+      "description": "接入安全文档渲染与缓存",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "grid",
+      "description": "画廊布局、尺寸和预览操作",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "编译与运行验证",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-29T05:28:28.998Z",
+  "states": {
+    "images": {
+      "status": "completed",
+      "startedAt": "2026-12-29T05:28:36.057Z",
+      "result": "6 种格式实绘，独立进程复用 PNG 缓存。",
+      "finishedAt": "2026-12-29T05:31:28.377Z"
+    },
+    "grid": {
+      "status": "completed",
+      "startedAt": "2026-12-29T05:31:28.458Z",
+      "result": "接入画廊尺寸、纸面下方信息及独立预览面板。",
+      "finishedAt": "2026-12-29T05:36:25.411Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-29T05:36:25.516Z",
+      "result": "完整构建及 AppKit 网格、WebKit 样例、模拟按键和滚轮验证完成。",
+      "finishedAt": "2026-12-29T05:38:56.261Z"
+    }
+  },
+  "results": {
+    "gallery": "swift build 和 git diff --check 通过。用实际渲染器、文件访问与本机 AppKit 网格观察 6 种样例，Markdown Mermaid、HTML、JSON、SVG、PNG、PDF 已出图。独立进程重读 0.7–2ms。模拟空格预览、右键切到 JSON、Enter 打开对应条目并关窗，滚轮改变列宽。150 文档离屏滚动每步含16ms等待，均值约24ms，非真实 FPS。预览禁止外部图片请求，不能替代完整阅读。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "f0",
+      "targetIds": [
+        "gallery"
+      ],
+      "kind": "file",
+      "path": "macOS/App/NacreApp.swift",
+      "change": "modified"
+    },
+    {
+      "id": "f1",
+      "targetIds": [
+        "gallery"
+      ],
+      "kind": "file",
+      "path": "macOS/Application/Library/LibraryCoordinator.swift",
+      "change": "modified"
+    },
+    {
+      "id": "f2",
+      "targetIds": [
+        "gallery"
+      ],
+      "kind": "file",
+      "path": "macOS/Application/Library/LibraryServices.swift",
+      "change": "modified"
+    },
+    {
+      "id": "f3",
+      "targetIds": [
+        "gallery"
+      ],
+      "kind": "file",
+      "path": "macOS/Infrastructure/Files/FileAccess.swift",
+      "change": "modified"
+    },
+    {
+      "id": "f4",
+      "targetIds": [
+        "gallery"
+      ],
+      "kind": "file",
+      "path": "macOS/Infrastructure/Rendering/WebRenderer.swift",
+      "change": "modified"
+    },
+    {
+      "id": "f5",
+      "targetIds": [
+        "gallery"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryBrowser.swift",
+      "change": "modified"
+    },
+    {
+      "id": "f6",
+      "targetIds": [
+        "gallery"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "change": "modified"
+    },
+    {
+      "id": "f7",
+      "targetIds": [
+        "gallery"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/GalleryQuickLook.swift",
+      "change": "created"
+    },
+    {
+      "id": "f8",
+      "targetIds": [
+        "gallery"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/GalleryThumbnails.swift",
+      "change": "created"
+    }
+  ],
+  "summary": "画廊增加独立网页和 PDF 预览、A4 缩略图、磁盘缓存、键盘浏览和尺寸记忆。已用样例验证，未跑单元测试。",
+  "review": {
+    "reason": "异步缓存、文件授权及 WebKit/窗口交互",
+    "files": [
+      {
+        "file": "macOS/App/NacreApp.swift"
+      },
+      {
+        "file": "macOS/Application/Library/LibraryCoordinator.swift"
+      },
+      {
+        "file": "macOS/Application/Library/LibraryServices.swift"
+      },
+      {
+        "file": "macOS/Infrastructure/Files/FileAccess.swift"
+      },
+      {
+        "file": "macOS/Infrastructure/Rendering/WebRenderer.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/GalleryQuickLook.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/GalleryThumbnails.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryBrowser.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "b57daffd2b9fc934f4cbef19a629d83b526c851d43d863105af1e835d65ba433",
+    "snapshot": "snapshot:gallery-live:b57daffd2b9fc934f4cbef19a629d83b526c851d43d863105af1e835d65ba433",
+    "unavailable": "独立复核 ba718661-fd26-4a72-8267-660982f4b341 达到回合上限，未生成报告。已用实际 AppKit 网格逐个切换六种样例，观察 WebKit DOM、Mermaid SVG、图片尺寸和 PDFView，快速反向切换回 HTML，Esc 关闭后焦点返回网格。完整构建和差异检查通过。"
+  },
+  "notes": [
+    {
+      "at": "2026-12-29T05:40:46.735Z",
+      "kind": "review",
+      "text": "独立复核 ba718661-fd26-4a72-8267-660982f4b341 达到回合上限，未生成报告。已用实际 AppKit 网格逐个切换六种样例，观察 WebKit DOM、Mermaid SVG、图片尺寸和 PDFView，快速反向切换回 HTML，Esc 关闭后焦点返回网格。完整构建和差异检查通过。",
+      "planRevision": 1
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T05:40:46.735Z",
+    "evidence": "Completion checks passed for snapshot:gallery-live:b57daffd2b9fc934f4cbef19a629d83b526c851d43d863105af1e835d65ba433 (no report).",
+    "limitations": [
+      "独立复核 ba718661-fd26-4a72-8267-660982f4b341 达到回合上限，未生成报告。已用实际 AppKit 网格逐个切换六种样例，观察 WebKit DOM、Mermaid SVG、图片尺寸和 PDFView，快速反向切换回 HTML，Esc 关闭后焦点返回网格。完整构建和差异检查通过。"
+    ]
+  },
+  "completedAt": "2026-12-29T05:40:46.735Z"
+}

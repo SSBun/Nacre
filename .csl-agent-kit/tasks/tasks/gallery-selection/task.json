@@ -1,0 +1,57 @@
+{
+  "schema": "task/v3",
+  "id": "gallery-selection",
+  "title": "增强画廊卡片选中状态",
+  "version": 7,
+  "updatedAt": "2026-12-29T06:08:08.902Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T06:06:55.226Z",
+  "scope": "DocumentCard 边框和文件名",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "selection",
+      "description": "深浅外观中突出选中纸面及文件名，取消后恢复，布局不变"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单个卡片的选中视觉状态",
+  "steps": [],
+  "startedAt": "2026-12-29T06:07:02.070Z",
+  "results": {
+    "selection": "swift build 与 git diff --check 通过。AppKit 网格实绘深色首张和浅色第二张，选中边框及标题高亮随选择移动，取消后消失。三次首张布局均为160×264.29点。纸面约束和转场入口未改。"
+  },
+  "deliverables": [
+    {
+      "id": "card",
+      "kind": "file",
+      "targetIds": [
+        "selection"
+      ],
+      "path": "macOS/Presentation/Library/LibraryBrowser.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "选中卡片显示3点强调色边框和反色文件名圆角底，验证深浅外观与取消。未跑单元测试。",
+  "required": false,
+  "review": {
+    "reason": "目标与保留行为清晰，受影响范围限卡片视觉属性，实绘证实选择与恢复，影响可逆且无独立评审义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibraryBrowser.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "dac52be6e5a3ca870aac85407f0513222b435d8a5d9f378e99916cbe6d5ec8fd",
+    "snapshot": "snapshot:gallery-selection:dac52be6e5a3ca870aac85407f0513222b435d8a5d9f378e99916cbe6d5ec8fd"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T06:08:08.902Z",
+    "evidence": "Completion checks passed for snapshot:gallery-selection:dac52be6e5a3ca870aac85407f0513222b435d8a5d9f378e99916cbe6d5ec8fd (not_required)."
+  },
+  "completedAt": "2026-12-29T06:08:08.902Z"
+}

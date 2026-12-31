@@ -1,0 +1,193 @@
+{
+  "schema": "task/v3",
+  "id": "unified-scheme",
+  "title": "阅读设置统一 Color Scheme",
+  "version": 13,
+  "updatedAt": "2026-12-29T13:53:09.695Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T13:44:24.897Z",
+  "scope": "Settings Reading 内联样式编辑及阅读入口",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "scheme",
+      "description": "统一 CSS 和字体、行距、间距、宽度、纸张，内联编辑预览和文件管理，保留历史设置"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "inline",
+      "description": "嵌入设置页和阅读入口",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "design",
+      "description": "统一方案属性、文件和预览",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "验证尺寸与保存重载",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-29T13:44:34.032Z",
+  "states": {
+    "inline": {
+      "status": "completed",
+      "startedAt": "2026-12-29T13:44:34.115Z",
+      "result": "窗口控制器改为内联视图，阅读入口改为 Settings Reading，编译通过。",
+      "finishedAt": "2026-12-29T13:47:27.484Z"
+    },
+    "design": {
+      "status": "completed",
+      "startedAt": "2026-12-29T13:47:27.573Z",
+      "result": "纸张、字体、宽度和间距写入同一 CSS，保留原偏好回退及只读内置方案，前端构建通过。",
+      "finishedAt": "2026-12-29T13:48:46.124Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-29T13:48:46.222Z",
+      "result": "原生设置页三个宽度、方案保存和构建验证",
+      "finishedAt": "2026-12-29T13:50:38.606Z"
+    }
+  },
+  "results": {
+    "scheme": "实测 Settings Reading 宽600/740/1100，编辑区域342/482/842无横向溢出，旧偏好19px、1.7、810px回显；Midnight、22px、全宽产生有效CSS；应用 Studio 后窗口仍打开、无 sheet，重建 LibraryStore 恢复方案。swift build、npm run check/build、资源 lint、差异检查通过。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "file0",
+      "kind": "file",
+      "targetIds": [
+        "scheme"
+      ],
+      "path": "macOS/App/NacreApp.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file1",
+      "kind": "file",
+      "targetIds": [
+        "scheme"
+      ],
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file2",
+      "kind": "file",
+      "targetIds": [
+        "scheme"
+      ],
+      "path": "macOS/Presentation/Settings/NacreSettings.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file3",
+      "kind": "file",
+      "targetIds": [
+        "scheme"
+      ],
+      "path": "macOS/Presentation/Settings/ReadingStyleEditor.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file4",
+      "kind": "file",
+      "targetIds": [
+        "scheme"
+      ],
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "change": "modified"
+    },
+    {
+      "id": "file5",
+      "kind": "file",
+      "targetIds": [
+        "scheme"
+      ],
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "change": "modified"
+    },
+    {
+      "id": "file6",
+      "kind": "file",
+      "targetIds": [
+        "scheme"
+      ],
+      "path": "public/style-editor.html",
+      "change": "modified"
+    },
+    {
+      "id": "file7",
+      "kind": "file",
+      "targetIds": [
+        "scheme"
+      ],
+      "path": "public/style-editor.js",
+      "change": "modified"
+    }
+  ],
+  "summary": "Color Scheme 内联统一阅读样式和 CSS，保留文件操作，移除旧 ReadingAppearance.swift 弹层和独立窗口。未跑单元测试。",
+  "review": {
+    "reason": "跨设置、阅读入口与 CSS 保存交互。",
+    "files": [
+      {
+        "file": "macOS/App/NacreApp.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      },
+      {
+        "file": "macOS/Presentation/Settings/NacreSettings.swift"
+      },
+      {
+        "file": "macOS/Presentation/Settings/ReadingStyleEditor.swift"
+      },
+      {
+        "file": "macOS/Resources/en.lproj/Localizable.strings"
+      },
+      {
+        "file": "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+      },
+      {
+        "file": "public/style-editor.html"
+      },
+      {
+        "file": "public/style-editor.js"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "b2df1418c98cd43d8c363f588aa8d3086abcfe41f04c98dd8fd4f7bc557afdb7",
+    "snapshot": "snapshot:unified-scheme:b2df1418c98cd43d8c363f588aa8d3086abcfe41f04c98dd8fd4f7bc557afdb7",
+    "unavailable": "独立审查 937f4447-eef7-43bf-96fc-27a74086cab5 超时，没有可用报告。已核对三个窗口尺寸、实际内联菜单、保存和偏好恢复，并在临时目录实测内置方案修改自动创建 Default Copy，重读23px、1.9、730px和1.2em段距。"
+  },
+  "notes": [
+    {
+      "at": "2026-12-29T13:53:09.695Z",
+      "kind": "review",
+      "text": "独立审查 937f4447-eef7-43bf-96fc-27a74086cab5 超时，没有可用报告。已核对三个窗口尺寸、实际内联菜单、保存和偏好恢复，并在临时目录实测内置方案修改自动创建 Default Copy，重读23px、1.9、730px和1.2em段距。",
+      "planRevision": 1
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T13:53:09.695Z",
+    "evidence": "Completion checks passed for snapshot:unified-scheme:b2df1418c98cd43d8c363f588aa8d3086abcfe41f04c98dd8fd4f7bc557afdb7 (no report).",
+    "limitations": [
+      "独立审查 937f4447-eef7-43bf-96fc-27a74086cab5 超时，没有可用报告。已核对三个窗口尺寸、实际内联菜单、保存和偏好恢复，并在临时目录实测内置方案修改自动创建 Default Copy，重读23px、1.9、730px和1.2em段距。"
+    ]
+  },
+  "completedAt": "2026-12-29T13:53:09.695Z"
+}

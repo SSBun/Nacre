@@ -25,7 +25,7 @@ struct ArtifactFilters: Codable, Equatable {
         return result
     }
 
-    static let states = [String(localized: "Unread"), String(localized: "In Progress"), String(localized: "Read")]
+    static var states: [String] { [String(localized: "Unread"), String(localized: "In Progress"), String(localized: "Read")] }
 }
 
 private struct SavedSearch: Codable, Equatable {

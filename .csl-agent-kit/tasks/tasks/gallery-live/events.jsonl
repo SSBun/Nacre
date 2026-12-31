@@ -1,0 +1,13 @@
+{"id":"gallery-live","version":1,"seq":1,"type":"task.created","at":"2026-12-29T05:28:21.567Z","change":{"status":"pending","planRevision":1}}
+{"id":"gallery-live","version":2,"seq":2,"type":"task.start","at":"2026-12-29T05:28:28.998Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"gallery-live","version":3,"seq":3,"type":"task.node","at":"2026-12-29T05:28:36.057Z","change":{"status":"in_progress","planRevision":1,"nodeId":"images","nodeStatus":"in_progress"}}
+{"id":"gallery-live","version":4,"seq":4,"type":"task.node","at":"2026-12-29T05:31:28.377Z","change":{"status":"in_progress","planRevision":1,"nodeId":"images","nodeStatus":"completed"}}
+{"id":"gallery-live","version":5,"seq":5,"type":"task.node","at":"2026-12-29T05:31:28.458Z","change":{"status":"in_progress","planRevision":1,"nodeId":"grid","nodeStatus":"in_progress"}}
+{"id":"gallery-live","version":6,"seq":6,"type":"task.node","at":"2026-12-29T05:36:25.411Z","change":{"status":"in_progress","planRevision":1,"nodeId":"grid","nodeStatus":"completed"}}
+{"id":"gallery-live","version":7,"seq":7,"type":"task.node","at":"2026-12-29T05:36:25.516Z","change":{"status":"in_progress","planRevision":1,"nodeId":"verify","nodeStatus":"in_progress"}}
+{"id":"gallery-live","version":8,"seq":8,"type":"task.node","at":"2026-12-29T05:38:56.261Z","change":{"status":"in_progress","planRevision":1,"nodeId":"verify","nodeStatus":"completed"}}
+{"id":"gallery-live","version":9,"seq":9,"type":"task.describe","at":"2026-12-29T05:38:56.361Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"gallery-live","version":10,"seq":10,"type":"task.result","at":"2026-12-29T05:38:56.495Z","change":{"status":"in_progress","planRevision":1,"targetId":"gallery"}}
+{"id":"gallery-live","version":11,"seq":11,"type":"task.note","at":"2026-12-29T05:38:56.597Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"gallery-live","version":12,"seq":12,"type":"task.assess","at":"2026-12-29T05:38:56.696Z","change":{"status":"in_review","planRevision":1}}
+{"id":"gallery-live","version":13,"seq":13,"type":"task.complete","at":"2026-12-29T05:40:46.735Z","change":{"status":"completed","planRevision":1}}

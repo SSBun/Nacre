@@ -7,6 +7,7 @@ package final class WorkspaceCoordinator<Buffer: DraftBuffer> {
     package let tabs = TabController()
     package let session: ReadingSession
     package let drafts: DraftController<Buffer>
+    private let prepareLiveEdit: ((Buffer) -> Void)?
     private let store: any ReadingStore
     private let diagnostics: any WorkspaceDiagnostics
     private weak var presentation: (any WorkspacePresentation)?
@@ -21,7 +22,9 @@ package final class WorkspaceCoordinator<Buffer: DraftBuffer> {
     }
 
     package init(files: any DocumentReading & MarkdownStorage, store: any ReadingStore, diagnostics: any WorkspaceDiagnostics,
-         presentation: any WorkspacePresentation, makeBuffer: @escaping (MarkdownFile) -> Buffer) {
+         presentation: any WorkspacePresentation, prepareLiveEdit: ((Buffer) -> Void)? = nil,
+         makeBuffer: @escaping (MarkdownFile) -> Buffer) {
+        self.prepareLiveEdit = prepareLiveEdit
         self.store = store
         self.presentation = presentation
         self.diagnostics = diagnostics
@@ -66,6 +69,11 @@ package final class WorkspaceCoordinator<Buffer: DraftBuffer> {
             load(current, access: true, useBookmark: false)
             return
         }
+        // A fresh open uses the current preference. Never replace a pending write or unsaved draft.
+        if (!showingReader || currentItem?.path != item.path), drafts[item.path] != nil,
+           !protects(LibraryRelocation(source: item.path, destination: nil)) {
+            drafts.remove(item.path)
+        }
         let saved = (store as? any LibraryRepository)?.state.records?[item.path]?.position
         let start = item.bookmark == nil ? saved ?? ReadingPosition() : ReadingPosition()
         if let tab = tabs.open(item, root: root, newTab: newTab, fromLibrary: !showingReader, position: start) {
@@ -107,7 +115,8 @@ package final class WorkspaceCoordinator<Buffer: DraftBuffer> {
     }
 
     private func load(_ tab: ReadingTab, access: Bool, useBookmark: Bool = true,
-                      focusEditor: Bool = false, operation: DiagnosticContext? = nil) {
+                      focusEditor: Bool = false, operation: DiagnosticContext? = nil, refreshed: DocumentData? = nil,
+                      editingOverride: Bool? = nil) {
         guard let item = tab.item else { backToLibrary(); return }
         let context = DocumentData.kind(of: item.url) == "markdown"
             ? operation ?? diagnostics.context(for: item.path, operation: true) : nil
@@ -117,13 +126,27 @@ package final class WorkspaceCoordinator<Buffer: DraftBuffer> {
             diagnostics.record(.init(.draft, .init(stage: .tab, result: .succeeded, draft: currentDraft != nil,
                                                    dirty: currentDraft?.isDirty ?? false)), context: context)
         }
-        if activeEditor != nil {
+        if let activeEditor, !activeEditor.usesReader {
             store.recordRecent(item)
             saveSession()
             return
         }
+        let serial = session.ticket
+        let startEditing = editingOverride ?? (currentDraft == nil && refreshed == nil && operation == nil &&
+            DocumentData.kind(of: item.url) == "markdown" && store.readingPreferences.openMarkdownInEditMode != false)
         session.load(tab, access: access, useBookmark: useBookmark, context: context, hasDraft: currentDraft != nil,
-                     preview: { [weak self] in self?.drafts.previewData(at: item.path) },
+                     preview: { [weak self] in
+                         guard let self else { return nil }
+                         if let refreshed { return refreshed }
+                         // Only prepare the editable baseline after the normal file access check.
+                         if startEditing, let prepareLiveEdit, currentDraft == nil,
+                            (try? await drafts.edit(item.path, isCurrent: {
+                                self.session.ticket == serial && !Task.isCancelled
+                            })) == true, let editor = currentDraft?.editor {
+                             prepareLiveEdit(editor)
+                         }
+                         return drafts.previewData(at: item.path)
+                     },
                      onDenied: { [weak self] in self?.backToLibrary() },
                      onRendered: { [weak self] in
                          guard let self else { return }
@@ -135,7 +158,7 @@ package final class WorkspaceCoordinator<Buffer: DraftBuffer> {
 
     // MARK: - Draft transitions
 
-    package func editMarkdown() {
+    package func editMarkdown(prepare: @escaping @MainActor (Buffer) -> Void = { _ in }) {
         guard canEditMarkdown, activeEditor == nil, let tab = tabs.current, let path = tab.item?.path else { return }
         let context = diagnostics.context(for: path, operation: true)
         let serial = session.ticket
@@ -146,12 +169,19 @@ package final class WorkspaceCoordinator<Buffer: DraftBuffer> {
                     diagnostics.record(.init(.mode, .init(stage: .mounted, result: .stale, mode: .editing)), context: context)
                     return
                 }
-                load(tab, access: false, focusEditor: true, operation: context)
+                if let editor = drafts[path]?.editor { prepare(editor) }
+                load(tab, access: false, useBookmark: false, focusEditor: true, operation: context)
             } catch {
                 diagnostics.record(.init(.mode, .init(stage: .mounted, result: .failed, mode: .editing)), context: context)
                 if session.ticket == serial { presentation?.showAlert(error.localizedDescription) }
             }
         }
+    }
+
+    package func changeEditor(_ prepare: (Buffer) -> Void) {
+        guard let editor = activeEditor, let tab = tabs.current else { return }
+        prepare(editor)
+        load(tab, access: false, useBookmark: false, focusEditor: true)
     }
 
     package func previewMarkdown() {
@@ -179,6 +209,16 @@ package final class WorkspaceCoordinator<Buffer: DraftBuffer> {
         guard wasActive else { saveSession(); presentation?.updateToolbar(); return }
         guard let remaining = tabs.current, remaining.item?.isDirectory == false else { backToLibrary(); return }
         load(remaining, access: true)
+    }
+
+    package func refreshText(_ document: DocumentData, ticket serial: Int) {
+        guard serial == session.ticket, showingReader, activeEditor?.usesReader != false,
+              let tab = tabs.current, let path = tab.item?.path,
+              !protects(LibraryRelocation(source: path, destination: nil)) else { return }
+        let live = activeEditor != nil
+        if let currentDraft, currentDraft.preview.contents == document.contents { return }
+        if currentDraft != nil { drafts.remove(path) }
+        load(tab, access: false, useBookmark: false, refreshed: live ? nil : document, editingOverride: live)
     }
 
     package func reload(ticket serial: Int) async -> Bool {

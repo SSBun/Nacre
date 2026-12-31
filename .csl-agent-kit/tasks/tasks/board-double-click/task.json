@@ -1,0 +1,58 @@
+{
+  "schema": "task/v3",
+  "id": "board-double-click",
+  "title": "白板双击打开和画布布局",
+  "version": 6,
+  "updatedAt": "2026-12-30T02:23:37.584Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T02:20:07.594Z",
+  "alignmentTarget": {
+    "outcome": "白板卡片单击选中、双击打开，移除截图中「另存为」「保存」按钮及其整行空位。",
+    "doneWhen": [
+      "主窗口中验证单击、双击和画布布局，构建并启动最新版。"
+    ],
+    "boundaries": [
+      "保留 ⌘S、未保存提醒和其他文档的操作方式。"
+    ]
+  },
+  "scope": "画廊和白板视图",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "ui",
+      "description": "双击打开与删除按钮行"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单一白板交互调整",
+  "steps": [],
+  "startedAt": "2026-12-30T02:20:07.683Z",
+  "results": {
+    "ui": "npm run dev 成功。主窗 118201 前台鼠标单击后保持选中，双击进入 Sketch.excalidraw，截图确认按钮行和空位消失。后台 AX 按压仍直接激活卡片。静态核对 ⌘S 及关闭提示。"
+  },
+  "childVersions": {},
+  "summary": "白板卡片恢复通用双击行为，移除按钮行，保留冲突时另存入口。未运行测试套件。",
+  "required": false,
+  "review": {
+    "reason": "局部复用通用双击事件、删除视图按钮，保存仍走既有路径，冲突仅提供原有另存选择。主窗口截图与前台点击确认交互，范围有限、可恢复，无独立复核义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibraryBrowser.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/WhiteboardEditor.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "683f4a0eabe8a118708e1c757bb52abe4a37fcf7f754d5a975433f25e3972376",
+    "snapshot": "snapshot:board-double-click:683f4a0eabe8a118708e1c757bb52abe4a37fcf7f754d5a975433f25e3972376"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T02:23:37.584Z",
+    "evidence": "Completion checks passed for snapshot:board-double-click:683f4a0eabe8a118708e1c757bb52abe4a37fcf7f754d5a975433f25e3972376 (not_required)."
+  },
+  "completedAt": "2026-12-30T02:23:37.584Z"
+}

@@ -139,6 +139,22 @@ final class DocumentInspector: NSViewController {
         tagMenu?()?.popUp(positioning: nil, at: NSPoint(x: 0, y: tagButton.bounds.height), in: tagButton)
     }
 
+    private var captionLabels: [NSTextField] = []
+    private var captions: [String] {
+        [String(localized: "Name"), String(localized: "Kind"), String(localized: "Size"),
+         String(localized: "Modified"), String(localized: "Path")]
+    }
+
+    func refreshLanguage() {
+        tabs.setLabel(String(localized: "Contents"), forSegment: 0)
+        tabs.setLabel(String(localized: "File Info"), forSegment: 1)
+        tabs.setAccessibilityLabel(String(localized: "Document Sidebar"))
+        outline.setAccessibilityLabel(String(localized: "Document Outline"))
+        outlineStatus.stringValue = String(localized: "No document outline available.")
+        tagButton.title = String(localized: "Tags…")
+        for (label, caption) in zip(captionLabels, captions) { label.stringValue = caption }
+    }
+
     private func configureFileInfo() {
         let canvas = InspectorDocumentView()
         let form = NSStackView()
@@ -159,10 +175,9 @@ final class DocumentInspector: NSViewController {
             form.trailingAnchor.constraint(equalTo: canvas.trailingAnchor, constant: -17),
             form.bottomAnchor.constraint(equalTo: canvas.bottomAnchor, constant: -16)
         ])
-        let captions = [String(localized: "Name"), String(localized: "Kind"), String(localized: "Size"),
-                        String(localized: "Modified"), String(localized: "Path")]
         for caption in captions {
             let label = NSTextField(labelWithString: caption)
+            captionLabels.append(label)
             label.textColor = .secondaryLabelColor
             label.font = .systemFont(ofSize: NSFont.smallSystemFontSize, weight: .semibold)
             let value = NSTextField(wrappingLabelWithString: "")

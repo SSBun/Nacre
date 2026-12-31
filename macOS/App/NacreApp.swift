@@ -50,31 +50,28 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         let library = LibraryWindow(store: store, files: files, reader: reader, diagnostics: DiagnosticLog.shared,
                                     artifacts: ArtifactStore(url: cache.appending(path: "artifacts-v1.sqlite")),
                                     extractor: ArtifactExtractor())
+        library.configureGallery { kind in
+            if kind == "pdf" { return PDFRenderer() }
+            return WebRenderer(localOnly: true)
+        }
+        web.onReloadDocument = { [weak library] ticket in library?.reloadDocument(ticket: ticket) }
         library.onOpenSettings = { [weak self] in self?.openSettings() }
+        library.onOpenReadingSettings = { [weak self] in
+            self?.openSettings()
+            self?.settings?.showReadingSettings()
+        }
         self.library = library
         installMenus(library)
         installStatusMenu()
         showLibrary()
         library.restoreLegacyState(using: web.legacyData)
-        if !pending.isEmpty { receive(pending, in: library); pending = [] }
+        if !pending.isEmpty { library.receive(pending); pending = [] }
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
         guard let library else { pending.append(contentsOf: urls); return }
         showLibrary()
-        receive(urls, in: library)
-    }
-
-    private func receive(_ urls: [URL], in library: LibraryWindow) {
-        var documents: [URL] = []
-        for url in urls {
-            if url.isFileURL, !url.hasDirectoryPath, url.pathExtension.lowercased() == "excalidraw" {
-                WhiteboardWindow.open(url)
-            } else {
-                documents.append(url)
-            }
-        }
-        if !documents.isEmpty { library.receive(documents) }
+        library.receive(urls)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -83,6 +80,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard library?.confirmWhiteboards(afterSave: { NSApp.terminate(nil) }) != false else { return .terminateCancel }
         library?.flushReadingTime()
         let diagnostics = DiagnosticLog.shared
         let hasDrafts = library?.hasUnsavedMarkdown == true
@@ -92,7 +90,6 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
                 sender.reply(toApplicationShouldTerminate: false)
                 return
             }
-        guard WhiteboardWindow.canTerminate() else { return .terminateCancel }
             await diagnostics.finishForTermination()
             sender.reply(toApplicationShouldTerminate: true)
         }
@@ -109,14 +106,26 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         let window = settings ?? NacreSettings(store: store, diagnostics: DiagnosticLog.shared, diagnosticSnapshot: { [weak self] in
             self?.library?.diagnosticSnapshot ?? .init()
         }) { [weak self] in self?.library?.applyPreferences() }
+        window.onLanguageChange = { [weak self] in self?.refreshLanguage() }
         settings = window
         window.showWindow(nil)
         window.window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    private func refreshLanguage() {
+        guard let library, let previous = settings?.window else { return }
+        installMenus(library)
+        installStatusMenu()
+        library.refreshLanguage()
+        settings = nil
+        openSettings()
+        settings?.window?.setFrame(previous.frame, display: true)
+        previous.orderOut(nil)
+    }
+
     private func installStatusMenu() {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        let item = status ?? NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         let image = NSImage(named: "StatusIconTemplate") ?? NSImage(systemSymbolName: "books.vertical", accessibilityDescription: nil)
         image?.isTemplate = true
         item.button?.image = image
@@ -147,7 +156,8 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         add(file, "Open…", #selector(LibraryWindow.chooseFile), "o", target: library)
         add(file, "Add Folder…", #selector(LibraryWindow.chooseFolder), "o", [.command, .shift], target: library)
         file.addItem(.separator())
-        add(file, "Edit Markdown", #selector(LibraryWindow.editMarkdown), target: library)
+        add(file, "Live Edit", #selector(LibraryWindow.editMarkdown), "e", target: library)
+        add(file, "Markdown Source", #selector(LibraryWindow.editMarkdownSource), "e", [.command, .shift], target: library)
         add(file, "Preview Markdown", #selector(LibraryWindow.previewMarkdown), target: library)
         add(file, "Save", #selector(LibraryWindow.saveMarkdown), "s", target: library)
         file.addItem(.separator())
@@ -203,7 +213,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func submenu(_ title: String, in main: NSMenu) -> NSMenu {
-        let menu = NSMenu(title: NSLocalizedString(title, comment: "Menu name"))
+        let menu = NSMenu(title: NSLocalizedString(title, bundle: AppLanguage.bundle, comment: "Menu name"))
         let entry = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
         main.addItem(entry)
         main.setSubmenu(menu, for: entry)
@@ -212,7 +222,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate {
 
     private func add(_ menu: NSMenu, _ title: String, _ action: Selector, _ key: String = "",
                      _ modifiers: NSEvent.ModifierFlags = .command, target: AnyObject? = nil) {
-        let entry = menu.addItem(withTitle: NSLocalizedString(title, comment: "Menu command"), action: action, keyEquivalent: key)
+        let entry = menu.addItem(withTitle: NSLocalizedString(title, bundle: AppLanguage.bundle, comment: "Menu command"), action: action, keyEquivalent: key)
         entry.target = target
         entry.keyEquivalentModifierMask = modifiers
     }

@@ -1,0 +1,109 @@
+{
+  "schema": "task/v3",
+  "id": "preview-a4",
+  "title": "对齐 A4 缩略图和预览正文",
+  "version": 11,
+  "updatedAt": "2026-12-29T06:26:14.348Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T06:23:08.476Z",
+  "scope": "预览初始尺寸、排版和转场交接",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "align",
+      "description": "正文区域 A4 比例，复用缩略图排版并交叉淡化"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "layout",
+      "description": "统一纸面尺寸与内容就绪过渡",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "observe",
+      "description": "实测纸面比例和正文坐标",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-29T06:23:16.633Z",
+  "states": {
+    "layout": {
+      "status": "completed",
+      "startedAt": "2026-12-29T06:23:28.934Z",
+      "result": "共享630×891排版及异步就绪逻辑，标题栏单独计算，等比图层与200ms淡化。",
+      "finishedAt": "2026-12-29T06:24:20.707Z"
+    },
+    "observe": {
+      "status": "completed",
+      "startedAt": "2026-12-29T06:24:20.793Z",
+      "result": "实测纸面630×891，标题栏24点。小屏522点模拟，改用容器后长段落高度由439.31恢复416，与原版一致。",
+      "finishedAt": "2026-12-29T06:26:13.737Z"
+    }
+  },
+  "results": {
+    "align": "swift build、git diff --check通过。AppKit 实际预览内容630×891、外框630×915，WebKit标题、引用和Mermaid位置与缩略图源一致。522点容器模拟混排段落位置和高度与630点一致，均为416。交接透明度0.835到0.098再移除，切换保持比例，Esc恢复焦点。未逐一验证所有格式或实体小屏。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "panel",
+      "kind": "file",
+      "targetIds": [
+        "align"
+      ],
+      "path": "macOS/Presentation/Library/GalleryQuickLook.swift",
+      "change": "modified"
+    },
+    {
+      "id": "motion",
+      "kind": "file",
+      "targetIds": [
+        "align"
+      ],
+      "path": "macOS/Presentation/Library/GalleryPageZoom.swift",
+      "change": "modified"
+    },
+    {
+      "id": "snapshot",
+      "kind": "file",
+      "targetIds": [
+        "align"
+      ],
+      "path": "macOS/Presentation/Library/GalleryThumbnails.swift",
+      "change": "modified"
+    }
+  ],
+  "summary": "统一A4排版，缩放最终页面，200毫秒淡化交接。未跑单元测试。",
+  "required": false,
+  "review": {
+    "reason": "仅画廊预览的页面几何及交接，使用现有就绪流程和取消检查，未改文件访问、正式阅读或窗口状态机。实测正文坐标、换行和淡化，范围局部可逆，无其他审核义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/GalleryPageZoom.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/GalleryQuickLook.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/GalleryThumbnails.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "28700c46c88b0ae2a504df4c9b73a3382dc6e3158f8db0aef9455b003e452e5b",
+    "snapshot": "snapshot:preview-a4:28700c46c88b0ae2a504df4c9b73a3382dc6e3158f8db0aef9455b003e452e5b"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T06:26:14.348Z",
+    "evidence": "Completion checks passed for snapshot:preview-a4:28700c46c88b0ae2a504df4c9b73a3382dc6e3158f8db0aef9455b003e452e5b (not_required)."
+  },
+  "completedAt": "2026-12-29T06:26:14.348Z"
+}

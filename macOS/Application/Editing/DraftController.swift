@@ -4,8 +4,13 @@ import NacreDomain
 /// The live source belongs to the editor, including changes made during a save.
 @MainActor
 package protocol DraftBuffer: AnyObject {
+    var usesReader: Bool { get }
     var source: String { get }
     var onChange: (() -> Void)? { get set }
+}
+
+package extension DraftBuffer {
+    var usesReader: Bool { false }
 }
 
 package enum DraftDecision {

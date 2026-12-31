@@ -25,6 +25,7 @@ interface DocumentContent {
   scrollTop: number;
   fraction?: number;
   heading?: string;
+  editing?: boolean;
   preferences: Preferences;
 }
 
@@ -92,6 +93,7 @@ function collectHeadings(article: HTMLElement): Heading[] {
 
 function replaceTOC(article: HTMLElement, outline: Heading[]): void {
   for (const marker of article.querySelectorAll("p")) {
+    if (shared && !marker.closest('.original-block')) continue;
     if (marker.childElementCount !== 0 || marker.textContent?.trim().toUpperCase() !== "[TOC]") continue;
     if (outline.length === 0) { marker.remove(); continue; }
     const list = document.createElement("ul");
@@ -124,7 +126,24 @@ function currentPosition(): number {
   return positionArmed ? window.scrollY : initialScroll;
 }
 
+let shared: ReturnType<typeof import('./live-editor.ts').mountLiveEditor> | undefined;
+
+function setEditing(previous: number, ticket: number, enabled: boolean) {
+  if (!shared || active?.ticket !== previous || ticket < previous) return null;
+  // Pending image and scroll callbacks keep the same document owner.
+  active.ticket = positionOwner = ticket;
+  active.editing = enabled;
+  positionArmed = true;
+  shared.setEditing(enabled);
+  headings = collectHeadings(shared.root);
+  chapters?.measure();
+  return headings;
+}
+
 async function render(content: DocumentContent): Promise<Heading[]> {
+  if (active && content.ticket < active.ticket) return [];
+  shared?.destroy();
+  shared = undefined;
   chapters?.dispose();
   chapters = undefined;
   active = content;
@@ -157,16 +176,25 @@ async function render(content: DocumentContent): Promise<Heading[]> {
       image.replaceWith(message);
     }, { once: true });
     article.append(image);
+  } else if (content.editing !== undefined && content.kind === 'markdown') {
+    if (/<style\b/i.test(content.source)) css = createArticle(content.source).customCss;
+    const { mountLiveEditor } = await import('./live-editor.ts');
+    if (active !== content) return [];
+    shared = mountLiveEditor(host, content.source, value => {
+      content.source = value;
+      void send('edit', content, value);
+    }, () => void send('exitEditing', content), content.editing);
+    article = shared.root;
   } else {
     const result = createArticle(content.source, content.kind);
     article = result.article;
     css = result.customCss;
   }
+  if (!shared) host.replaceChildren(article);
   article.dataset.kind = content.kind;
   headings = collectHeadings(article);
   if (content.kind === "markdown") replaceTOC(article, headings);
   replaceCustomStyle(css);
-  host.replaceChildren(article);
   window.scrollTo(0, 0);
   const isCurrent = () => active === content && article.isConnected;
   if (content.kind !== "image") {
@@ -183,6 +211,9 @@ async function render(content: DocumentContent): Promise<Heading[]> {
     window.scrollTo(0, target);
     if ((range > 0 || !content.fraction) && Math.abs(window.scrollY - target) < 2) positionArmed = true;
   };
+  // Set the initial viewport in the same turn as the DOM replacement.
+  restore();
+  positionArmed = false;
   // Start enhancement after returning the outline. A local-image permission sheet can stay open.
   void (async () => {
     if (document.fonts) await document.fonts.ready;
@@ -221,6 +252,7 @@ host.addEventListener("click", event => {
   const anchor = event.target instanceof Element ? event.target.closest<HTMLElement>("a[href], a[xlink\\:href]") : null;
   if (!anchor || !active) return;
   event.preventDefault();
+  if (active.editing) return;
   const href = anchor.getAttribute("href") ?? anchor.getAttribute("xlink:href");
   if (!href || anchor.dataset.blockedLink === "true") return;
   if (href.startsWith("#")) { jump(href.slice(1)); return; }
@@ -270,7 +302,7 @@ function legacyData(): string {
 }
 
 Object.assign(window, { readerDocument: {
-  render, jump, legacyData, currentPosition,
+  render, setEditing, jump, legacyData, currentPosition,
   currentHeading: () => {
     let current = headings[0];
     for (const item of headings) {

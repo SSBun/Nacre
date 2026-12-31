@@ -40,10 +40,25 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
     private let notice = NSTextField(wrappingLabelWithString: "")
     private let table = ArtifactTable()
     private var returnToList: (Int, String, ArtifactFilters)?
-    let tabs = NSSegmentedControl(labels: [
-        String(localized: "Home"), String(localized: "Inbox"),
-        String(localized: "Updated"), String(localized: "Skim")
-    ], trackingMode: .selectOne, target: nil, action: nil)
+    private static var tabTitles: [String] {
+        [String(localized: "Home"), String(localized: "Inbox"), String(localized: "Updated"), String(localized: "Skim")]
+    }
+    let tabs = NSSegmentedControl(labels: ArtifactPanel.tabTitles, trackingMode: .selectOne, target: nil, action: nil)
+    private weak var closeButton: NSButton?
+
+    func refreshLanguage() {
+        for (index, title) in Self.tabTitles.enumerated() { tabs.setLabel(title, forSegment: index) }
+        if tabs.selectedSegment >= 0 { category.stringValue = tabs.label(forSegment: tabs.selectedSegment) ?? "" }
+        search.placeholderString = String(localized: "Search all")
+        updateFilterIcon()
+        guard let closeButton else { return }
+        let titles = [String(localized: "Close"), String(localized: "Mark Reviewed"), String(localized: "Skim"), String(localized: "Open")]
+        for (button, title) in zip([closeButton] + actions, titles) {
+            button.title = title
+            button.toolTip = title
+            button.setAccessibilityLabel(title)
+        }
+    }
     private let status = NSTextField(labelWithString: "")
     private var actions = [NSButton]()
 
@@ -85,6 +100,7 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
         let primary = button(String(localized: "Open"), #selector(openRow))
         primary.keyEquivalent = "\r"
         let close = button(String(localized: "Close"), #selector(closePanel))
+        closeButton = close
         close.keyEquivalent = "\u{1b}"
         actions = [button(String(localized: "Mark Reviewed"), #selector(review)),
                    button(String(localized: "Skim"), #selector(skim)), primary]
@@ -237,11 +253,20 @@ final class ArtifactPanel: NSViewController, NSTableViewDataSource, NSTableViewD
         let cell = NSStackView(views: [title, detail])
         cell.orientation = .vertical
         cell.alignment = .leading
-        cell.spacing = 2
+        cell.spacing = embedded ? 4 : 2
         for label in [title, detail] {
             label.widthAnchor.constraint(equalTo: cell.widthAnchor).isActive = true
         }
-        return cell
+        guard embedded else { return cell }
+        let container = NSView()
+        cell.translatesAutoresizingMaskIntoConstraints = false
+        container.addSubview(cell)
+        NSLayoutConstraint.activate([
+            cell.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 8),
+            cell.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -8),
+            cell.centerYAnchor.constraint(equalTo: container.centerYAnchor)
+        ])
+        return container
     }
 
     func tableViewSelectionDidChange(_ notification: Notification) { updateActions() }

@@ -95,6 +95,18 @@ final class ArtifactWorkspace {
         "\(doc.modified?.timeIntervalSince1970 ?? 0):\(doc.byteCount ?? 0)"
     }
 
+    func refreshLanguage() {
+        panel?.refreshLanguage()
+        guard ready else {
+            panel?.show([], status: String(localized: "Indexing local documents…"))
+            return
+        }
+        if let index = panel?.selectedIndex, rows.indices.contains(index) {
+            restoring = (rows[index].0.item.path, rows[index].1)
+        }
+        reload()
+    }
+
     private func reload() {
         guard ready else { return }
         lookup?.cancel()

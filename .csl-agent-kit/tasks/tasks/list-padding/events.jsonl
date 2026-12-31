@@ -1,0 +1,7 @@
+{"id":"list-padding","version":1,"seq":1,"type":"task.created","at":"2026-12-29T11:59:59.102Z","change":{"status":"pending","planRevision":1}}
+{"id":"list-padding","version":2,"seq":2,"type":"task.start","at":"2026-12-29T12:00:14.392Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"list-padding","version":3,"seq":3,"type":"task.describe","at":"2026-12-29T12:25:10.981Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"list-padding","version":4,"seq":4,"type":"task.result","at":"2026-12-29T12:25:11.067Z","change":{"status":"in_progress","planRevision":1,"targetId":"pad"}}
+{"id":"list-padding","version":5,"seq":5,"type":"task.note","at":"2026-12-29T12:25:11.155Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"list-padding","version":6,"seq":6,"type":"task.assess","at":"2026-12-29T12:25:11.249Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"list-padding","version":7,"seq":7,"type":"task.complete","at":"2026-12-29T12:25:11.339Z","change":{"status":"completed","planRevision":1}}

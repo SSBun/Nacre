@@ -1,4 +1,5 @@
 import AppKit
+import NacreDomain
 
 @MainActor
 final class ReadingPane: NSViewController {
@@ -14,7 +15,7 @@ final class ReadingPane: NSViewController {
     private let findFeedback = NSTextField(labelWithString: "")
     private lazy var findPanel = makeFindPanel()
     private weak var readerView: NSView?
-    private var editor: MarkdownEditor?
+    private var editor: NSViewController?
     private weak var previousResponder: NSResponder?
     private var dismissMonitor: Any?
 
@@ -44,7 +45,7 @@ final class ReadingPane: NSViewController {
     }
 
     /// Shows an editor in the document area and retains the existing reader for preview.
-    func showEditor(_ editor: MarkdownEditor?) {
+    func showEditor(_ editor: NSViewController?) {
         guard self.editor !== editor else { return }
         closeFind()
         self.editor?.view.removeFromSuperview()
@@ -97,14 +98,23 @@ final class ReadingPane: NSViewController {
 
     func findNext(_ backwards: Bool) { onFind?(findField.stringValue, backwards) }
 
+    private var findButtons: [(NSButton, String.LocalizationValue)] = []
+
+    func refreshLanguage() {
+        findField.placeholderString = String(localized: "Find in document")
+        findField.setAccessibilityLabel(String(localized: "Find in Document"))
+        for (button, key) in findButtons {
+            button.toolTip = String(localized: key)
+            button.setAccessibilityLabel(button.toolTip)
+        }
+    }
+
     private func makeFindPanel() -> NSVisualEffectView {
         findField.target = self
         findField.action = #selector(searchDocument)
         findField.delegate = self
         findField.sendsSearchStringImmediately = false
         findField.sendsWholeSearchString = true
-        findField.placeholderString = String(localized: "Find in document")
-        findField.setAccessibilityLabel(String(localized: "Find in Document"))
         findField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         findFeedback.font = .systemFont(ofSize: 11)
         findFeedback.textColor = .secondaryLabelColor
@@ -112,10 +122,11 @@ final class ReadingPane: NSViewController {
         findFeedback.isHidden = true
         let buttons = NSStackView(views: [
             findField,
-            button("chevron.up", String(localized: "Previous Match"), #selector(previousMatch)),
-            button("chevron.down", String(localized: "Next Match"), #selector(nextMatch)),
-            button("xmark", String(localized: "Close Find"), #selector(closeFind))
+            button("chevron.up", "Previous Match", #selector(previousMatch)),
+            button("chevron.down", "Next Match", #selector(nextMatch)),
+            button("xmark", "Close Find", #selector(closeFind))
         ])
+        refreshLanguage()
         buttons.alignment = .centerY
         buttons.spacing = 6
         let stack = NSStackView(views: [buttons, findFeedback])
@@ -147,7 +158,7 @@ final class ReadingPane: NSViewController {
     @objc private func previousMatch() { findNext(true) }
     @objc private func nextMatch() { findNext(false) }
 
-    private func button(_ icon: String, _ title: String, _ action: Selector) -> NSButton {
+    private func button(_ icon: String, _ title: String.LocalizationValue, _ action: Selector) -> NSButton {
         let control = NSButton()
         control.image = LibraryInk.image(icon)
         control.imagePosition = .imageOnly
@@ -156,8 +167,7 @@ final class ReadingPane: NSViewController {
         control.bezelStyle = .rounded
         control.controlSize = .small
         control.widthAnchor.constraint(equalToConstant: 28).isActive = true
-        control.toolTip = title
-        control.setAccessibilityLabel(title)
+        findButtons.append((control, title))
         return control
     }
 }

@@ -106,6 +106,35 @@ export function createArticle(source: string, kind: "markdown" | "html" = "markd
   return { article, customCss };
 }
 
+// Line maps come from the same Markdown dialect as the reader. Keep unmapped
+// source (including reference definitions) out of editable prose.
+export function sourceBlocks(source: string) {
+  const {body} = splitFrontMatter(source);
+  const prefix = source.slice(0, source.length - body.length);
+  const starts = [0];
+  for (const match of body.matchAll(/\r\n?|\n/g)) starts.push(match.index + match[0].length);
+  const blocks: { raw: string; gap: string; type: string }[] = [];
+  let cursor = 0;
+  const add = (end: number, type: string) => {
+    const chunk = body.slice(cursor, end);
+    const gap = chunk.match(/^(?:[ \t]*(?:\r\n?|\n))*/)?.[0] ?? '';
+    const raw = chunk.slice(gap.length).replace(/(?:\r\n?|\n)+$/, '');
+    if (raw) {
+      blocks.push({raw, gap, type});
+      cursor += gap.length + raw.length;
+    }
+  };
+  for (const token of markdown.parse(body, {})) {
+    if (token.level || !token.map || token.nesting === -1) continue;
+    const start = starts[token.map[0]] ?? body.length;
+    if (start < cursor) continue;
+    add(start, 'raw');
+    add(starts[token.map[1]] ?? body.length, token.type);
+  }
+  add(body.length, 'raw');
+  return {prefix, blocks, tail: body.slice(cursor)};
+}
+
 function splitFrontMatter(source: string): { body: string; frontMatter?: string } {
   const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u);
   if (!match) return { body: source };

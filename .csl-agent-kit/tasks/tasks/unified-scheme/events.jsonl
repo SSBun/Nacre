@@ -1,0 +1,13 @@
+{"id":"unified-scheme","version":1,"seq":1,"type":"task.created","at":"2026-12-29T13:44:24.897Z","change":{"status":"pending","planRevision":1}}
+{"id":"unified-scheme","version":2,"seq":2,"type":"task.start","at":"2026-12-29T13:44:34.032Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"unified-scheme","version":3,"seq":3,"type":"task.node","at":"2026-12-29T13:44:34.115Z","change":{"status":"in_progress","planRevision":1,"nodeId":"inline","nodeStatus":"in_progress"}}
+{"id":"unified-scheme","version":4,"seq":4,"type":"task.node","at":"2026-12-29T13:47:27.484Z","change":{"status":"in_progress","planRevision":1,"nodeId":"inline","nodeStatus":"completed"}}
+{"id":"unified-scheme","version":5,"seq":5,"type":"task.node","at":"2026-12-29T13:47:27.573Z","change":{"status":"in_progress","planRevision":1,"nodeId":"design","nodeStatus":"in_progress"}}
+{"id":"unified-scheme","version":6,"seq":6,"type":"task.node","at":"2026-12-29T13:48:46.124Z","change":{"status":"in_progress","planRevision":1,"nodeId":"design","nodeStatus":"completed"}}
+{"id":"unified-scheme","version":7,"seq":7,"type":"task.node","at":"2026-12-29T13:48:46.222Z","change":{"status":"in_progress","planRevision":1,"nodeId":"verify","nodeStatus":"in_progress"}}
+{"id":"unified-scheme","version":8,"seq":8,"type":"task.node","at":"2026-12-29T13:50:38.606Z","change":{"status":"in_progress","planRevision":1,"nodeId":"verify","nodeStatus":"completed"}}
+{"id":"unified-scheme","version":9,"seq":9,"type":"task.describe","at":"2026-12-29T13:50:49.788Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"unified-scheme","version":10,"seq":10,"type":"task.result","at":"2026-12-29T13:50:49.863Z","change":{"status":"in_progress","planRevision":1,"targetId":"scheme"}}
+{"id":"unified-scheme","version":11,"seq":11,"type":"task.note","at":"2026-12-29T13:50:49.935Z","change":{"status":"in_progress","planRevision":1}}
+{"id":"unified-scheme","version":12,"seq":12,"type":"task.assess","at":"2026-12-29T13:50:50.009Z","change":{"status":"in_review","planRevision":1}}
+{"id":"unified-scheme","version":13,"seq":13,"type":"task.complete","at":"2026-12-29T13:53:09.695Z","change":{"status":"completed","planRevision":1}}

@@ -1,0 +1,52 @@
+{
+  "schema": "task/v3",
+  "id": "native-rows",
+  "title": "移除行移动手柄和菜单",
+  "version": 6,
+  "updatedAt": "2026-12-30T06:13:30.262Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T06:12:04.153Z",
+  "scope": "文内编辑行操作 UI",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "rows",
+      "description": "移除行手柄、菜单和排序，保留直接编辑"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "同一个行操作组件及其调用和样式",
+  "steps": [],
+  "startedAt": "2026-12-30T06:12:04.288Z",
+  "results": {
+    "rows": "删除手柄创建、行菜单、鼠标跟踪、排序与插入线，源码与构建产物检查无相关标记。npm run check、build、diff 检查通过。真实 WKWebView 正文输入、表格修改、Tab 追加、撤销与保存通过。"
+  },
+  "childVersions": {},
+  "summary": "移除左侧行级控件及菜单，保留选区工具和斜杠命令。未运行单元测试。",
+  "required": false,
+  "review": {
+    "reason": "范围限于移除独立的行操作组件，未改存储或文档模型，变动局部可回退，实际正文与表格读写已验证，无独立审查义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "public/live-editor.css"
+      },
+      {
+        "file": "src/live-editor.ts"
+      },
+      {
+        "file": "src/live-tools.ts"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "69a454170133727c60a1cb7833d64e052eff9814debf83bbf41169d86b96c491",
+    "snapshot": "snapshot:native-rows:69a454170133727c60a1cb7833d64e052eff9814debf83bbf41169d86b96c491"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T06:13:30.262Z",
+    "evidence": "Completion checks passed for snapshot:native-rows:69a454170133727c60a1cb7833d64e052eff9814debf83bbf41169d86b96c491 (not_required)."
+  },
+  "completedAt": "2026-12-30T06:13:30.262Z"
+}

@@ -34,7 +34,7 @@ package final class ReadingSession {
     }
 
     func load(_ tab: ReadingTab, access: Bool, useBookmark: Bool, context: DiagnosticContext?,
-              hasDraft: Bool, preview: @escaping () -> DocumentData?,
+              hasDraft: Bool, preview: @escaping @MainActor () async -> DocumentData?,
               onDenied: @escaping () -> Void, onRendered: @escaping () -> Void) {
         guard let item = tab.item else { return }
         let serial = ticket
@@ -56,7 +56,9 @@ package final class ReadingSession {
                     guard allowed else { result = .denied; onDenied(); return }
                 }
                 let data: DocumentData
-                if let draft = preview() {
+                let draft = await preview()
+                guard isCurrent() else { return }
+                if let draft {
                     data = draft
                 } else if let file = try await files.read(item.path, revision: nil) {
                     data = file

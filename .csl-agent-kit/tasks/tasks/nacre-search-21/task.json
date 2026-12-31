@@ -1,5 +1,5 @@
 {
-  "schema": "task/v2",
+  "schema": "task/v3",
   "id": "nacre-search-21",
   "title": "Search 2.1 高级搜索",
   "version": 34,
@@ -19,15 +19,24 @@
   "steps": [
     {
       "id": "base",
-      "description": "核实上版提交"
+      "description": "核实上版提交",
+      "tracking": {
+        "mode": "none"
+      }
     },
     {
       "id": "build",
-      "description": "实现检索与界面"
+      "description": "实现检索与界面",
+      "tracking": {
+        "mode": "none"
+      }
     },
     {
       "id": "check",
-      "description": "验证交互与数据库"
+      "description": "验证交互与数据库",
+      "tracking": {
+        "mode": "none"
+      }
     }
   ],
   "startedAt": "2026-12-21T07:59:47.300Z",
@@ -79,6 +88,12 @@
       "kind": "review",
       "text": "TR-1 文件名兜底及 TR-2 替换后自动重建均经隔离运行及 SQLite 复核，与独立复审一致。",
       "planRevision": 1
+    },
+    {
+      "at": "2026-12-21T09:33:55.158Z",
+      "kind": "progress",
+      "planRevision": 1,
+      "text": "[v2 import] task.verify v33: {\"status\":\"in_review\",\"planRevision\":1}"
     }
   ],
   "childVersions": {},
@@ -104,7 +119,7 @@
   "summary": "修复无正文文件检索、文件身份和变更时间校验、目录属性不变时的刷新。小样本验证，未运行单元测试与大型库压测。",
   "review": {
     "reason": "TR-1 TR-2 修复复审",
-    "status": "passed",
+    "status": "reviewed",
     "files": [
       {
         "file": "macOS/Application/Library/LibraryCoordinator.swift",

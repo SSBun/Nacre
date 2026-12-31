@@ -2,7 +2,7 @@ import Foundation
 import NacreDomain
 
 package enum LibraryDestination: Equatable {
-    case artifacts(Int)
+    case whiteboards, artifacts(Int)
     case tag(UUID), untagged
     case all, favorites, later, recent, folder(String), file(String), heading, status
 }
@@ -34,13 +34,16 @@ package struct LibraryQuery {
             let tag = state.organization.tags.first { $0.id == id }
             title = tag?.name ?? String(localized: "Tags")
             documents = (tag?.paths ?? []).sorted().map { index.document(for: LibraryItem(path: $0)) }
-        case .artifacts, .all, .heading, .file, .status, .untagged:
-            title = location == .untagged ? String(localized: "Untagged") : String(localized: "All Documents")
+        case .artifacts, .all, .heading, .file, .status, .untagged, .whiteboards:
+            title = location == .whiteboards ? "Excalidraw" :
+                (location == .untagged ? String(localized: "Untagged") : String(localized: "All Documents"))
             let indexed = Set(index.documents.map(\.item))
             let direct = (state.recents + state.favorites).filter { !$0.isDirectory && $0.bookmark == nil && !indexed.contains($0) }
             var seen = Set<LibraryItem>()
             let all = index.documents + direct.filter { seen.insert($0).inserted }.map(index.document)
-            if location == .untagged {
+            if location == .whiteboards {
+                documents = all.filter { $0.kind == "excalidraw" }
+            } else if location == .untagged {
                 let tagged = Set(state.organization.tags.flatMap(\.paths))
                 documents = all.filter { !tagged.contains($0.item.path) }
             } else { documents = all }

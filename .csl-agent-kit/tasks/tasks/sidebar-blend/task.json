@@ -1,0 +1,58 @@
+{
+  "schema": "task/v3",
+  "id": "sidebar-blend",
+  "title": "侧栏半透明过渡",
+  "version": 6,
+  "updatedAt": "2026-12-30T06:16:09.861Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T06:09:52.756Z",
+  "alignmentTarget": {
+    "outcome": "参考备忘录，去掉左侧栏与内容区之间的硬竖线，让侧栏背景从左侧半透明自然过渡到右侧。",
+    "doneWhen": [
+      "检查工具栏和内容区的交界效果，构建并启动新版。"
+    ],
+    "boundaries": [
+      "保留侧栏调宽、折叠、文件树辅助线和其他分栏的分隔效果。"
+    ]
+  },
+  "scope": "主窗口左侧栏边界与材质",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "blend",
+      "description": "左侧栏无硬分割线"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单个侧栏边界视觉调整",
+  "steps": [],
+  "startedAt": "2026-12-30T06:09:52.867Z",
+  "results": {
+    "blend": "npm run dev 成功，PID 67036 窗口 120997 截图对比确认左侧黑色贯穿线消失、背景横向渐变。独立副本实测从 220pt 拖至 260pt，折叠恢复正常。系统玻璃细轮廓仍可见，未逐项实测浅色和其他分栏。"
+  },
+  "childVersions": {},
+  "summary": "左侧栏使用原生半透明材质和横向渐变，只跳过左侧分隔线绘制，保留原生调整。取消旧版退出以保护草稿，旧进程退出后已启动正常开发版。未运行测试套件。",
+  "required": false,
+  "review": {
+    "reason": "仅局部外观与分隔绘制，其他分隔沿用系统绘制，布局可逆，不修改文档。真实开发版启动和截图，副本验证调宽与折叠，无其他复核要求。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "febebb65b89a073603ca1f7d7a1549df90097f28b747b2c4ca3a32377940e308",
+    "snapshot": "snapshot:sidebar-blend:febebb65b89a073603ca1f7d7a1549df90097f28b747b2c4ca3a32377940e308"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T06:16:09.861Z",
+    "evidence": "Completion checks passed for snapshot:sidebar-blend:febebb65b89a073603ca1f7d7a1549df90097f28b747b2c4ca3a32377940e308 (not_required)."
+  },
+  "completedAt": "2026-12-30T06:16:09.861Z"
+}

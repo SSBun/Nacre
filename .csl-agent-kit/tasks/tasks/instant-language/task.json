@@ -1,0 +1,292 @@
+{
+  "schema": "task/v3",
+  "id": "instant-language",
+  "title": "即时切换界面语言",
+  "version": 13,
+  "updatedAt": "2026-12-29T05:44:29.407Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T05:34:57.650Z",
+  "scope": "macOS 设置与界面本地化",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "language",
+      "description": "选择语言立即更新界面并保留偏好"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "update",
+      "description": "接入动态语言和窗口刷新",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "构建并核对语言资源和刷新路径",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-29T05:35:10.842Z",
+  "states": {
+    "update": {
+      "status": "completed",
+      "startedAt": "2026-12-29T05:35:11.008Z",
+      "result": "已接入语言资源切换和常驻窗口刷新",
+      "finishedAt": "2026-12-29T05:39:42.640Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-29T05:39:42.736Z",
+      "result": "swift build、plutil、git diff --check 通过，同进程加载两套资源及系统偏好成功",
+      "finishedAt": "2026-12-29T05:40:05.405Z"
+    }
+  },
+  "results": {
+    "language": "当前工作区设置 action 更新 AppleLanguages 并刷新窗口和菜单，nm 确认设置使用动态查询。同进程资源探针依次显示应用语言、App Language、应用语言和系统英文。swift build 与 plutil 通过。未实机点击。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "file0",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Domain/AppLanguage.swift",
+      "change": "created"
+    },
+    {
+      "id": "file1",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/App/NacreApp.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file2",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Settings/NacreSettings.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file3",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryWindow.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file4",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryBrowser.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file5",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/ArtifactFilters.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file6",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/ArtifactPanel.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file7",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/ArtifactWorkspace.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file8",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryActions.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file9",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/DocumentTagsPanel.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file10",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Library/QuickOpenPanel.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file11",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Reading/ReadingChangesPanel.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file12",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Reading/ReadingPane.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file13",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Presentation/Reading/DocumentInspector.swift",
+      "change": "modified"
+    },
+    {
+      "id": "file14",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Resources/zh-Hans.lproj/Localizable.strings",
+      "change": "modified"
+    },
+    {
+      "id": "file15",
+      "targetIds": [
+        "language"
+      ],
+      "kind": "file",
+      "path": "macOS/Resources/en.lproj/Localizable.strings",
+      "change": "modified"
+    }
+  ],
+  "summary": "选择语言即时生效，保留主窗口和编辑器。验证了资源与构建，未运行测试套件或图形界面。",
+  "review": {
+    "reason": "多窗口与共享本地化切换",
+    "status": "reviewed",
+    "files": [
+      {
+        "file": "macOS/App/NacreApp.swift"
+      },
+      {
+        "file": "macOS/Domain/AppLanguage.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/ArtifactFilters.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/ArtifactPanel.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/ArtifactWorkspace.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/DocumentTagsPanel.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryActions.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryBrowser.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/QuickOpenPanel.swift"
+      },
+      {
+        "file": "macOS/Presentation/Reading/DocumentInspector.swift"
+      },
+      {
+        "file": "macOS/Presentation/Reading/ReadingChangesPanel.swift"
+      },
+      {
+        "file": "macOS/Presentation/Reading/ReadingPane.swift"
+      },
+      {
+        "file": "macOS/Presentation/Settings/NacreSettings.swift"
+      },
+      {
+        "file": "macOS/Resources/en.lproj/Localizable.strings"
+      },
+      {
+        "file": "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "e77843e96d0b199e061da98b2ed7a61509989c6ad40f0fb8df004dbd3d54e883",
+    "snapshot": "snapshot:instant-language:e77843e96d0b199e061da98b2ed7a61509989c6ad40f0fb8df004dbd3d54e883"
+  },
+  "reviewLedger": {
+    "entries": [],
+    "pass": 1,
+    "nextFinding": 2
+  },
+  "notes": [
+    {
+      "at": "2026-12-29T05:44:13.000Z",
+      "kind": "review",
+      "text": "核实常驻提示条原本只在初始化取值，已修复并重新编译。",
+      "planRevision": 1
+    },
+    {
+      "at": "2026-12-29T05:44:13.000Z",
+      "kind": "review",
+      "text": "TR-1 fixed: LibraryWindow.refreshLanguage 现调用 DocumentReader.refreshLanguage，更新原有提示条文字、刷新按钮和关闭辅助标签，不改变可见性。swift build 和 git diff --check 通过。",
+      "planRevision": 1
+    }
+  ],
+  "reports": [
+    {
+      "runId": "49e37d8e-27c3-4406-a056-04a25785363d",
+      "snapshot": "snapshot:instant-language:e77843e96d0b199e061da98b2ed7a61509989c6ad40f0fb8df004dbd3d54e883",
+      "outcome": "findings",
+      "archiveHash": "03ce5eea95a84c17df3c933affbfab8c2b7a7cbb85718abd06776055fdfdb7cb"
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T05:44:29.407Z",
+    "evidence": "Completion checks passed for snapshot:instant-language:e77843e96d0b199e061da98b2ed7a61509989c6ad40f0fb8df004dbd3d54e883 (reviewed)."
+  },
+  "completedAt": "2026-12-29T05:44:29.407Z"
+}

@@ -14,6 +14,7 @@
     "@excalidraw/excalidraw": "0.18.1",
     "@mermaid-js/mermaid-zenuml": "^0.2.3",
     "@tiptap/core": "3.32.0",
+    "@tiptap/extension-table": "3.32.0",
     "@tiptap/markdown": "3.32.0",
     "@tiptap/pm": "3.32.0",
     "@tiptap/starter-kit": "3.32.0",

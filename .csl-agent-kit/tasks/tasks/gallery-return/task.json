@@ -1,0 +1,130 @@
+{
+  "schema": "task/v3",
+  "id": "gallery-return",
+  "title": "预览反向转场与主窗口渐变遮罩",
+  "version": 13,
+  "updatedAt": "2026-12-29T06:18:14.997Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T06:12:23.103Z",
+  "scope": "画廊和预览窗口",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "return",
+      "description": "关闭缩回当前纸面，打开关闭同步渐变遮罩，清理和焦点恢复"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "motion",
+      "description": "接入关闭和遮罩",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "实测动画及中断",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-29T06:12:29.290Z",
+  "states": {
+    "motion": {
+      "status": "completed",
+      "startedAt": "2026-12-29T06:12:41.601Z",
+      "result": "正反向共用转场图层，遮罩独立于预览，关闭重取当前卡片坐标。",
+      "finishedAt": "2026-12-29T06:13:50.406Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-29T06:13:50.492Z",
+      "result": "五次开关实测遮罩渐变、关闭、切换、快速中断与焦点恢复，另单独调用红色关闭按钮。",
+      "finishedAt": "2026-12-29T06:16:07.092Z"
+    }
+  },
+  "results": {
+    "return": "swift build、git diff --check 通过。实际 AppKit 网格模拟 Esc、空格、提前退出、performClose、Enter 及红色按钮。反向从800缩至160，约120ms时宽297–333，遮罩透明度同步下降。5轮关闭后焦点回网格，遮罩增量0。减少动态效果仅静态检查。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "browser",
+      "kind": "file",
+      "targetIds": [
+        "return"
+      ],
+      "path": "macOS/Presentation/Library/LibraryBrowser.swift",
+      "change": "modified"
+    },
+    {
+      "id": "zoom",
+      "kind": "file",
+      "targetIds": [
+        "return"
+      ],
+      "path": "macOS/Presentation/Library/GalleryPageZoom.swift",
+      "change": "modified"
+    },
+    {
+      "id": "panel",
+      "kind": "file",
+      "targetIds": [
+        "return"
+      ],
+      "path": "macOS/Presentation/Library/GalleryQuickLook.swift",
+      "change": "modified"
+    }
+  ],
+  "summary": "预览打开主窗口渐暗，关闭缩回当前卡片，遮罩同步淡出。未手动切换系统动态效果。",
+  "review": {
+    "reason": "异步窗口关闭与转场交互",
+    "status": "reviewed",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/GalleryPageZoom.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/GalleryQuickLook.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryBrowser.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "dc61dabe2afa320fbdd397b862b554d5c8fa2506df3b55684be55a206682e3e8",
+    "snapshot": "snapshot:gallery-return:dc61dabe2afa320fbdd397b862b554d5c8fa2506df3b55684be55a206682e3e8"
+  },
+  "reviewLedger": {
+    "entries": [],
+    "pass": 1,
+    "nextFinding": 1
+  },
+  "notes": [
+    {
+      "at": "2026-12-29T06:18:03.540Z",
+      "kind": "review",
+      "text": "独立检查未见阻塞问题。与五轮实际动画采样、焦点和遮罩清理结果一致。",
+      "planRevision": 1
+    }
+  ],
+  "reports": [
+    {
+      "runId": "169a467c-79a0-4d84-9e08-5c59e712ee8d",
+      "snapshot": "snapshot:gallery-return:dc61dabe2afa320fbdd397b862b554d5c8fa2506df3b55684be55a206682e3e8",
+      "outcome": "no blocking findings",
+      "archiveHash": "4d91ad4c3ef45e85a8c73b14667d34edf355489ef0db74f6594d8ac582685190"
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T06:18:14.997Z",
+    "evidence": "Completion checks passed for snapshot:gallery-return:dc61dabe2afa320fbdd397b862b554d5c8fa2506df3b55684be55a206682e3e8 (reviewed)."
+  },
+  "completedAt": "2026-12-29T06:18:14.997Z"
+}

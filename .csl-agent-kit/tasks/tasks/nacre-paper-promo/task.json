@@ -1,5 +1,5 @@
 {
-  "schema": "task/v2",
+  "schema": "task/v3",
   "id": "nacre-paper-promo",
   "title": "动物旧纸风格宣传图",
   "version": 12,
@@ -19,11 +19,17 @@
   "steps": [
     {
       "id": "art",
-      "description": "制作动物旧纸插画"
+      "description": "制作动物旧纸插画",
+      "tracking": {
+        "mode": "none"
+      }
     },
     {
       "id": "layout",
-      "description": "品牌合成及缩略图验证"
+      "description": "品牌合成及缩略图验证",
+      "tracking": {
+        "mode": "none"
+      }
     }
   ],
   "startedAt": "2026-12-22T08:59:32.432Z",
@@ -89,5 +95,13 @@
     "evidence": "已核对缩略图、英文文案、原图标和尺寸，无裁字。",
     "at": "2026-12-22T09:01:56.282Z"
   },
-  "completedAt": "2026-12-22T09:01:56.749Z"
+  "completedAt": "2026-12-22T09:01:56.749Z",
+  "notes": [
+    {
+      "at": "2026-12-22T09:01:56.282Z",
+      "kind": "progress",
+      "planRevision": 1,
+      "text": "[v2 import] task.verify v11: {\"status\":\"in_progress\",\"planRevision\":1}"
+    }
+  ]
 }

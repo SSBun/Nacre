@@ -1,5 +1,5 @@
 {
-  "schema": "task/v2",
+  "schema": "task/v3",
   "id": "nacre-public-features",
   "title": "公开开发功能清单",
   "version": 12,
@@ -19,11 +19,17 @@
   "steps": [
     {
       "id": "facts",
-      "description": "核实当前入口及提案"
+      "description": "核实当前入口及提案",
+      "tracking": {
+        "mode": "none"
+      }
     },
     {
       "id": "list",
-      "description": "整理公开清单"
+      "description": "整理公开清单",
+      "tracking": {
+        "mode": "none"
+      }
     }
   ],
   "startedAt": "2026-12-22T11:06:18.390Z",
@@ -76,5 +82,13 @@
     "evidence": "Markdown 渲染通过，七组方向、本地引用和搜索上限已检查，未运行单元测试。",
     "at": "2026-12-22T11:08:20.643Z"
   },
-  "completedAt": "2026-12-22T11:08:20.747Z"
+  "completedAt": "2026-12-22T11:08:20.747Z",
+  "notes": [
+    {
+      "at": "2026-12-22T11:08:20.643Z",
+      "kind": "progress",
+      "planRevision": 1,
+      "text": "[v2 import] task.verify v11: {\"status\":\"in_progress\",\"planRevision\":1}"
+    }
+  ]
 }

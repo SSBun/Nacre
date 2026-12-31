@@ -1,0 +1,110 @@
+{
+  "schema": "task/v3",
+  "id": "live-table",
+  "title": "直接编辑 Markdown 表格单元格",
+  "version": 12,
+  "updatedAt": "2026-12-30T06:08:01.984Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T06:02:49.432Z",
+  "scope": "Markdown 表头和正文编辑与保真保存",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "cells",
+      "description": "直接输入，Tab 导航、撤销保存重开，保留只读行为及未改内容"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "edit",
+      "description": "表格节点和写回",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "实际 WebKit 验证",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-30T06:02:49.518Z",
+  "states": {
+    "edit": {
+      "status": "completed",
+      "startedAt": "2026-12-30T06:02:49.601Z",
+      "result": "Tiptap 表格节点、单元格键盘导航和按原文位置写回，保留复杂嵌入的源码保护。",
+      "finishedAt": "2026-12-30T06:05:54.339Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-30T06:05:54.419Z",
+      "result": "真实 WKWebView 中文输入、Tab、Shift Tab、末格追加、撤销、保存重开通过，Swift、TypeScript、Web 构建与 diff 检查通过。",
+      "finishedAt": "2026-12-30T06:06:12.767Z"
+    }
+  },
+  "results": {
+    "cells": "通过 DocumentReader 挂载含链接、代码、中文、转义管道和 CRLF 表格，单元格在读写切换后保持同一对象。DOM 选区输入表头和单元格，Tab 0→1，Shift Tab 1→0，撤销恢复原文，FileAccess 保存字节与预期一致，重读显示中文修改|内容。无外侧管道末格 Tab 追加可写行。未用物理鼠标或单元测试。"
+  },
+  "childVersions": {},
+  "summary": "普通 Markdown 管道表格支持直接编辑及按单元格写回。图片、HTML 等复杂嵌入保持源码保护。",
+  "review": {
+    "reason": "涉及表格源码写回保真。",
+    "status": "reviewed",
+    "files": [
+      {
+        "file": "package-lock.json"
+      },
+      {
+        "file": "package.json"
+      },
+      {
+        "file": "public/live-editor.css"
+      },
+      {
+        "file": "src/live-editor.ts"
+      },
+      {
+        "file": "src/live-table.ts"
+      },
+      {
+        "file": "src/live-tools.ts"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "395763b22d49d21a12ab601f6ae6c293925cb429bdc9d8c5dfb575cc4c4be76d",
+    "snapshot": "snapshot:live-table:395763b22d49d21a12ab601f6ae6c293925cb429bdc9d8c5dfb575cc4c4be76d"
+  },
+  "reviewLedger": {
+    "entries": [],
+    "pass": 1,
+    "nextFinding": 1
+  },
+  "notes": [
+    {
+      "at": "2026-12-30T06:08:01.879Z",
+      "kind": "review",
+      "text": "独立静态抽查无阻断项，未完整覆盖锁文件和宿主；已核对锁文件增量及实际 WKWebView 输入、原生保存重读结果。",
+      "planRevision": 1
+    }
+  ],
+  "reports": [
+    {
+      "runId": "4633964b-a408-4d1c-9c82-0122dcaf1684",
+      "snapshot": "snapshot:live-table:395763b22d49d21a12ab601f6ae6c293925cb429bdc9d8c5dfb575cc4c4be76d",
+      "outcome": "no blocking findings",
+      "archiveHash": "97e4875b106e0f7928b154c60daa49123eb51cca9dd5749774088929712462fb"
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T06:08:01.984Z",
+    "evidence": "Completion checks passed for snapshot:live-table:395763b22d49d21a12ab601f6ae6c293925cb429bdc9d8c5dfb575cc4c4be76d (reviewed)."
+  },
+  "completedAt": "2026-12-30T06:08:01.984Z"
+}

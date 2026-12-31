@@ -11,7 +11,6 @@ final class LibrarySource: NSObject {
     let symbol: String
     var children: [LibrarySource]
     var section: String?
-    var isWhiteboard: Bool { destination == .status && symbol == "pencil.and.outline" }
     var invalidated = false
     var needsLoading = false
 
@@ -68,7 +67,7 @@ final class LibrarySidebar: NSViewController {
     private var lastRevealed: String?
     private var pendingReveal: String?
     private let dragType = NSPasteboard.PasteboardType("com.ssbun.nacre.source")
-    enum FooterAction { case newDocument, newFolder, addFolder, openDocument, toggleHidden, settings }
+    enum FooterAction { case newBoard, openBoard, newDocument, newFolder, addFolder, openDocument, toggleHidden, settings }
     var onFooterAction: ((FooterAction) -> Void)?
     private let scanProgress = NSProgressIndicator()
     var onRemove: ((String) -> Void)?
@@ -203,13 +202,6 @@ final class LibrarySidebar: NSViewController {
     /// Uses the clicked row so keyboard selection and tree restoration stay quiet.
     @objc private func animateClickedIcon(_ sender: NSOutlineView) {
         let index = sender.clickedRow
-        if index >= 0, (sender.item(atRow: index) as? LibrarySource)?.isWhiteboard == true {
-            let rect = sender.rect(ofRow: index)
-            let menu = NSMenu()
-            appendWhiteboardActions(to: menu)
-            menu.popUp(positioning: nil, at: NSPoint(x: 20, y: rect.maxY), in: sender)
-            return
-        }
         guard index >= 0, index < sender.numberOfRows,
               let row = sender.rowView(atRow: index, makeIfNecessary: false) as? SourceHoverRow,
               row.animatesOnClick,
@@ -243,8 +235,8 @@ final class LibrarySidebar: NSViewController {
     }
 
     private func appendWhiteboardActions(to menu: NSMenu) {
-        menu.command(String(localized: "New Whiteboard")) { WhiteboardWindow.open() }.image = LibraryInk.image("pencil.and.outline")
-        menu.command(String(localized: "Open Whiteboard…")) { WhiteboardWindow.choose() }.image = LibraryInk.image("folder")
+        menu.command(String(localized: "New Whiteboard")) { [weak self] in self?.onFooterAction?(.newBoard) }.image = LibraryInk.image("pencil.and.outline")
+        menu.command(String(localized: "Open Whiteboard…")) { [weak self] in self?.onFooterAction?(.openBoard) }.image = LibraryInk.image("folder")
     }
 
     @objc private func showCreateMenu(_ sender: NSButton) {
@@ -411,7 +403,7 @@ final class LibrarySidebar: NSViewController {
             LibrarySource(String(localized: "Reading"), .heading, children: readingItems.filter { !hiddenReading.contains($0.symbol) }),
             LibrarySource(String(localized: "Creative Tools"), .heading, children: [
                 LibrarySource(String(localized: "Mind Maps"), .status, symbol: "point.3.connected.trianglepath.dotted"),
-                LibrarySource("Excalidraw", .status, symbol: "pencil.and.outline")
+                LibrarySource("Excalidraw", .whiteboards, symbol: "pencil.and.outline")
             ]),
             LibrarySource(String(localized: "Folders"), .heading, children: roots.map(LibrarySource.init(folder:)))
         ]
@@ -929,7 +921,7 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
 
     func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool {
         guard let node = item as? LibrarySource else { return false }
-        return node.isWhiteboard || (node.destination != .heading && node.destination != .status)
+        return node.destination != .heading && node.destination != .status
     }
 
     func outlineView(_ outlineView: NSOutlineView, rowViewForItem item: Any) -> NSTableRowView? {
@@ -937,8 +929,8 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
         let id = NSUserInterfaceItemIdentifier("SourceHoverRow")
         let row = outlineView.makeView(withIdentifier: id, owner: self) as? SourceHoverRow ?? SourceHoverRow()
         row.identifier = id
-        row.guideDepth = max(0, outlineView.level(forItem: node) - 1)
-        row.showsHighlight = node.isWhiteboard || (node.destination != .heading && node.destination != .status)
+        row.onGuideChange = { [weak outline] in outline?.scheduleGuides() }
+        row.showsHighlight = node.destination != .heading && node.destination != .status
         switch node.destination {
         case .file, .folder:
             row.animatesOnClick = (outlineView.parent(forItem: node) as? LibrarySource)?.section != "pins"
@@ -981,9 +973,9 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
         let content = SourceRowView(label: label, symbol: node.symbol)
         content.icon.image = LibraryInk.image(node.symbol)
         switch node.destination {
-        case .status where node.isWhiteboard:
+        case .whiteboards:
             content.icon.contentTintColor = .systemOrange
-            content.toolTip = String(localized: "Open Whiteboard…")
+            content.toolTip = "Excalidraw"
         case .status:
             label.textColor = .secondaryLabelColor
             content.icon.contentTintColor = .systemIndigo
@@ -1037,10 +1029,12 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
     }
 
     func outlineViewItemWillExpand(_ notification: Notification) {
+        outline.scheduleGuides(animated: !isUpdating)
         animateSectionChange(notification)
     }
 
     func outlineViewItemWillCollapse(_ notification: Notification) {
+        outline.scheduleGuides(animated: !isUpdating)
         animateSectionChange(notification)
     }
 
@@ -1100,8 +1094,8 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
     }
 
     func outlineViewSelectionDidChange(_ notification: Notification) {
+        outline.scheduleGuides(animated: true)
         guard !isUpdating, outline.numberOfSelectedRows == 1, let item = outline.item(atRow: outline.selectedRow) as? LibrarySource else { return }
-        if item.isWhiteboard { selectCurrentRow(); return }
         if item === contextRoot {
             if outline.isItemExpanded(item) { outline.collapseItem(item) }
             else { outline.expandItem(item) }
@@ -1116,10 +1110,56 @@ extension LibrarySidebar: NSOutlineViewDataSource, NSOutlineViewDelegate {
 }
 
 private final class SidebarSurface: NSView {
-    var isOpaqueBackground = false { didSet { needsDisplay = true } }
+    private let material = NSVisualEffectView()
+    private let fade = CAGradientLayer()
+    var isOpaqueBackground = false { didSet { updateMaterial() } }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        material.material = .sidebar
+        material.blendingMode = .behindWindow
+        material.state = .active
+        material.wantsLayer = true
+        material.autoresizingMask = [.width, .height]
+        material.frame = bounds
+        material.setAccessibilityElement(false)
+        addSubview(material)
+        fade.startPoint = CGPoint(x: 0, y: 0.5)
+        fade.endPoint = CGPoint(x: 1, y: 0.5)
+        fade.locations = [0, 0.55, 1]
+        material.layer?.addSublayer(fade)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(updateMaterial),
+            name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
+        updateMaterial()
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        fade.frame = material.bounds
+        CATransaction.commit()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateMaterial()
+    }
+
+    @objc private func updateMaterial() {
+        material.isHidden = isOpaqueBackground || NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            let base = dark ? NSColor(srgbRed: 0.13, green: 0.15, blue: 0.16, alpha: 1) : .windowBackgroundColor
+            fade.colors = [0.08, 0.42, 0.94].map { base.withAlphaComponent($0).cgColor }
+        }
+        needsDisplay = true
+    }
 
     override func draw(_ dirtyRect: NSRect) {
-        if isOpaqueBackground {
+        if material.isHidden {
             NSColor.windowBackgroundColor.setFill()
             dirtyRect.fill()
         }
@@ -1164,20 +1204,14 @@ private final class SidebarButton: NSButton {
 }
 
 private final class SourceHoverRow: NSTableRowView {
-    var guideDepth = 0 { didSet { needsDisplay = true } }
-
-    override func drawBackground(in dirtyRect: NSRect) {
-        super.drawBackground(in: dirtyRect)
-        NSColor.quaternaryLabelColor.setFill()
-        for level in 0..<guideDepth {
-            NSRect(x: 21 + CGFloat(level) * SidebarMetrics.indent, y: 0, width: 1, height: bounds.height).fill()
-        }
-    }
+    var onGuideChange: (() -> Void)?
 
     var showsHighlight = true
     var animatesOnClick = false
     private let highlight = CALayer()
-    private var hovered = false
+    private var hovered = false {
+        didSet { if hovered != oldValue { onGuideChange?() } }
+    }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -1299,6 +1333,39 @@ private final class SourceOutline: NSOutlineView {
         if event.keyCode == 36, event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
            renameSelection?() == true { return }
         super.keyDown(with: event)
+    }
+
+    private let guides = FolderGuides()
+    private var guidesPending = false
+    private var animateStructure = false
+
+    override func layout() {
+        super.layout()
+        scheduleGuides()
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        scheduleGuides()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        scheduleGuides()
+    }
+
+    // AppKit updates row geometry and tracking areas in separate callbacks.
+    func scheduleGuides(animated: Bool = false) {
+        animateStructure = animateStructure || animated
+        guard !guidesPending else { return }
+        guidesPending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.guidesPending = false
+            let animated = self.animateStructure
+            self.animateStructure = false
+            self.guides.refresh(in: self, animateStructure: animated)
+        }
     }
 
     private var disclosureInset: CGFloat { bounds.width < 200 ? 12 : 20 }

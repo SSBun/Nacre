@@ -1,0 +1,286 @@
+{
+  "taskId": "text-refresh",
+  "snapshot": "snapshot:text-refresh:af00df02a7f4ec6840c1d73a42d2575c69581822186f4ede7e6e042d3174e1f7",
+  "model": "magpie/codex/gpt-6.1-sol:low",
+  "fingerprint": "af00df02a7f4ec6840c1d73a42d2575c69581822186f4ede7e6e042d3174e1f7",
+  "files": [
+    "macOS/Application/Workspace/WorkspaceCoordinator.swift",
+    "macOS/Domain/Library.swift",
+    "macOS/Presentation/Library/LibraryWindow.swift",
+    "macOS/Presentation/Reading/DocumentReader.swift",
+    "macOS/Presentation/Settings/NacreSettings.swift",
+    "macOS/Resources/en.lproj/Localizable.strings",
+    "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+  ],
+  "structured": {
+    "outcome": "no blocking findings",
+    "findings": [],
+    "evidence": [
+      {
+        "requirement": "自动刷新默认开启，并兼容尚未保存该设置的旧偏好。",
+        "location": "macOS/Domain/Library.swift:132；macOS/Presentation/Settings/NacreSettings.swift:532；macOS/Presentation/Library/LibraryWindow.swift:1381",
+        "observed": "autoRefreshText 为可选 Codable 字段；设置界面和运行时均仅在值明确为 false 时关闭。缺失字段或初始 nil 均按开启处理，没有发现旧偏好导致默认关闭的路径。"
+      },
+      {
+        "requirement": "设置可关闭自动刷新，且选择能够保存并作用于当前阅读。",
+        "location": "macOS/Presentation/Settings/NacreSettings.swift:497、553；macOS/Infrastructure/Persistence/LibraryStore.swift:15、30；macOS/App/NacreApp.swift:95；macOS/Presentation/Library/LibraryWindow.swift:24、1384",
+        "observed": "开关绑定 save，将布尔值写入共享 store；LibraryStore 编码保存并在启动时解码。观察任务每轮通过闭包读取当前偏好，因此当前文档无需重新打开即可使用新选择。阅读外观面板保存时保留当前 autoRefreshText，避免旧面板状态覆盖该设置。"
+      },
+      {
+        "requirement": "当前阅读文本发生磁盘变化时自动刷新。",
+        "location": "macOS/Presentation/Library/LibraryWindow.swift:1376；macOS/Presentation/Reading/DocumentReader.swift:45；macOS/Infrastructure/Files/FileAccess.swift:217、354；macOS/Application/Workspace/WorkspaceCoordinator.swift:184",
+        "observed": "成功渲染后，对 markdown、text、html、json 启动每秒检查；文件读取以包含修改时间、大小、设备、inode 和变更时间的 revision 跳过未变版本，再以内容比较排除纯元数据变化。开启时将新文档交给当前 workspace，使用当前标签位置且不重新跳转书签。PDF 和图片未进入文本观察路径。"
+      },
+      {
+        "requirement": "关闭自动刷新后，顶部显示可关闭的变更提示，并支持单次刷新。",
+        "location": "macOS/Presentation/Reading/DocumentReader.swift:37、49、67、94、175；macOS/Resources/en.lproj/Localizable.strings:174；macOS/Resources/zh-Hans.lproj/Localizable.strings:209",
+        "observed": "关闭自动刷新时，检测到不同内容只保存 pending 并显示顶部提示；关闭按钮隐藏提示，同一 pending 内容的后续检查不会立即再次显示。立即刷新按钮重新读取最新文件并应用；内容已恢复到显示版本时隐藏提示。该操作没有修改自动刷新偏好。提示、刷新和关闭控件具有对应本地化文本。"
+      },
+      {
+        "requirement": "切换、重复刷新和草稿状态变化时，旧结果不得覆盖当前阅读或未保存内容。",
+        "location": "macOS/Presentation/Reading/DocumentReader.swift:49、65、137；macOS/Application/Reading/ReadingSession.swift:24、40；macOS/Application/Workspace/WorkspaceCoordinator.swift:184；macOS/Application/Editing/DraftController.swift:80",
+        "observed": "清理阅读器会取消观察任务并移除刷新动作；轮询在读取后检查取消状态，单次刷新在读取后检查阅读器 ticket。最终应用还要求 workspace ticket 匹配、仍在阅读、没有活动编辑器且路径未被脏草稿或保存任务保护。即使旧读取晚返回，最终应用 guard 仍会拒绝过期结果。"
+      },
+      {
+        "requirement": "刷新读取遵守文件访问权限，并能在临时读取失败后继续检查。",
+        "location": "macOS/Presentation/Library/LibraryWindow.swift:866、1381；macOS/Infrastructure/Files/FileAccess.swift:46、96、104、121、217、408；macOS/Presentation/Reading/DocumentReader.swift:60",
+        "observed": "初次打开通过授权路径取得权限；轮询和单次刷新仍调用 FileAccess.read，每次重新验证授权，并校验普通文件、符号链接及大小限制。授权持久化成功后才更新普通选择的内存 grants。轮询遇到临时读取错误保留当前预览并继续后续检查；取消错误终止任务。渲染错误会进入现有错误界面并清理观察，恢复入口为重新加载，没有发现其承诺自动恢复渲染失败的证据。"
+      }
+    ],
+    "risks": [],
+    "previous": [],
+    "authorEvidence": "未提供作者自检记录、测试结果或其他作者证据；以上观察均来自本次只读源码及 Git diff 检查。",
+    "limits": "本次为只读静态审查，范围为提供的 text-refresh 快照标识及其工作区文件。已从头按续页读完 review.files 中全部七个文件，并追踪指定依赖、应用入口、偏好存储和相关渲染路径；未修改文件、运行测试或执行界面操作。已检查实际工作区 diff，但工具未提供与所给 fingerprint 独立比对的能力，因此不声称重新计算或验证了该指纹。顶部布局、真实文件替换时序和跨进程重启持久化未经过运行时验证。阻断缺陷：无。"
+  },
+  "runId": "ec4012ad-2655-4893-95e6-9cf0cd51ccd5",
+  "mode": "independent subagent",
+  "workspaceEvidence": [
+    {
+      "file": "macOS/Application/Reading/ReadingSession.swift",
+      "sha256": "e7fe8c5c461c3f0a258fc36610b6bfb6dece4e2e8a28d9dd4f1394347e1bd904"
+    },
+    {
+      "file": "macOS/Infrastructure/Files/FileAccess.swift",
+      "sha256": "c59f939b58ad37e414c30f39655b4bb9df2785e0bf16f8e111e6f2b5aa875404"
+    },
+    {
+      "file": "macOS/Application/Editing/DraftController.swift",
+      "sha256": "5b828ed62b8aae01823e5a867fb7aa38430c677d69c54aa0df3a0ed5f0b179cd"
+    },
+    {
+      "file": "macOS/Presentation/Reading/ChapterProgressRail.swift",
+      "sha256": "46317616a4d4cfa9328a1474330bd81e96e0b1bac941fcc54db8637c82539500"
+    },
+    {
+      "file": "macOS/Presentation/Reading/DocumentInspector.swift",
+      "sha256": "f88dcba6d480ff9782a17187c4bccb6dfde4723d2e91b9798c5ae91bbedd7297"
+    },
+    {
+      "file": "macOS/Presentation/Reading/FocusMode.swift",
+      "sha256": "d82a55dba6a6c1ff95d106cacc47cab2c2f702d2a0e1c185002840d2d62eb32a"
+    },
+    {
+      "file": "macOS/Presentation/Reading/MarkdownEditor.swift",
+      "sha256": "01aa027f44ec0ba6082e185abc85683113c3517b67093441848223c188b70762"
+    },
+    {
+      "file": "macOS/Presentation/Reading/ReadingAppearance.swift",
+      "sha256": "2aeef33d1b3788709a3dce79f57087b733544280cb6d12e72df8f11282b3d389"
+    },
+    {
+      "file": "macOS/Presentation/Reading/ReadingChangesPanel.swift",
+      "sha256": "66d0b452bf9e91a8950bd9d59d6cd016c565cb5751a1362dec3a7abfc5ccf4fc"
+    },
+    {
+      "file": "macOS/Presentation/Reading/ReadingPane.swift",
+      "sha256": "4f6b09bc7303ea12102e3fa87cbbd7855d84cbf4f8560ff76a0223894f56a792"
+    },
+    {
+      "file": "macOS/App/NacreApp.swift",
+      "sha256": "f5e43469af20fffe92de708245ba903f086508569c18fb289f7c4d7855c116f0"
+    },
+    {
+      "file": "macOS/Application/Library/ArtifactIndex.swift",
+      "sha256": "ee27def69f690f454e545c9b3aef25ae27ba2edc92a4bdd62b0b3938f7521217"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryCoordinator.swift",
+      "sha256": "f8e61a818c7b99f4e9fa7803e51c11d92a0be98bdb1ccc0fe174fe501ea3cbca"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryFileRequest.swift",
+      "sha256": "82eee1dc5a89d8877da7b5fc214bde2dd080e212d3cfcd87e1767981102cf739"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryIndex.swift",
+      "sha256": "7b84a731c125e44e424554249decd087a23e34f7c8f9ab9bcb12392bce138e39"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryOrganization.swift",
+      "sha256": "37d689857ea23a82d0e7980481d4c071ec67e8d06505536de2a7b73d3d9d1c89"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryQuery.swift",
+      "sha256": "c2ca5d55142520d7fec39af1424fd32d056c50b824f824492121af1be750cea8"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryServices.swift",
+      "sha256": "39f978bd03f2eecb3a3836926fad6aa8eb19a5e43f827843f68537c68a74369e"
+    },
+    {
+      "file": "macOS/Application/Library/LibraryState.swift",
+      "sha256": "019dff9a044429e2e11f501d8374760f2a9f3753ccdf7ec1bc1b6bb828dbb9f0"
+    },
+    {
+      "file": "macOS/Application/Library/QuickOpenIndex.swift",
+      "sha256": "7f5cdbafcb56b8522996b34496286871ddb4bf932440e074b6ac2ecf710a77ff"
+    },
+    {
+      "file": "macOS/Application/Reading/DocumentRenderer.swift",
+      "sha256": "572bd67e895ea5eb72d75f473d31d87d0d5d2b46a880b6c50037ba73c35c548c"
+    },
+    {
+      "file": "macOS/Application/Reading/ReadingChanges.swift",
+      "sha256": "8d194604be44eab99ba2e8e8355924874b66ba94da2e15415369e576f34de9ab"
+    },
+    {
+      "file": "macOS/Application/Reading/ReadingHistory.swift",
+      "sha256": "16b70b933e829011b884b37facc2b475a3448b854ae5c7a0e64c7d426d7b2069"
+    },
+    {
+      "file": "macOS/Application/Reading/ReadingJournal.swift",
+      "sha256": "943eb218b89d95bb558d423ffe65b2779d9342203d2199f8e947d82167a5ab51"
+    },
+    {
+      "file": "macOS/Application/Reading/TabController.swift",
+      "sha256": "71a1b126d1d0f78c1c85f5602d68a021ca1401f1100d042f63c6e0a135d10ba9"
+    },
+    {
+      "file": "macOS/Application/Workspace/WorkspaceDiagnostics.swift",
+      "sha256": "02c9e0412002beaf3ca83f7d7af1999077d85fbbf0b3eb33f045554a95111859"
+    },
+    {
+      "file": "macOS/Application/Workspace/WorkspaceServices.swift",
+      "sha256": "ffee9e3a0a693a6be061144071ca06991e6d2e9aff0204c6f01cb0cb9826538f"
+    },
+    {
+      "file": "macOS/Domain/Artifact.swift",
+      "sha256": "58b7eb732911c7ccd03ea886d61f986f63f87cd4f150b5308a2e80e76b8926d9"
+    },
+    {
+      "file": "macOS/Domain/DocumentData.swift",
+      "sha256": "1985eff7da3b5def9b68ec5562b9c32c325bedb9bc660ac5bdc77c9c2fd08bcb"
+    },
+    {
+      "file": "macOS/Domain/DocumentHeading.swift",
+      "sha256": "df0875ad2009fc64c9ae96d7dcf3e380a2e52e4c6adbbff7f07a23c4caec98d6"
+    },
+    {
+      "file": "macOS/Domain/MarkdownFile.swift",
+      "sha256": "e59d5028c321c6f06410fbee9087b689676f0d9460c2a167911ba3f70d7bfaed"
+    },
+    {
+      "file": "macOS/Domain/MarkdownLine.swift",
+      "sha256": "c3f62de1925bbadc5658943feddf1720fa6673936097a8a47feff3fc0d3f082d"
+    },
+    {
+      "file": "macOS/Domain/MarkdownSummary.swift",
+      "sha256": "279197d9df4b15e94fca923b0fd0b165746ed668c8c2ee0ad17d287e21aa7842"
+    },
+    {
+      "file": "macOS/Info.plist",
+      "sha256": "1fd9dcfddb918011c5135d725d9058ddd43a5f8174e513983cc6693e179db537"
+    },
+    {
+      "file": "macOS/Infrastructure/Diagnostics/DiagnosticLog.swift",
+      "sha256": "b72e13a60ddce97231996abcc8cbf58d4dc4bf050519de410d1f867c2dfec1d7"
+    },
+    {
+      "file": "macOS/Infrastructure/Diagnostics/DiagnosticLogFile.swift",
+      "sha256": "4798f4e265539c921b9010f1b7d4049c4582eac9af43c12cec90f3db2216ed46"
+    },
+    {
+      "file": "macOS/Infrastructure/Files/FolderEvents.swift",
+      "sha256": "297963b48948af541556faf6f96f04a6addce56c575d03aaa3e70d228a6d5bb6"
+    },
+    {
+      "file": "macOS/Infrastructure/Persistence/ArtifactStore.swift",
+      "sha256": "121730d1aa1f3f4a84f3c89ef6f0a0c8a3dbce3f0d4465c21c701cdbcd8ef0a8"
+    },
+    {
+      "file": "macOS/Infrastructure/Persistence/LibraryStore.swift",
+      "sha256": "3e8a06cc1e71aef46e85e2803f8b2a854afc695938c96d318634377cc8394505"
+    },
+    {
+      "file": "macOS/Infrastructure/Rendering/ArtifactExtractor.swift",
+      "sha256": "9560158cc6420bc89e75d895720912fdd557bf15a877df3210461dc683e5aa17"
+    },
+    {
+      "file": "macOS/Infrastructure/Rendering/PDFRenderer.swift",
+      "sha256": "8fde57aa557ea0c427902fafe220e09407386efbc64b58c4de108432d5710fc0"
+    },
+    {
+      "file": "macOS/Infrastructure/Rendering/WebRenderer.swift",
+      "sha256": "0539c9b68dfe3fef9a9fbc04d231f9bd62735aec1de3546580e93a9e1009acd5"
+    },
+    {
+      "file": "macOS/Presentation/Library/ArtifactFilters.swift",
+      "sha256": "b53359d705ec2cc6c6d718972e71910b0d686601bb7d32e1631668c99ba38267"
+    },
+    {
+      "file": "macOS/Presentation/Library/ArtifactPanel.swift",
+      "sha256": "b5063d43a6192c37247d22f0217b702c388d6f0398812d14d34a63c2a78792f2"
+    },
+    {
+      "file": "macOS/Presentation/Library/ArtifactWorkspace.swift",
+      "sha256": "0faed5e98eb7db691264aae5fa30c71641ea6b6ca84b7196f0f26b3cfe066b54"
+    },
+    {
+      "file": "macOS/Presentation/Library/DocumentTagsPanel.swift",
+      "sha256": "c31b6abb02f26b77d3f7c9ac3c6df4e2971bcd485b68931a0bb21688a5fb0eb9"
+    },
+    {
+      "file": "macOS/Presentation/Library/LibraryActions.swift",
+      "sha256": "aac160493b78df1b8fa0847f7a7326c2a84f94e89875730060faa3fb5217382c"
+    },
+    {
+      "file": "macOS/Presentation/Library/LibraryBrowser.swift",
+      "sha256": "e35ddef77bde0e43286765f7eb19314e3c6bf8f9d120ab6915e214c5afab7809"
+    },
+    {
+      "file": "macOS/Presentation/Library/LibraryFileMenu.swift",
+      "sha256": "0f2b484b4129e83671bb54ad509dfc9aa3fd09fedfb894ea7c33a7efb16f7e5a"
+    },
+    {
+      "file": "macOS/Presentation/Library/LibraryObservation.swift",
+      "sha256": "2e61ab6319d96619d883ecc3e324d4313e8a6cde011aa3f487611a3d673fec04"
+    },
+    {
+      "file": "macOS/Presentation/Library/LibrarySidebar.swift",
+      "sha256": "a46095964cbbf14d03692d42561db0f1b564e83780372f398086bf2d648afae9"
+    },
+    {
+      "file": "macOS/Presentation/Library/LibraryTags.swift",
+      "sha256": "8f7731c801063262739274033a2cecc64d04397caaaaff4c25ceec6dd792f8cc"
+    },
+    {
+      "file": "macOS/Presentation/Library/QuickOpenPanel.swift",
+      "sha256": "42ef4fbc302a21876fc34817f4e82806642ac2260240cb6d9b238c833587ae6b"
+    },
+    {
+      "file": "macOS/Presentation/Library/ReadingBadge.swift",
+      "sha256": "50d31583ec04af2cbdea903ead245abf5fbcb09f52f6acaff4c7c273d8b7b38b"
+    },
+    {
+      "file": "macOS/Presentation/Library/ReadingList.swift",
+      "sha256": "45bfba886807f7710c71e3eb1b3a24481ee4c10921e12278f4c6e5dfb2c28b8e"
+    }
+  ],
+  "outcome": "no blocking findings",
+  "findings": [],
+  "risks": [],
+  "previous": [],
+  "checks": "自动刷新默认开启，并兼容尚未保存该设置的旧偏好。 (macOS/Domain/Library.swift:132；macOS/Presentation/Settings/NacreSettings.swift:532；macOS/Presentation/Library/LibraryWindow.swift:1381): autoRefreshText 为可选 Codable 字段；设置界面和运行时均仅在值明确为 false 时关闭。缺失字段或初始 nil 均按开启处理，没有发现旧偏好导致默认关闭的路径。\n设置可关闭自动刷新，且选择能够保存并作用于当前阅读。 (macOS/Presentation/Settings/NacreSettings.swift:497、553；macOS/Infrastructure/Persistence/LibraryStore.swift:15、30；macOS/App/NacreApp.swift:95；macOS/Presentation/Library/LibraryWindow.swift:24、1384): 开关绑定 save，将布尔值写入共享 store；LibraryStore 编码保存并在启动时解码。观察任务每轮通过闭包读取当前偏好，因此当前文档无需重新打开即可使用新选择。阅读外观面板保存时保留当前 autoRefreshText，避免旧面板状态覆盖该设置。\n当前阅读文本发生磁盘变化时自动刷新。 (macOS/Presentation/Library/LibraryWindow.swift:1376；macOS/Presentation/Reading/DocumentReader.swift:45；macOS/Infrastructure/Files/FileAccess.swift:217、354；macOS/Application/Workspace/WorkspaceCoordinator.swift:184): 成功渲染后，对 markdown、text、html、json 启动每秒检查；文件读取以包含修改时间、大小、设备、inode 和变更时间的 revision 跳过未变版本，再以内容比较排除纯元数据变化。开启时将新文档交给当前 workspace，使用当前标签位置且不重新跳转书签。PDF 和图片未进入文本观察路径。\n关闭自动刷新后，顶部显示可关闭的变更提示，并支持单次刷新。 (macOS/Presentation/Reading/DocumentReader.swift:37、49、67、94、175；macOS/Resources/en.lproj/Localizable.strings:174；macOS/Resources/zh-Hans.lproj/Localizable.strings:209): 关闭自动刷新时，检测到不同内容只保存 pending 并显示顶部提示；关闭按钮隐藏提示，同一 pending 内容的后续检查不会立即再次显示。立即刷新按钮重新读取最新文件并应用；内容已恢复到显示版本时隐藏提示。该操作没有修改自动刷新偏好。提示、刷新和关闭控件具有对应本地化文本。\n切换、重复刷新和草稿状态变化时，旧结果不得覆盖当前阅读或未保存内容。 (macOS/Presentation/Reading/DocumentReader.swift:49、65、137；macOS/Application/Reading/ReadingSession.swift:24、40；macOS/Application/Workspace/WorkspaceCoordinator.swift:184；macOS/Application/Editing/DraftController.swift:80): 清理阅读器会取消观察任务并移除刷新动作；轮询在读取后检查取消状态，单次刷新在读取后检查阅读器 ticket。最终应用还要求 workspace ticket 匹配、仍在阅读、没有活动编辑器且路径未被脏草稿或保存任务保护。即使旧读取晚返回，最终应用 guard 仍会拒绝过期结果。\n刷新读取遵守文件访问权限，并能在临时读取失败后继续检查。 (macOS/Presentation/Library/LibraryWindow.swift:866、1381；macOS/Infrastructure/Files/FileAccess.swift:46、96、104、121、217、408；macOS/Presentation/Reading/DocumentReader.swift:60): 初次打开通过授权路径取得权限；轮询和单次刷新仍调用 FileAccess.read，每次重新验证授权，并校验普通文件、符号链接及大小限制。授权持久化成功后才更新普通选择的内存 grants。轮询遇到临时读取错误保留当前预览并继续后续检查；取消错误终止任务。渲染错误会进入现有错误界面并清理观察，恢复入口为重新加载，没有发现其承诺自动恢复渲染失败的证据。",
+  "authorEvidence": "未提供作者自检记录、测试结果或其他作者证据；以上观察均来自本次只读源码及 Git diff 检查。",
+  "limits": "本次为只读静态审查，范围为提供的 text-refresh 快照标识及其工作区文件。已从头按续页读完 review.files 中全部七个文件，并追踪指定依赖、应用入口、偏好存储和相关渲染路径；未修改文件、运行测试或执行界面操作。已检查实际工作区 diff，但工具未提供与所给 fingerprint 独立比对的能力，因此不声称重新计算或验证了该指纹。顶部布局、真实文件替换时序和跨进程重启持久化未经过运行时验证。阻断缺陷：无。"
+}

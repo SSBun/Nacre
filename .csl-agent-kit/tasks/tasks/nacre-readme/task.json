@@ -1,5 +1,5 @@
 {
-  "schema": "task/v2",
+  "schema": "task/v3",
   "id": "nacre-readme",
   "title": "英文默认 README 与多语言导航",
   "version": 12,
@@ -19,11 +19,17 @@
   "steps": [
     {
       "id": "write",
-      "description": "核实事实并同步十种语言"
+      "description": "核实事实并同步十种语言",
+      "tracking": {
+        "mode": "none"
+      }
     },
     {
       "id": "check",
-      "description": "验证文档渲染、链接和资源"
+      "description": "验证文档渲染、链接和资源",
+      "tracking": {
+        "mode": "none"
+      }
     }
   ],
   "startedAt": "2026-12-22T08:51:51.259Z",
@@ -206,5 +212,13 @@
     "evidence": "GitHub Markdown API、十语种链接与命令、三个徽章、发布包构建以及 git diff --check 通过。",
     "at": "2026-12-22T08:57:09.699Z"
   },
-  "completedAt": "2026-12-22T08:57:10.519Z"
+  "completedAt": "2026-12-22T08:57:10.519Z",
+  "notes": [
+    {
+      "at": "2026-12-22T08:57:09.699Z",
+      "kind": "progress",
+      "planRevision": 1,
+      "text": "[v2 import] task.verify v11: {\"status\":\"in_progress\",\"planRevision\":1}"
+    }
+  ]
 }

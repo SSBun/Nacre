@@ -1,0 +1,57 @@
+{
+  "schema": "task/v3",
+  "id": "list-padding",
+  "title": "均衡阅读列表行内留白",
+  "version": 7,
+  "updatedAt": "2026-12-29T12:25:11.339Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T11:59:59.102Z",
+  "scope": "中间文档列表",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "pad",
+      "description": "标题摘要左右内缩，上下均衡，两行摘要"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单个列表行布局",
+  "steps": [],
+  "startedAt": "2026-12-29T12:00:14.392Z",
+  "results": {
+    "pad": "swift build、diff --check 通过。提取实际行构建方法用 AppKit 测量 280×74 行，两行摘要上下各12，单行19.5，左右各8，间距4。仅嵌入模式调整，未改选中逻辑。"
+  },
+  "deliverables": [
+    {
+      "id": "cell",
+      "kind": "file",
+      "targetIds": [
+        "pad"
+      ],
+      "path": "macOS/Presentation/Library/ArtifactPanel.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "中间列表行内留白均衡，未运行单元测试。",
+  "required": false,
+  "review": {
+    "reason": "单行局部视觉调整，保留选择及行高，可逆且已测量，无额外审核义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/ArtifactPanel.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "5b0d64f02e2e110d74c45f4288511737375b483b57ebc5822e8dc872c3831d0d",
+    "snapshot": "snapshot:list-padding:5b0d64f02e2e110d74c45f4288511737375b483b57ebc5822e8dc872c3831d0d"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T12:25:11.339Z",
+    "evidence": "Completion checks passed for snapshot:list-padding:5b0d64f02e2e110d74c45f4288511737375b483b57ebc5822e8dc872c3831d0d (not_required)."
+  },
+  "completedAt": "2026-12-29T12:25:11.339Z"
+}

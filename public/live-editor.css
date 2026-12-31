@@ -1,5 +1,11 @@
 #write.ProseMirror { outline: none; white-space: pre-wrap; overflow-wrap: break-word; font-variant-ligatures: none; min-height: 70vh; }
-#write.ProseMirror [contenteditable=false] { white-space: normal; user-select: none; }
+#write.ProseMirror .tableWrapper { overflow-x: auto; margin: 1em 0; }
+#write.ProseMirror :is(td, th) > p:only-child { margin: 0; min-width: 1.5em; }
+#write.ProseMirror[contenteditable=true] :is(td, th) { cursor: text; }
+#write.ProseMirror[contenteditable=true] .selectedCell { background: color-mix(in srgb, currentColor 10%, transparent); }
+#write.ProseMirror [contenteditable=false] { white-space: normal; }
+#write.ProseMirror[contenteditable=true] [contenteditable=false] { user-select: none; }
+#write.ProseMirror[contenteditable=false] { user-select: text; -webkit-user-select: text; }
 #write.ProseMirror .ProseMirror-selectednode { outline: 2px solid AccentColor; outline-offset: 3px; border-radius: 4px; }
 .live-meta { max-width: var(--column-width); margin: 1em auto 0; padding: 12px 36px; opacity: .7; white-space: pre-wrap; }
 #live-tools { color-scheme: light dark; font: 13px system-ui; color: CanvasText; user-select: none; -webkit-user-select: none; }
@@ -8,14 +14,9 @@
 #live-tools :is(.commands,.bubble) { background: color-mix(in srgb, Canvas 94%, transparent); backdrop-filter: blur(20px); border: 1px solid #8885; border-radius: 10px; box-shadow: 0 5px 22px #0002; padding: 4px; }
 #live-tools .commands { flex-direction: column; max-height: min(360px, 65vh); overflow: auto; min-width: 174px; }
 #live-tools button { background: transparent; border: none; color: inherit; border-radius: 6px; font: inherit; padding: 5px 9px; text-align: left; cursor: pointer; flex-shrink: 0; }
-#live-tools .handles { color: #888; background: Canvas; border-radius: 6px; }
-#live-tools .handles button { width: 22px; text-align: center; font-size: 18px; padding: 1px; }
-#live-tools .handles button:last-child { cursor: grab; }
 #live-tools .bubble button:first-child { font-weight: bold; }
 #live-tools .bubble button:nth-child(2) { font-style: italic; }
 #live-tools .bubble button:nth-child(3) { text-decoration: line-through; }
 #live-tools .chosen { background: #8882; }
 #live-tools button:hover { background: AccentColor; color: AccentColorText; }
-#live-tools .drop-line { height: 3px; background: AccentColor; pointer-events: none; }
-#live-tools :is(input, textarea) { user-select: text; -webkit-user-select: text; font: 13px ui-monospace, monospace; width: min(440px, 70vw); margin: 4px; padding: 6px; }
-#live-tools textarea { height: 180px; }
+#live-tools input { user-select: text; -webkit-user-select: text; font: 13px ui-monospace, monospace; width: min(440px, 70vw); margin: 4px; padding: 6px; }

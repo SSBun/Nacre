@@ -1,0 +1,55 @@
+{
+  "schema": "task/v3",
+  "id": "gallery-divider",
+  "title": "消除画廊异常竖线",
+  "version": 6,
+  "updatedAt": "2026-12-30T06:39:51.818Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T06:36:42.521Z",
+  "alignmentTarget": {
+    "outcome": "消除穿过文档卡片的异常竖线，打开修复后的 Nacre。",
+    "doneWhen": [
+      "检查画廊、列表和三栏模式，确认内容区没有多余竖线，新版正在运行。"
+    ],
+    "boundaries": [
+      "保留侧栏渐变、拖拽调宽和可见分栏之间的正常边界，保护未保存的文档。"
+    ]
+  },
+  "scope": "主窗口分隔线绘制",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "fix",
+      "description": "消除折叠栏竖线并启动"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单一分隔绘制修复",
+  "steps": [],
+  "startedAt": "2026-12-30T06:36:42.626Z",
+  "results": {
+    "fix": "旧版从三栏切回画廊可复现同位置残线。npm run dev 启动 PID 28376，窗口 121576 切换三栏、画廊、三栏、列表、画廊，截图确认仅三栏保留正常列表边界，画廊和列表无残线。git diff --check 通过。"
+  },
+  "childVersions": {},
+  "summary": "按可见栏及内容边界绘制分隔，切换时刷新，已打开画廊。未运行测试套件。",
+  "required": false,
+  "review": {
+    "reason": "仅调整分隔绘制和重绘，影响限于外观，可恢复。真实窗口复现并验证多次切换，未改写文档或拖拽逻辑，无额外复核要求。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "242369ef768d10aa569ee4bfd88c3303912d37eb3a0348c871de23b5d969b8b6",
+    "snapshot": "snapshot:gallery-divider:242369ef768d10aa569ee4bfd88c3303912d37eb3a0348c871de23b5d969b8b6"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T06:39:51.818Z",
+    "evidence": "Completion checks passed for snapshot:gallery-divider:242369ef768d10aa569ee4bfd88c3303912d37eb3a0348c871de23b5d969b8b6 (not_required)."
+  },
+  "completedAt": "2026-12-30T06:39:51.818Z"
+}

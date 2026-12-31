@@ -1,0 +1,86 @@
+{
+  "schema": "task/v3",
+  "id": "hover-cards",
+  "title": "画廊悬停和空格预览",
+  "version": 10,
+  "updatedAt": "2026-12-30T02:52:44.762Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T02:48:15.212Z",
+  "alignmentTarget": {
+    "outcome": "所有画廊卡片取消常驻选中样式，悬停时轻微放大并显示强调边框，单击打开文件，悬停按空格预览。",
+    "doneWhen": [
+      "空格预览指针下的文件，预览页隐藏顶部栏，白板也能预览，构建并启动新版。"
+    ],
+    "boundaries": [
+      "保留普通表格列表、侧栏和编辑页的操作，以及预览加载失败时的错误提示。"
+    ]
+  },
+  "scope": "画廊卡片和快速预览",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "cards",
+      "description": "卡片交互和无栏预览"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "ui",
+      "description": "悬停打开和预览",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "窗口验证",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-30T02:48:15.296Z",
+  "states": {
+    "ui": {
+      "status": "completed",
+      "startedAt": "2026-12-30T02:48:36.904Z",
+      "result": "统一卡片悬停和单击，空格按指针定位，预览改为无标题栏并增加白板只读渲染。开发包构建通过。",
+      "finishedAt": "2026-12-30T02:50:16.438Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-30T02:50:16.551Z",
+      "result": "最终 npm run dev 通过，PID 89551。模拟两卡片交替悬停只有目标 1.035，单击两文件回调、空格标题与无栏截图均正确。",
+      "finishedAt": "2026-12-30T02:52:44.406Z"
+    }
+  },
+  "results": {
+    "cards": "独立 AppKit 实际画廊和预览面板，模拟指针、空格和单击。Notes.md 与 Board.excalidraw 均跟随指针、无标题栏，移出无选中效果，单击回调对应文件。开发包启动及 git diff --check 通过。未逐一验证其他格式，未跑测试套件。"
+  },
+  "childVersions": {},
+  "summary": "画廊统一悬停缩放和强调边框、单击打开，空格预览指针位置，无标题栏。白板采用只读缩略图，保留键盘导航。",
+  "required": false,
+  "review": {
+    "reason": "只变更局部卡片显示与键鼠事件和只读预览窗口，复用原打开回调与缓存，不写文件，交互可逆。两种格式交替验证和截图覆盖主要行为，无独立复核要求。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/GalleryQuickLook.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryBrowser.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "e1a0688824ef8d72516f0c18437da67ff5b09942e33acadb5bcc98933c9245d2",
+    "snapshot": "snapshot:hover-cards:e1a0688824ef8d72516f0c18437da67ff5b09942e33acadb5bcc98933c9245d2"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T02:52:44.762Z",
+    "evidence": "Completion checks passed for snapshot:hover-cards:e1a0688824ef8d72516f0c18437da67ff5b09942e33acadb5bcc98933c9245d2 (not_required)."
+  },
+  "completedAt": "2026-12-30T02:52:44.762Z"
+}

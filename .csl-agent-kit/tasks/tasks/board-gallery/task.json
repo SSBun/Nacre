@@ -1,0 +1,61 @@
+{
+  "schema": "task/v3",
+  "id": "board-gallery",
+  "title": "白板列表导航",
+  "version": 6,
+  "updatedAt": "2026-12-30T02:08:01.514Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T02:03:27.150Z",
+  "alignmentTarget": {
+    "outcome": "单击侧栏 Excalidraw 直接显示白板卡片列表，单击卡片进入内容区编辑页。",
+    "doneWhen": [
+      "侧栏入口不再弹出菜单，列表只展示白板，返回后仍可浏览白板卡片，最新版应用已启动。"
+    ],
+    "boundaries": [
+      "保留顶部新建菜单中的白板操作和其他文档的浏览方式。"
+    ]
+  },
+  "scope": "侧栏、查询及画廊显示模式",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "gallery",
+      "description": "两级白板导航"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单项导航行为及其显示验证",
+  "steps": [],
+  "startedAt": "2026-12-30T02:03:27.231Z",
+  "results": {
+    "gallery": "npm run dev 成功，PID 74730 主窗口 117845 实际单击 Excalidraw，从 576 篇文档切换至仅一张白板卡片，无弹出菜单。单击卡片显示对应画布与工具栏，返回显示白板列表并保留选中。新建菜单原操作保留，git diff --check 通过。"
+  },
+  "childVersions": {},
+  "summary": "侧栏直接展示白板画廊。主窗口实测列表、编辑、返回通过。保存了旧开发版的临时示例白板更改，未跑测试套件。",
+  "required": false,
+  "review": {
+    "reason": "仅调整侧栏选择、查询筛选与本地视图模式，沿用文档编辑和返回路径，不修改文件保存逻辑。主窗实际点击与截图确认全部目标，操作可逆，风险低且无复核要求。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Application/Library/LibraryQuery.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "e6a3d45eb8b4411a62d0d207d442dad00d91218a1f0f359903bf73e6b048e34c",
+    "snapshot": "snapshot:board-gallery:e6a3d45eb8b4411a62d0d207d442dad00d91218a1f0f359903bf73e6b048e34c"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T02:08:01.514Z",
+    "evidence": "Completion checks passed for snapshot:board-gallery:e6a3d45eb8b4411a62d0d207d442dad00d91218a1f0f359903bf73e6b048e34c (not_required)."
+  },
+  "completedAt": "2026-12-30T02:08:01.514Z"
+}

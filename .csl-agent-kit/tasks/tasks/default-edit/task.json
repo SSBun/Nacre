@@ -1,0 +1,106 @@
+{
+  "schema": "task/v3",
+  "id": "default-edit",
+  "title": "默认文内编辑并可选阅读",
+  "version": 10,
+  "updatedAt": "2026-12-30T06:22:57.270Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T06:17:57.113Z",
+  "scope": "正式 Markdown 打开和阅读设置",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "mode",
+      "description": "默认编辑、设置可持久切换只读，保留手动切换及草稿保护"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "mode-ui",
+      "description": "偏好与打开模式",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "验证默认值、重启和切换",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-30T06:17:57.194Z",
+  "states": {
+    "mode-ui": {
+      "status": "completed",
+      "startedAt": "2026-12-30T06:17:57.272Z",
+      "result": "阅读设置新增默认编辑开关，授权后准备草稿，手动模式切换和未保存保护保留。",
+      "finishedAt": "2026-12-30T06:22:07.520Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-30T06:22:07.598Z",
+      "result": "Swift 编译、plutil、diff 检查通过。真实设置开关和隔离 LibraryStore、WorkspaceCoordinator、DocumentReader、WKWebView 验证完成。",
+      "finishedAt": "2026-12-30T06:22:36.477Z"
+    }
+  },
+  "results": {
+    "mode": "规范授权 Markdown 路径首次打开 DOM 可编辑且未脏，手动阅读生效。Settings 开关初始开，关闭后重建 LibraryStore 为 false，重开只读，手动编辑后修改并返回文档保留脏草稿，磁盘未变化。未做整应用进程重启或单元测试。"
+  },
+  "childVersions": {},
+  "summary": "正式 Markdown 默认 Live Edit，可在阅读设置关闭。保留未保存草稿及手动切换，其他格式与独立预览不走默认编辑。",
+  "review": {
+    "reason": "默认打开行为与草稿保护交互。",
+    "files": [
+      {
+        "file": "macOS/Application/Reading/ReadingSession.swift"
+      },
+      {
+        "file": "macOS/Application/Workspace/WorkspaceCoordinator.swift"
+      },
+      {
+        "file": "macOS/Domain/Library.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryWindow.swift"
+      },
+      {
+        "file": "macOS/Presentation/Reading/DocumentReader.swift"
+      },
+      {
+        "file": "macOS/Presentation/Settings/NacreSettings.swift"
+      },
+      {
+        "file": "macOS/Resources/en.lproj/Localizable.strings"
+      },
+      {
+        "file": "macOS/Resources/zh-Hans.lproj/Localizable.strings"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "c5a50989b91928de057d89ecf56d142c092d1aa271e1cff7ecc48c9ed7b2b4a6",
+    "snapshot": "snapshot:default-edit:c5a50989b91928de057d89ecf56d142c092d1aa271e1cff7ecc48c9ed7b2b4a6",
+    "unavailable": "独立审查 95869d8d-bfd1-43c6-83fb-ae59cf8863a7 因缺少 reviewer-prompt.txt 无法启动。已验证 Swift 构建、原生开关持久化、WKWebView 打开模式、切换、未保存保护。"
+  },
+  "notes": [
+    {
+      "at": "2026-12-30T06:22:57.270Z",
+      "kind": "review",
+      "text": "独立审查 95869d8d-bfd1-43c6-83fb-ae59cf8863a7 因缺少 reviewer-prompt.txt 无法启动。已验证 Swift 构建、原生开关持久化、WKWebView 打开模式、切换、未保存保护。",
+      "planRevision": 1
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T06:22:57.270Z",
+    "evidence": "Completion checks passed for snapshot:default-edit:c5a50989b91928de057d89ecf56d142c092d1aa271e1cff7ecc48c9ed7b2b4a6 (no report).",
+    "limitations": [
+      "独立审查 95869d8d-bfd1-43c6-83fb-ae59cf8863a7 因缺少 reviewer-prompt.txt 无法启动。已验证 Swift 构建、原生开关持久化、WKWebView 打开模式、切换、未保存保护。"
+    ]
+  },
+  "completedAt": "2026-12-30T06:22:57.270Z"
+}

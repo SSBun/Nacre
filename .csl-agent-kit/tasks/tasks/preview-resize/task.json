@@ -1,0 +1,57 @@
+{
+  "schema": "task/v3",
+  "id": "preview-resize",
+  "title": "预览内容跟随窗口实时缩放",
+  "version": 7,
+  "updatedAt": "2026-12-29T07:18:10.822Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T07:16:06.863Z",
+  "scope": "GalleryQuickLook 内部视口",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "fit",
+      "description": "改变窗口宽高后实时铺满内容区并保留 A4 默认排版"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "修正单个容器的尺寸同步",
+  "steps": [],
+  "startedAt": "2026-12-29T07:16:14.307Z",
+  "results": {
+    "fit": "修复前实测面板960×1250，正文仍787×1113。修复后 AppKit setContentSize 依次960×1250、960×600、480×600、787×1113及切换JSON后900×900，WKWebView转换至内容坐标均与窗口一致，逻辑宽630，默认高891，关闭焦点恢复。swift build通过。"
+  },
+  "deliverables": [
+    {
+      "id": "panel",
+      "kind": "file",
+      "targetIds": [
+        "fit"
+      ],
+      "path": "macOS/Presentation/Library/GalleryQuickLook.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "窗口宽度改变时缩放整页，改高度时同步可见范围。通过程序调整真实窗口，未手动拖拽或跑单元测试。",
+  "required": false,
+  "review": {
+    "reason": "仅局部视图尺寸同步，目标明确，保留默认排版与非网页路径，窗口实测可验证，影响可逆，无其他审核义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/GalleryQuickLook.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "1367246b84ce9bc7ccbdab6afda4400053919bc3460b6ddfd0f0380d12f0da61",
+    "snapshot": "snapshot:preview-resize:1367246b84ce9bc7ccbdab6afda4400053919bc3460b6ddfd0f0380d12f0da61"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T07:18:10.822Z",
+    "evidence": "Completion checks passed for snapshot:preview-resize:1367246b84ce9bc7ccbdab6afda4400053919bc3460b6ddfd0f0380d12f0da61 (not_required)."
+  },
+  "completedAt": "2026-12-29T07:18:10.822Z"
+}

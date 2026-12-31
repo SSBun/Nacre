@@ -6,9 +6,30 @@
 :root{color-scheme:light dark;font:13px system-ui;--edge:color-mix(in srgb,CanvasText 14%,transparent);--muted:color-mix(in srgb,CanvasText 65%,transparent)}
 *{box-sizing:border-box}body{margin:0;display:grid;grid-template-columns:minmax(315px,40%) 1fr;height:100vh;background:Canvas;color:CanvasText}
 aside,main{display:flex;flex-direction:column;min-height:0;min-width:0}aside{border-right:1px solid var(--edge)}nav,header,footer{padding:12px 16px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--edge)}header{height:51px;justify-content:space-between}small,footer{color:var(--muted);font-size:11px}footer{border:0;border-top:1px solid var(--edge);min-height:42px}button,input,select{font:inherit;color:inherit}button{flex:1;height:26px;border:0;background:transparent;border-radius:6px}button[aria-pressed=true]{background:var(--edge);font-weight:600}#fields{overflow:auto;padding:0 16px 18px}h3{font-size:12px;margin:20px 0 6px}label{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--edge);min-height:37px}input,select{width:53%;min-width:0;background:Canvas;border:1px solid var(--edge);border-radius:5px;padding:3px 6px}input[type=color]{width:32px;height:24px;padding:1px}input:invalid{outline:1px solid #e55344}textarea,iframe,#fields{flex:1;border:0;margin:0;width:100%;min-height:0}textarea{resize:none;padding:16px;font:12px/1.6 ui-monospace,monospace;outline:none}details{padding-top:14px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}#status.error{color:#e55344} [hidden]{display:none!important}
+label > span { display:flex; align-items:center; gap:6px; width:53% }
+label > span input[type=range] { flex:1; margin:0; padding:0; accent-color:AccentColor }
+label > span input[type=text] { width:68px; text-align:right; font-variant-numeric:tabular-nums }
+#preview { display:none }
+nav { padding:8px 12px }
+header { height:43px }
+footer { padding:8px 14px; min-height:34px }
+h3 { margin:14px 0 4px }
+#fields { padding:0 14px 16px }
+#paper { display:flex; gap:8px; padding:6px 0 10px }
+#paper button { border:1px solid var(--edge); height:30px; font-size:11px; min-width:0; padding:0 2px }
+#paper button[aria-pressed=true] { outline:2px solid AccentColor; outline-offset:1px }
+@media(max-width:660px) {
+  body { display:block; position:relative }
+  aside { height:100%; border:none }
+  #preview { display:block }
+  main { position:absolute; inset:43px 0 0; visibility:hidden; background:Canvas }
+  main header { display:none }
+  body.previewing main { visibility:visible }
+  body.previewing :is(#fields,textarea,footer) { visibility:hidden }
+}
 </style>
 <aside>
-<nav><button aria-pressed="true" id="visual">Design</button><button id="code">CSS</button></nav>
+<nav><button aria-pressed="true" id="visual">Design</button><button id="code">CSS</button><button id="preview">Preview</button></nav>
 <div id="fields"></div><textarea hidden spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="CSS source"></textarea>
 <footer id="status" role="status"></footer>
 </aside>

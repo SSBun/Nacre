@@ -1,0 +1,50 @@
+{
+  "taskId": "gallery-return",
+  "snapshot": "snapshot:gallery-return:dc61dabe2afa320fbdd397b862b554d5c8fa2506df3b55684be55a206682e3e8",
+  "model": "magpie/codex/gpt-6.1-sol:low",
+  "fingerprint": "dc61dabe2afa320fbdd397b862b554d5c8fa2506df3b55684be55a206682e3e8",
+  "files": [
+    "macOS/Presentation/Library/GalleryPageZoom.swift",
+    "macOS/Presentation/Library/GalleryQuickLook.swift",
+    "macOS/Presentation/Library/LibraryBrowser.swift"
+  ],
+  "structured": {
+    "outcome": "no blocking findings",
+    "findings": [],
+    "evidence": [
+      {
+        "requirement": "关闭预览时缩回当前纸面。",
+        "location": "GalleryQuickLook.swift 第153–185行；GalleryPageZoom.swift 第20–86行；LibraryBrowser.swift 第133–154、608–613行。",
+        "observed": "已完整读取三个指定文件。关闭入口在执行时调用 returnPage，按当前选中项及文档路径取得纸面坐标。反向动画将预览区域或正在进行的转场位置作为起点，将当前纸面作为终点，持续0.24秒。切换预览文档会更新 returnPage。路径校验失败、卡片不可见或缩略图尚未就绪时返回 nil，关闭流程改为淡出，避免使用失效的纸面坐标。未发现有证据的错误目标路径。"
+      },
+      {
+        "requirement": "打开和关闭预览时，主窗口遮罩同步渐变。",
+        "location": "GalleryQuickLook.swift 第16–30、59–73、153–185行；GalleryPageZoom.swift 第78–84行。",
+        "observed": "首次打开时添加初始透明度为0的遮罩，用0.28秒渐入；打开纸面动画也持续0.28秒。正常关闭时遮罩用0.24秒淡出，与反向动画或预览淡出的时长一致。已显示预览中的文档切换不会重复添加遮罩。减少动态效果开启时，打开遮罩时长为0，关闭直接清理。上述观察确认调用顺序和时长；实际画面同步程度未在本轮运行核验。"
+      },
+      {
+        "requirement": "关闭后清理转场、遮罩和异步加载，并恢复焦点。",
+        "location": "GalleryQuickLook.swift 第40–46、107–145、153–198、215–230行；GalleryPageZoom.swift 第62–66、99–105行；LibraryBrowser.swift 第156–159、252–259行。",
+        "observed": "关闭开始时取消加载并递增 serial，旧加载结果和旧转场完成回调受到取消状态或序号检查。windowWillClose 移除遮罩、取消任务、撤销转场、重置渲染器、清空内容并移除父子窗口关系，随后将主窗口和来源网格恢复为键盘输入目标。立即关闭路径用于浏览器离开和非增量刷新。dismiss 将 active 设为 false，使已排队的转场完成回调失效。未发现可由这些已读路径证明的清理遗漏。"
+      },
+      {
+        "requirement": "各关闭入口使用相同关闭流程，并防止重复关闭。",
+        "location": "GalleryQuickLook.swift 第148–159、171–208行；LibraryBrowser.swift 第164–167行。",
+        "observed": "performClose 转入 close；Esc、空格和 Enter 同样调用 close。closing 阻止重复关闭和关闭过程中的键盘操作。Enter 设置 openAfterClose，完成关闭后才调用打开文档回调；closeImmediately 清除此标记。加载异常显示错误文本，关闭入口不依赖加载成功。减少动态效果分支直接执行 finishClose。"
+      }
+    ],
+    "risks": [],
+    "previous": [],
+    "authorEvidence": "已检查用户提供的作者自检摘要：作者报告 swift build、git diff --check 通过，并报告 AppKit 模拟覆盖 Esc、空格、提前退出、performClose、Enter、红色按钮和五轮焦点及遮罩清理检查。这些是继承的观察，本轮未复现。未提供这些检查的原始日志或可直接核对的运行记录。作者明确说明减少动态效果仅做静态检查；本轮代码观察与该限制一致。",
+    "limits": "本轮为只读静态检查，范围为三个指定文件的全部内容；未执行测试、构建或 AppKit 运行检查，未读取 Git 差异。GalleryPageZoom.swift 首次读取失败，随后重试成功并完整读取。未读取三个文件以外的渲染器及 AppKit 调用方实现，因此不对其内部取消行为、窗口生命周期或系统动画行为作结论。系统减少动态效果切换、屏幕变化及实际渐变画面均未运行核验。没有既有 TR-ID；本轮无已证明缺陷，不新增 TR-ID。"
+  },
+  "runId": "169a467c-79a0-4d84-9e08-5c59e712ee8d",
+  "mode": "independent subagent",
+  "outcome": "no blocking findings",
+  "findings": [],
+  "risks": [],
+  "previous": [],
+  "checks": "关闭预览时缩回当前纸面。 (GalleryQuickLook.swift 第153–185行；GalleryPageZoom.swift 第20–86行；LibraryBrowser.swift 第133–154、608–613行。): 已完整读取三个指定文件。关闭入口在执行时调用 returnPage，按当前选中项及文档路径取得纸面坐标。反向动画将预览区域或正在进行的转场位置作为起点，将当前纸面作为终点，持续0.24秒。切换预览文档会更新 returnPage。路径校验失败、卡片不可见或缩略图尚未就绪时返回 nil，关闭流程改为淡出，避免使用失效的纸面坐标。未发现有证据的错误目标路径。\n打开和关闭预览时，主窗口遮罩同步渐变。 (GalleryQuickLook.swift 第16–30、59–73、153–185行；GalleryPageZoom.swift 第78–84行。): 首次打开时添加初始透明度为0的遮罩，用0.28秒渐入；打开纸面动画也持续0.28秒。正常关闭时遮罩用0.24秒淡出，与反向动画或预览淡出的时长一致。已显示预览中的文档切换不会重复添加遮罩。减少动态效果开启时，打开遮罩时长为0，关闭直接清理。上述观察确认调用顺序和时长；实际画面同步程度未在本轮运行核验。\n关闭后清理转场、遮罩和异步加载，并恢复焦点。 (GalleryQuickLook.swift 第40–46、107–145、153–198、215–230行；GalleryPageZoom.swift 第62–66、99–105行；LibraryBrowser.swift 第156–159、252–259行。): 关闭开始时取消加载并递增 serial，旧加载结果和旧转场完成回调受到取消状态或序号检查。windowWillClose 移除遮罩、取消任务、撤销转场、重置渲染器、清空内容并移除父子窗口关系，随后将主窗口和来源网格恢复为键盘输入目标。立即关闭路径用于浏览器离开和非增量刷新。dismiss 将 active 设为 false，使已排队的转场完成回调失效。未发现可由这些已读路径证明的清理遗漏。\n各关闭入口使用相同关闭流程，并防止重复关闭。 (GalleryQuickLook.swift 第148–159、171–208行；LibraryBrowser.swift 第164–167行。): performClose 转入 close；Esc、空格和 Enter 同样调用 close。closing 阻止重复关闭和关闭过程中的键盘操作。Enter 设置 openAfterClose，完成关闭后才调用打开文档回调；closeImmediately 清除此标记。加载异常显示错误文本，关闭入口不依赖加载成功。减少动态效果分支直接执行 finishClose。",
+  "authorEvidence": "已检查用户提供的作者自检摘要：作者报告 swift build、git diff --check 通过，并报告 AppKit 模拟覆盖 Esc、空格、提前退出、performClose、Enter、红色按钮和五轮焦点及遮罩清理检查。这些是继承的观察，本轮未复现。未提供这些检查的原始日志或可直接核对的运行记录。作者明确说明减少动态效果仅做静态检查；本轮代码观察与该限制一致。",
+  "limits": "本轮为只读静态检查，范围为三个指定文件的全部内容；未执行测试、构建或 AppKit 运行检查，未读取 Git 差异。GalleryPageZoom.swift 首次读取失败，随后重试成功并完整读取。未读取三个文件以外的渲染器及 AppKit 调用方实现，因此不对其内部取消行为、窗口生命周期或系统动画行为作结论。系统减少动态效果切换、屏幕变化及实际渐变画面均未运行核验。没有既有 TR-ID；本轮无已证明缺陷，不新增 TR-ID。"
+}

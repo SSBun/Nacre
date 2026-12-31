@@ -1,0 +1,69 @@
+{
+  "schema": "task/v3",
+  "id": "preview-flight",
+  "title": "在预览展开期间交接正文",
+  "version": 7,
+  "updatedAt": "2026-12-29T07:30:57.169Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T07:27:26.828Z",
+  "scope": "快速预览开启动画与正文就绪时序",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "flight",
+      "description": "展开起始并发加载，动画中交接，保留慢加载保护"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "同步同一预览的渲染和动画生命周期",
+  "steps": [],
+  "startedAt": "2026-12-29T07:27:34.230Z",
+  "results": {
+    "flight": "swift build、diff --check 通过。AppKit 采样展开中面板与缩略图透明度5/94、47/52、99/0，随后移除浮层。Mermaid样例也在展开中淡化，超时样例先保留占位再移除。三次关闭含中断均恢复焦点。"
+  },
+  "deliverables": [
+    {
+      "id": "panel",
+      "kind": "file",
+      "targetIds": [
+        "flight"
+      ],
+      "path": "macOS/Presentation/Library/GalleryQuickLook.swift",
+      "change": "modified"
+    },
+    {
+      "id": "zoom",
+      "kind": "file",
+      "targetIds": [
+        "flight"
+      ],
+      "path": "macOS/Presentation/Library/GalleryPageZoom.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "启动动画前排入加载任务，展开400毫秒内按就绪时间交叉淡化，慢加载延后，未跑单元测试。",
+  "required": false,
+  "review": {
+    "reason": "局部调整开启动画同步，沿用票据及关闭清理，未改变读写和权限，实际窗口覆盖交接、慢加载和中断，无其他审核义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/GalleryPageZoom.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/GalleryQuickLook.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "969b54ab5bc296e75bd8ab986207fbc41b3893a93abde9bfd1b40efa7e810360",
+    "snapshot": "snapshot:preview-flight:969b54ab5bc296e75bd8ab986207fbc41b3893a93abde9bfd1b40efa7e810360"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T07:30:57.169Z",
+    "evidence": "Completion checks passed for snapshot:preview-flight:969b54ab5bc296e75bd8ab986207fbc41b3893a93abde9bfd1b40efa7e810360 (not_required)."
+  },
+  "completedAt": "2026-12-29T07:30:57.169Z"
+}

@@ -133,7 +133,7 @@
 "Local document library and reader" = "Local document library and reader";
 "Language" = "Language";
 "App Language" = "App Language";
-"Quit and reopen Nacre to apply a language change. Your system language stays the same." = "Quit and reopen Nacre to apply a language change. Your system language stays the same.";
+"Your system language stays the same." = "Your system language stays the same.";
 "Search Tags" = "Search Tags";
 "Manage Tags…" = "Manage Tags…";
 "Assigned" = "Assigned";
@@ -191,9 +191,12 @@
 "Quit Nacre" = "Quit Nacre";
 "READING LIBRARY" = "READING LIBRARY";
 "Reading" = "Reading";
+"File Changes" = "File Changes";
+"Automatically refresh open text files" = "Automatically refresh open text files";
+"This file has changed on disk." = "This file has changed on disk.";
+"Refresh Now" = "Refresh Now";
 "Reading Column" = "Reading Column";
-"Content Style" = "Content Style";
-"CSS Scheme" = "CSS Scheme";
+"Color Scheme" = "Color Scheme";
 "Reading Font" = "Reading Font";
 "Reading Width" = "Reading Width";
 "Reading folders…" = "Reading folders…";
@@ -302,6 +305,9 @@
 "Could not save the Markdown file." = "Could not save the Markdown file.";
 "Discard Changes" = "Discard Changes";
 "Edit Markdown" = "Edit Markdown";
+"Open in Live Edit by default" = "Open in Live Edit by default";
+"Live Edit" = "Live Edit";
+"Markdown Source" = "Markdown Source";
 "Markdown Editor" = "Markdown Editor";
 "Only Markdown files can be edited." = "Only Markdown files can be edited.";
 "Preview Markdown" = "Preview Markdown";

@@ -3,7 +3,8 @@ import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
 import { Fragment, Slice, type Node as PMNode } from '@tiptap/pm/model';
 import { createArticle, sourceBlocks } from './article.ts';
-import { installBlockTools } from './live-tools.ts';
+import { tableExtensions, writeTable } from './live-table.ts';
+import { installEditingTools } from './live-tools.ts';
 
 // Unsupported structures are indivisible nodes, never reconstructed from rendered HTML.
 const Original = Node.create({
@@ -29,26 +30,36 @@ const Original = Node.create({
 const Origin = Extension.create({
   name: 'sourceOrigin',
   addGlobalAttributes: () => [{
-    types: ['paragraph', 'heading', 'blockquote', 'bulletList', 'orderedList', 'horizontalRule', 'codeBlock', 'original'],
+    types: ['paragraph', 'heading', 'blockquote', 'bulletList', 'orderedList', 'horizontalRule', 'codeBlock', 'table', 'original'],
     attributes: { origin: {default: null, rendered: false, keepOnSplit: false} }
   }]
 });
 
-export function mountLiveEditor(host: HTMLElement, source: string, change: (source: string) => void, exit: () => void) {
+export function mountLiveEditor(host: HTMLElement, source: string, change: (source: string) => void, exit: () => void, editing: boolean) {
   const {prefix, blocks, tail} = sourceBlocks(source);
   const newline = source.match(/\r\n?|\n/)?.[0] ?? '\n';
   const editor = new Editor({
-    element: null,
-    extensions: [StarterKit.configure({link: {openOnClick: false, autolink: false}, underline: false, trailingNode: false}), Markdown, Origin, Original],
+    element: null, editable: editing,
+    extensions: [StarterKit.configure({link: {openOnClick: false, autolink: false}, underline: false, trailingNode: false}), ...tableExtensions, Markdown, Origin, Original],
     injectCSS: false,
     editorProps: {
       attributes: {id: 'write', 'data-kind': 'markdown', 'aria-label': 'Live Markdown editor', spellcheck: 'true'},
       // A pasted page cannot supply editor nodes, images or reader commands.
+      handleKeyDown(view, event) {
+        const {$from} = view.state.selection;
+        if (!view.editable || event.isComposing || event.key !== 'Enter' || $from.depth < 2 ||
+            !['tableCell', 'tableHeader'].includes($from.node(-1).type.name)) return false;
+        if (event.shiftKey) editor.commands.goToPreviousCell();
+        else editor.commands.goToNextCell();
+        return true;
+      },
       handlePaste(view, event) {
         const value = event.clipboardData?.getData('text/plain');
         if (!value) return true;
         const {schema, tr, selection} = view.state;
-        if (selection.$from.parent.type.spec.code || !/[\r\n]/.test(value)) view.dispatch(tr.insertText(value));
+        if (selection.$from.depth >= 2 && ['tableCell','tableHeader'].includes(selection.$from.node(-1).type.name)) {
+          view.dispatch(tr.insertText(value.replace(/[\r\n]+/g, ' ')));
+        } else if (selection.$from.parent.type.spec.code || !/[\r\n]/.test(value)) view.dispatch(tr.insertText(value));
         else {
           const lines = value.split(/\r\n?|\n/).map(line => schema.nodes.paragraph.create(null, line ? schema.text(line) : null));
           view.dispatch(tr.replaceSelection(new Slice(Fragment.fromArray(lines), 1, 1)).scrollIntoView());
@@ -61,6 +72,18 @@ export function mountLiveEditor(host: HTMLElement, source: string, change: (sour
   const markdown = editor.markdown!;
   function parse(raw: string, type: string): JSONContent {
     const fallback = {type: 'original', attrs: {raw}};
+    if (type === 'table_open') {
+      // Keep unsupported embedded markup intact instead of dropping it on writeback.
+      if (/!\[|<\/?[a-z!]|\[\^|\]\[/i.test(raw)) return fallback;
+      try {
+        const nodes = markdown.parse(raw).content;
+        if (nodes?.length !== 1 || nodes[0].type !== 'table') return fallback;
+        const table = editor.schema.nodeFromJSON(nodes[0]);
+        table.check();
+        if (table.childCount + 1 !== raw.split(/\r\n?|\n/).length) return fallback;
+        return nodes[0];
+      } catch { return fallback; }
+    }
     if (!['paragraph_open', 'heading_open', 'blockquote_open', 'bullet_list_open', 'ordered_list_open', 'hr', 'fence'].includes(type)
         || /\[[^\]\n]+\](?!\()/.test(raw)
         || /!\[|<\/?[a-z!]|\[\^|\]\[|\$|^\s*[-*+]\s+\[[ xX]\]|^\s*(```|~~~)\s*mermaid|^\s*>\s*\[!|^\[toc\]/im.test(raw)) return fallback;
@@ -95,7 +118,10 @@ export function mountLiveEditor(host: HTMLElement, source: string, change: (sour
     if (node.type.name === 'original') return node.attrs.raw;
     let value = cache.get(node);
     if (value === undefined) {
-      value = markdown.serialize({type:'doc', content:[node.toJSON()]}).replace(/\r\n?|\n/g, newline);
+      const encode = (part: PMNode) => markdown.serialize({type:'doc', content:[part.toJSON()]});
+      value = node.type.name === 'table' && Number.isInteger(index) && blocks[index]?.type === 'table_open'
+        ? writeTable(node, originals.child(index), blocks[index].raw, encode)
+        : encode(node).replace(/\r\n?|\n/g, newline);
       cache.set(node, value);
     }
     return value;
@@ -117,11 +143,17 @@ export function mountLiveEditor(host: HTMLElement, source: string, change: (sour
   }
   let last = source;
   editor.on('update', () => {
+    if (!editor.isEditable) return;
     const next = text();
     if (last !== next) { last = next; change(next); }
   });
-  installBlockTools(editor, serialize, exit);
-  // Focus without moving the viewport to the first paragraph.
-  root.focus({preventScroll:true});
-  return root;
+  const tools = installEditingTools(editor, exit);
+  function setEditing(enabled: boolean) {
+    editor.setEditable(enabled, false);
+    tools(enabled);
+    if (enabled) root.focus({preventScroll:true});
+    else root.blur();
+  }
+  setEditing(editing);
+  return {root, setEditing, destroy: () => editor.destroy()};
 }

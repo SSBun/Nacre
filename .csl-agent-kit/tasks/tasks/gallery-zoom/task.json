@@ -1,0 +1,120 @@
+{
+  "schema": "task/v3",
+  "id": "gallery-zoom",
+  "title": "纸面放大到快速预览并并行预载",
+  "version": 11,
+  "updatedAt": "2026-12-29T06:04:14.531Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T05:52:06.892Z",
+  "scope": "画廊到预览的打开动画和取消",
+  "intent": "execute",
+  "required": true,
+  "targets": [
+    {
+      "id": "zoom",
+      "description": "纸面放大、并行预载、就绪过渡、切换关闭和减弱动态效果"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "steps": [
+    {
+      "id": "animation",
+      "description": "接入转场与预加载",
+      "tracking": {
+        "mode": "none"
+      }
+    },
+    {
+      "id": "verify",
+      "description": "构建并观察转场和中断",
+      "tracking": {
+        "mode": "none"
+      }
+    }
+  ],
+  "startedAt": "2026-12-29T05:52:14.362Z",
+  "states": {
+    "animation": {
+      "status": "completed",
+      "startedAt": "2026-12-29T05:52:20.911Z",
+      "result": "从纸面图层取得屏幕矩形，独立图层放大，首次读取无延时，正文和动画完成后交接。",
+      "finishedAt": "2026-12-29T05:53:24.109Z"
+    },
+    "verify": {
+      "status": "completed",
+      "startedAt": "2026-12-29T05:53:24.236Z",
+      "result": "swift build 通过。实际 AppKit 面板 77ms 宽474、152ms宽730、284ms宽799，WebKit 同时加载，切换及 Esc 后无叠层，焦点返回。",
+      "finishedAt": "2026-12-29T05:55:11.674Z"
+    }
+  },
+  "results": {
+    "zoom": "真实 AppKit 网格、面板、WebKit 样例采样，纸面160pt逐步到800pt，动画内已挂载WebKit，加载完移除占位，方向切换和Esc无残留。系统减少动态效果分支静态核对。swift build通过。"
+  },
+  "childVersions": {},
+  "deliverables": [
+    {
+      "id": "grid",
+      "kind": "file",
+      "path": "macOS/Presentation/Library/LibraryBrowser.swift",
+      "targetIds": [
+        "zoom"
+      ],
+      "change": "modified"
+    },
+    {
+      "id": "panel",
+      "kind": "file",
+      "path": "macOS/Presentation/Library/GalleryQuickLook.swift",
+      "targetIds": [
+        "zoom"
+      ],
+      "change": "modified"
+    },
+    {
+      "id": "flight",
+      "kind": "file",
+      "path": "macOS/Presentation/Library/GalleryPageZoom.swift",
+      "targetIds": [
+        "zoom"
+      ],
+      "change": "created"
+    }
+  ],
+  "summary": "打开时纸面放大280ms并并行预加载，120ms交接，切换关闭取消。未手动切系统减少动态效果。",
+  "review": {
+    "reason": "异步窗口生命周期与动画交接",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/GalleryPageZoom.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/GalleryQuickLook.swift"
+      },
+      {
+        "file": "macOS/Presentation/Library/LibraryBrowser.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "c1ca935189a5d6f3bfb964141100507ef928091a85d921e3668fb221d0a989c0",
+    "snapshot": "snapshot:gallery-zoom:c1ca935189a5d6f3bfb964141100507ef928091a85d921e3668fb221d0a989c0",
+    "unavailable": "独立复核 c2644035 两次停滞在 find 后取消，无报告。已实测放大中间帧、预载、切换和关闭焦点恢复，构建通过。"
+  },
+  "notes": [
+    {
+      "at": "2026-12-29T06:04:14.531Z",
+      "kind": "review",
+      "text": "独立复核 c2644035 两次停滞在 find 后取消，无报告。已实测放大中间帧、预载、切换和关闭焦点恢复，构建通过。",
+      "planRevision": 1
+    }
+  ],
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T06:04:14.531Z",
+    "evidence": "Completion checks passed for snapshot:gallery-zoom:c1ca935189a5d6f3bfb964141100507ef928091a85d921e3668fb221d0a989c0 (no report).",
+    "limitations": [
+      "独立复核 c2644035 两次停滞在 find 后取消，无报告。已实测放大中间帧、预载、切换和关闭焦点恢复，构建通过。"
+    ]
+  },
+  "completedAt": "2026-12-29T06:04:14.531Z"
+}

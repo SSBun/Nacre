@@ -6,11 +6,14 @@ import NacreApplication
 
 @MainActor
 package final class WebRenderer: NSObject, DocumentRenderer {
-    package override init() { super.init() }
+    private let localOnly: Bool
+    package init(localOnly: Bool = false) { self.localOnly = localOnly; super.init() }
 
     package var view: NSView { webView }
+    package var onReloadDocument: ((Int) -> Void)?
     package var onChapterProgress: ((ChapterProgress) -> Void)?
     private var request: RenderRequest?
+    private var mountedMarkdown: (path: String, source: String, editing: Bool, ticket: Int)?
     // The previous native build used this origin for localStorage. The host and all resources are local.
     fileprivate static let origin = URL(string: "tauri://localhost/index.html")!
     private var navigation = [CheckedContinuation<Void, Error>]()
@@ -19,7 +22,8 @@ package final class WebRenderer: NSObject, DocumentRenderer {
 
     private lazy var webView: WKWebView = {
         let config = WKWebViewConfiguration()
-        config.setURLSchemeHandler(DocumentResources(), forURLScheme: "tauri")
+        config.setURLSchemeHandler(DocumentResources(localOnly: localOnly), forURLScheme: "tauri")
+        if localOnly { config.websiteDataStore = .nonPersistent() }
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.userContentController.addScriptMessageHandler(DocumentMessages(reader: self), contentWorld: .page, name: "nacreDocument")
         let webView = WKWebView(frame: .zero, configuration: config)
@@ -42,26 +46,44 @@ package final class WebRenderer: NSObject, DocumentRenderer {
     package func reset() {
         onChapterProgress = nil
         request = nil
-        webView.isHidden = true
+        // The host keeps the last frame mounted until the next document replaces it.
     }
 
     package func render(_ request: RenderRequest) async throws -> [DocumentHeading] {
         self.request = request
         let data = request.document
         let ticket = request.ticket
+        let previous = mountedMarkdown
+        mountedMarkdown = nil
+        if ready, !localOnly, data.kind == "markdown", let previous, request.bookmark == nil,
+           previous.path == data.url.path, previous.editing != (request.edit != nil),
+           let text = data.text, previous.source.utf8.elementsEqual(text.utf8) {
+            let result = try await run("return window.readerDocument.setEditing(previous, ticket, enabled)",
+                ["previous": previous.ticket, "ticket": ticket, "enabled": request.edit != nil])
+            guard self.request?.ticket == ticket else { throw CancellationError() }
+            if let headings: [DocumentHeading] = decode(result) {
+                mountedMarkdown = (previous.path, text, request.edit != nil, ticket)
+                return headings
+            }
+        }
         let preferences = try JSONSerialization.jsonObject(with: JSONEncoder().encode(request.preferences))
         var payload: [String: Any] = [
             "ticket": ticket, "kind": data.kind, "path": data.url.path, "scrollTop": request.position.scrollTop,
             "source": data.kind == "image" ? data.imageURL : data.text ?? "", "preferences": preferences
         ]
+        if !localOnly && data.kind == "markdown" {
+            payload["editing"] = request.edit != nil
+        }
         if let fraction = request.position.fraction, (0...1).contains(fraction) { payload["fraction"] = fraction }
         if let heading = request.bookmark?.heading { payload["heading"] = heading }
         try await waitUntilReady()
         guard self.request?.ticket == ticket else { throw CancellationError() }
-        webView.isHidden = false
         webView.superview?.layoutSubtreeIfNeeded()
         let reply = try await webView.callAsyncJavaScript("return await window.readerDocument.render(content)", arguments: ["content": payload], in: nil, contentWorld: .page)
         guard self.request?.ticket == ticket else { throw CancellationError() }
+        if !localOnly, data.kind == "markdown", let source = data.text {
+            mountedMarkdown = (data.url.path, source, request.edit != nil, ticket)
+        }
         return decode(reply) ?? []
     }
 
@@ -100,6 +122,11 @@ package final class WebRenderer: NSObject, DocumentRenderer {
             throw ReaderError(localized: "The document is no longer active.")
         }
         switch command {
+        case "edit":
+            guard let edit = request.edit, let source = payload["value"] as? String else { return nil }
+            mountedMarkdown?.source = source
+            edit(source)
+        case "exitEditing": request.exitEditing?()
         case "chapters":
             guard let update: ChapterProgress = decode(payload["value"]),
                   (0...1).contains(update.fraction) else { return nil }
@@ -182,6 +209,11 @@ extension WebRenderer: DocumentSearching {
 extension WebRenderer: WKNavigationDelegate {
     package func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard action.targetFrame?.isMainFrame == true, action.request.url == Self.origin else { return .cancel }
+        // WebKit's Reload replaces the shell without replaying the native document payload.
+        if action.navigationType == .reload {
+            if ready, let ticket = request?.ticket { onReloadDocument?(ticket) }
+            return .cancel
+        }
         return .allow
     }
 
@@ -236,6 +268,8 @@ private final class DocumentMessages: NSObject, WKScriptMessageHandlerWithReply 
 }
 
 private final class DocumentResources: NSObject, WKURLSchemeHandler {
+    private let localOnly: Bool
+    init(localOnly: Bool) { self.localOnly = localOnly; super.init() }
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
         guard let url = task.request.url, url.host == "localhost", task.request.httpMethod == "GET",
               !url.pathComponents.contains(".."), let resources = Bundle.main.resourceURL else {
@@ -255,10 +289,11 @@ private final class DocumentResources: NSObject, WKURLSchemeHandler {
         case "css": mime = "text/css; charset=utf-8"
         default: mime = UTType(filenameExtension: file.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
         }
+        let remoteImages = localOnly ? "" : " https: http:"
         let headers = [
             "Content-Type": mime,
             "Access-Control-Allow-Origin": "*",
-            "Content-Security-Policy": "default-src 'none'; script-src tauri: 'wasm-unsafe-eval'; style-src tauri: 'unsafe-inline'; img-src tauri: data: blob: https: http:; font-src tauri: data:; connect-src tauri:; worker-src tauri: blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+            "Content-Security-Policy": "default-src 'none'; script-src tauri: 'wasm-unsafe-eval'; style-src tauri: 'unsafe-inline'; img-src tauri: data: blob:\(remoteImages); font-src tauri: data:; connect-src tauri:; worker-src tauri: blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
         ]
         guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: headers) else {
             task.didFailWithError(URLError(.badServerResponse))

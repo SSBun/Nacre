@@ -1,0 +1,57 @@
+{
+  "schema": "task/v3",
+  "id": "preview-larger",
+  "title": "增大默认预览尺寸",
+  "version": 7,
+  "updatedAt": "2026-12-29T07:09:30.883Z",
+  "status": "completed",
+  "createdAt": "2026-12-29T07:08:28.863Z",
+  "scope": "快速预览窗口默认缩放",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "size",
+      "description": "放大默认预览并保留 A4 和排版"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "调整预览初始缩放及匹配的容器条件",
+  "steps": [],
+  "startedAt": "2026-12-29T07:08:35.157Z",
+  "results": {
+    "size": "swift build 通过。AppKit 预览纸面787×1113，WebKit 630×891，样例段落高416与原来一致，切换 JSON 保持尺寸，退出焦点恢复。小屏按92%可用区域限制。"
+  },
+  "deliverables": [
+    {
+      "id": "panel",
+      "kind": "file",
+      "targetIds": [
+        "size"
+      ],
+      "path": "macOS/Presentation/Library/GalleryQuickLook.swift",
+      "change": "modified"
+    }
+  ],
+  "childVersions": {},
+  "summary": "默认纸面增大约25%，保持原始排版。未跑单元测试。",
+  "required": false,
+  "review": {
+    "reason": "仅局部预览默认几何变更，边界明确且可逆，实际窗口和排版已核对，无其他评审义务。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/GalleryQuickLook.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "4733d60d0934f48b6d4e143b959389058f5aa36a503fd2035ef991615f332581",
+    "snapshot": "snapshot:preview-larger:4733d60d0934f48b6d4e143b959389058f5aa36a503fd2035ef991615f332581"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-29T07:09:30.883Z",
+    "evidence": "Completion checks passed for snapshot:preview-larger:4733d60d0934f48b6d4e143b959389058f5aa36a503fd2035ef991615f332581 (not_required)."
+  },
+  "completedAt": "2026-12-29T07:09:30.883Z"
+}

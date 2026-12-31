@@ -1,0 +1,75 @@
+{
+  "taskId": "gallery-scroll",
+  "snapshot": "snapshot:gallery-scroll:28b05f123817fcf6b1a95311b44d5dc0a2501baca72ef04f4ebe4062d2baa2c6",
+  "model": "magpie/codex/gpt-6.1-sol:low",
+  "fingerprint": "28b05f123817fcf6b1a95311b44d5dc0a2501baca72ef04f4ebe4062d2baa2c6",
+  "files": [
+    "macOS/Presentation/Library/LibraryBrowser.swift"
+  ],
+  "structured": {
+    "outcome": "findings",
+    "findings": [
+      {
+        "id": "TR-1",
+        "requirement": "分类：缓存正确性；严重程度：中。文档内容改变后，重新进入画廊应显示当前正文。",
+        "location": "[LibraryBrowser.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryBrowser.swift)，第585至602行、第612至615行。",
+        "trigger": "先显示一个具有修改时间的 Markdown 文件，使图片进入缓存。随后用正文不同、字节数相同且保留原修改时间的文件替换它。在缓存尚未淘汰、卡片尺寸和显示设置相同的情况下，切换画廊位置再返回。",
+        "impact": "缓存键只使用路径、修改时间、字节数及显示参数。替换后的文件命中旧图片，并在第602行直接返回，不再读取正文。即使重新扫描、重新配置卡片，仍可显示旧正文；复用取消检查不能阻止此路径。",
+        "fix": "为缓存加入能识别文件替换的版本信息，并在相关文件变更事件或显式刷新时失效对应图片。对保留时间和大小的内容修改，也应有缓存失效或重新验证路径。"
+      }
+    ],
+    "evidence": [
+      {
+        "requirement": "保留 A4 形状及正文预览。",
+        "location": "[LibraryBrowser.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryBrowser.swift)，第347至352行、第544至553行、第643至682行。",
+        "observed": "卡片高度按宽度乘297/210计算；正文区域位于页眉和页脚之间。后台渲染器把最多32个非空源行转换为文字图片，包含标题、列表和代码处理。没有发现将正文统一替换为图标的路径。此检查确认代码路径，未确认实际屏幕上的字形和布局。"
+      },
+      {
+        "requirement": "卡片复用后不能显示前一个文档的异步结果。",
+        "location": "[LibraryBrowser.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryBrowser.swift)，第557至574行、第597至615行。",
+        "observed": "prepareForReuse和configure均取消旧任务、清除图片及键。读取和渲染完成后检查任务取消状态及当前键。对于旧任务在复用后才返回的反例，这些检查会阻止图片写入新卡片。缓存版本碰撞是另一条路径，见TR-1。"
+      },
+      {
+        "requirement": "缓存应限制占用，并正确识别正文版本。",
+        "location": "[LibraryBrowser.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryBrowser.swift)，第493至500行、第585至615行；[LibraryIndex.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Application/Library/LibraryIndex.swift)，第13至35行。",
+        "observed": "NSCache设置48 MiB成本限制及512项数量限制，写入成本使用图片行字节数乘高度；这些是NSCache的淘汰配置，不是严格内存上限。无修改时间的文档不读写图片缓存。有修改时间的文档仅以时间、大小和路径表示正文版本，未包含文件替换身份或失效代次，支持TR-1。"
+      },
+      {
+        "requirement": "冷预览绘制离开主线程，并能取消过时工作。",
+        "location": "[LibraryBrowser.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryBrowser.swift)，第605至615行、第641至682行。",
+        "observed": "卡片先等待24毫秒，再读取正文并调用独立GalleryRenderer actor。同步绘制在该actor中串行执行，入口、逐行处理及排版前均检查取消。缓存命中路径跳过读取和绘制。此结构支持降低主线程绘制开销，但不能直接证明滚动帧率或总CPU用量。"
+      },
+      {
+        "requirement": "检查实际正文读取入口及失败恢复边界。",
+        "location": "[LibraryWindow.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryWindow.swift)，第356行；[LibraryCoordinator.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Application/Library/LibraryCoordinator.swift)，第55至56行；[FileAccess.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Infrastructure/Files/FileAccess.swift)，第392至405行；[LibraryBrowser.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryBrowser.swift)，第597至611行。",
+        "observed": "画廊入口传入gallery:true，文件读取最多8192字节，并处理Markdown前置元数据。协调器把读取错误转换为空字符串；卡片遇到空字符串后退出，但保留previewKey，因此相同键的后续layout不会重试。重新configure、移出再进入窗口或改变显示键可以重新发起读取。未取得自动重试的明确要求，未把此行为单列为缺陷。"
+      },
+      {
+        "requirement": "区分离屏主线程测量与完整应用FPS。",
+        "location": "用户提供的review.facts.results.speed及review.facts.summary。",
+        "observed": "作者报告使用150条内存Markdown、146×206离屏窗口及线程CPU时钟，回看约83倍，首次显示包含24毫秒等待。该数据描述指定离屏流程的主线程CPU成本，不能推出真实滚动FPS、端到端显示延迟或稳定百倍提速。作者已明确说明未测完整应用FPS、未稳定达到100倍，因此不存在已证实的FPS夸大结论。"
+      }
+    ],
+    "risks": [
+      "错误读取后的同键预览不会自动重试；其是否违反产品要求尚未确定。",
+      "离屏数据未覆盖完整集合视图滚动、真实磁盘读取、合成显示及不同缩放比例，真实FPS和首次可见延迟仍未验证。"
+    ],
+    "previous": [],
+    "authorEvidence": "已核对用户提供的作者说明：swift build和git diff --check通过、离屏主线程计时、回看零读取及末张截图匹配。未取得原始计时程序、逐轮输出或截图，未独立复现这些结果。代码检查与作者性能观察已分开记录。",
+    "limits": "本轮为只读审查。已从头完整读取指定LibraryBrowser.swift及其全部续页，并检查该文件差异、相关读取入口、缓存版本来源和刷新路径。部分目录级文本搜索失败，后续使用目录列表及单文件搜索定位依赖。未运行测试，未执行构建，未启动应用，未测FPS，也未运行TR-1场景；TR-1依据可达的缓存命中分支及版本键条件成立。未检查无关模块。"
+  },
+  "runId": "da647773-1d11-4605-b937-add2462a38e3",
+  "mode": "independent subagent",
+  "outcome": "findings",
+  "findings": [
+    "TR-1: 分类：缓存正确性；严重程度：中。文档内容改变后，重新进入画廊应显示当前正文。 at [LibraryBrowser.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryBrowser.swift)，第585至602行、第612至615行。. 先显示一个具有修改时间的 Markdown 文件，使图片进入缓存。随后用正文不同、字节数相同且保留原修改时间的文件替换它。在缓存尚未淘汰、卡片尺寸和显示设置相同的情况下，切换画廊位置再返回。 → 缓存键只使用路径、修改时间、字节数及显示参数。替换后的文件命中旧图片，并在第602行直接返回，不再读取正文。即使重新扫描、重新配置卡片，仍可显示旧正文；复用取消检查不能阻止此路径。. 为缓存加入能识别文件替换的版本信息，并在相关文件变更事件或显式刷新时失效对应图片。对保留时间和大小的内容修改，也应有缓存失效或重新验证路径。"
+  ],
+  "risks": [
+    "错误读取后的同键预览不会自动重试；其是否违反产品要求尚未确定。",
+    "离屏数据未覆盖完整集合视图滚动、真实磁盘读取、合成显示及不同缩放比例，真实FPS和首次可见延迟仍未验证。"
+  ],
+  "previous": [],
+  "checks": "保留 A4 形状及正文预览。 ([LibraryBrowser.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryBrowser.swift)，第347至352行、第544至553行、第643至682行。): 卡片高度按宽度乘297/210计算；正文区域位于页眉和页脚之间。后台渲染器把最多32个非空源行转换为文字图片，包含标题、列表和代码处理。没有发现将正文统一替换为图标的路径。此检查确认代码路径，未确认实际屏幕上的字形和布局。\n卡片复用后不能显示前一个文档的异步结果。 ([LibraryBrowser.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryBrowser.swift)，第557至574行、第597至615行。): prepareForReuse和configure均取消旧任务、清除图片及键。读取和渲染完成后检查任务取消状态及当前键。对于旧任务在复用后才返回的反例，这些检查会阻止图片写入新卡片。缓存版本碰撞是另一条路径，见TR-1。\n缓存应限制占用，并正确识别正文版本。 ([LibraryBrowser.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryBrowser.swift)，第493至500行、第585至615行；[LibraryIndex.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Application/Library/LibraryIndex.swift)，第13至35行。): NSCache设置48 MiB成本限制及512项数量限制，写入成本使用图片行字节数乘高度；这些是NSCache的淘汰配置，不是严格内存上限。无修改时间的文档不读写图片缓存。有修改时间的文档仅以时间、大小和路径表示正文版本，未包含文件替换身份或失效代次，支持TR-1。\n冷预览绘制离开主线程，并能取消过时工作。 ([LibraryBrowser.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryBrowser.swift)，第605至615行、第641至682行。): 卡片先等待24毫秒，再读取正文并调用独立GalleryRenderer actor。同步绘制在该actor中串行执行，入口、逐行处理及排版前均检查取消。缓存命中路径跳过读取和绘制。此结构支持降低主线程绘制开销，但不能直接证明滚动帧率或总CPU用量。\n检查实际正文读取入口及失败恢复边界。 ([LibraryWindow.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryWindow.swift)，第356行；[LibraryCoordinator.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Application/Library/LibraryCoordinator.swift)，第55至56行；[FileAccess.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Infrastructure/Files/FileAccess.swift)，第392至405行；[LibraryBrowser.swift](file:///Users/caishilin/Desktop/personal/Nacre/macOS/Presentation/Library/LibraryBrowser.swift)，第597至611行。): 画廊入口传入gallery:true，文件读取最多8192字节，并处理Markdown前置元数据。协调器把读取错误转换为空字符串；卡片遇到空字符串后退出，但保留previewKey，因此相同键的后续layout不会重试。重新configure、移出再进入窗口或改变显示键可以重新发起读取。未取得自动重试的明确要求，未把此行为单列为缺陷。\n区分离屏主线程测量与完整应用FPS。 (用户提供的review.facts.results.speed及review.facts.summary。): 作者报告使用150条内存Markdown、146×206离屏窗口及线程CPU时钟，回看约83倍，首次显示包含24毫秒等待。该数据描述指定离屏流程的主线程CPU成本，不能推出真实滚动FPS、端到端显示延迟或稳定百倍提速。作者已明确说明未测完整应用FPS、未稳定达到100倍，因此不存在已证实的FPS夸大结论。",
+  "authorEvidence": "已核对用户提供的作者说明：swift build和git diff --check通过、离屏主线程计时、回看零读取及末张截图匹配。未取得原始计时程序、逐轮输出或截图，未独立复现这些结果。代码检查与作者性能观察已分开记录。",
+  "limits": "本轮为只读审查。已从头完整读取指定LibraryBrowser.swift及其全部续页，并检查该文件差异、相关读取入口、缓存版本来源和刷新路径。部分目录级文本搜索失败，后续使用目录列表及单文件搜索定位依赖。未运行测试，未执行构建，未启动应用，未测FPS，也未运行TR-1场景；TR-1依据可达的缓存命中分支及版本键条件成立。未检查无关模块。"
+}

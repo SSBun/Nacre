@@ -4,6 +4,22 @@ import NacreDomain
 import struct NacreDomain.LibraryItem
 import NacreApplication
 
+private final class LibrarySplitView: NSSplitView {
+    weak var listItem: NSSplitViewItem?
+    weak var detailItem: NSSplitViewItem?
+    weak var inspectorItem: NSSplitViewItem?
+
+    override func drawDivider(in rect: NSRect) {
+        // A collapsed pane can retain its old frame. Only draw actual boundaries
+        // of the detail view, never a divider inside its transparent gallery.
+        guard let detail = detailItem?.viewController.view, detail.window != nil else { return }
+        let frame = detail.convert(detail.bounds, to: self)
+        let listEdge = listItem?.isCollapsed == false && abs(rect.maxX - frame.minX) < 0.5
+        let inspectorEdge = inspectorItem?.isCollapsed == false && abs(rect.minX - frame.maxX) < 0.5
+        if listEdge || inspectorEdge { super.drawDivider(in: rect) }
+    }
+}
+
 @MainActor
 package final class LibraryWindow: NSWindowController {
     private let files: any LibraryFileAccess
@@ -13,25 +29,14 @@ package final class LibraryWindow: NSWindowController {
     package var onOpenSettings: (() -> Void)?
     private let sidebar = LibrarySidebar()
     private let browser = LibraryBrowser()
-    private let appearancePanel = NSPopover()
+    package var onOpenReadingSettings: (() -> Void)?
     private var canAdjustAppearance: Bool {
         showingReader && activeEditor == nil && currentItem.map { ["markdown", "html"].contains(DocumentData.kind(of: $0.url)) } == true
     }
 
     @objc package func showReadingAppearance() {
         guard canAdjustAppearance else { return }
-        if appearancePanel.isShown { appearancePanel.close(); return }
-        let panel = ReadingAppearance(store.state.preferences)
-        panel.changed = { [weak self] prefs in
-            guard let self else { return }
-            store.update { $0.preferences = prefs }
-            applyPreferences()
-        }
-        appearancePanel.contentViewController = panel
-        appearancePanel.behavior = .transient
-        let host = reading.view
-        appearancePanel.show(relativeTo: NSRect(x: host.bounds.maxX - 160, y: host.bounds.maxY - 8, width: 1, height: 1),
-                             of: host, preferredEdge: .minY)
+        onOpenReadingSettings?()
     }
 
     private lazy var journal = ReadingJournal(store: store)
@@ -65,8 +70,13 @@ package final class LibraryWindow: NSWindowController {
     private var artifactList: ArtifactPanel?
     private var artifactSession: ArtifactWorkspace?
     private var artifactCategory = 0
-    private var usesColumns: Bool { artifactList != nil || store.state.columns == true }
-    private var modeIndex: Int { usesColumns ? 2 : (store.state.gallery ? 0 : 1) }
+    private var whiteboardMode = 0
+    private var modeIndex: Int {
+        if artifactList != nil { return 2 }
+        if library.query.location == .whiteboards { return whiteboardMode }
+        return store.state.columns == true ? 2 : (store.state.gallery ? 0 : 1)
+    }
+    private var usesColumns: Bool { modeIndex == 2 }
     private let reader: DocumentReader
     private let reading = ReadingPane()
     private let inspector = DocumentInspector()
@@ -114,6 +124,7 @@ package final class LibraryWindow: NSWindowController {
     private let library: LibraryCoordinator
     private lazy var workspace = WorkspaceCoordinator(
         files: files, store: store, diagnostics: diagnostics, presentation: self,
+        prepareLiveEdit: { $0.usesReader = true },
         makeBuffer: { [diagnostics] in MarkdownEditor(source: $0.source, diagnosticDocument: $0.path, diagnostics: diagnostics) }
     )
     private let fileMenu = LibraryFileMenu()
@@ -165,12 +176,18 @@ package final class LibraryWindow: NSWindowController {
         window.isReleasedWhenClosed = false
         super.init(window: window)
         window.delegate = self
+        let columns = LibrarySplitView()
+        columns.arrangesAllSubviews = false
+        columns.isVertical = true
+        columns.dividerStyle = .thin
+        columns.listItem = listItem
+        columns.detailItem = detailItem
+        columns.inspectorItem = inspectorItem
+        split.splitView = columns
         window.contentViewController = split
         window.toolbarStyle = .unified
 
         window.initialFirstResponder = nil
-        split.splitView.isVertical = true
-        split.splitView.dividerStyle = .thin
         split.addSplitViewItem(sidebarItem)
         let listSurface = LibraryDropView()
         listSurface.onDrop = { [weak self] urls in self?.receive(urls) }
@@ -225,7 +242,9 @@ package final class LibraryWindow: NSWindowController {
     private var ticket: Int { workspace.session.ticket }
     private var showingReader: Bool { workspace.showingReader }
     private var currentItem: LibraryItem? { workspace.currentItem }
-    private var canSearchDocument: Bool { activeEditor != nil || reader.supportsSearch }
+    private var boardDrafts: [String: WhiteboardEditor] = [:]
+    private var board: WhiteboardEditor?
+    private var canSearchDocument: Bool { board == nil && (activeEditor != nil || reader.supportsSearch) }
     private var isMarkdown: Bool { currentItem.map { DocumentData.kind(of: $0.url) == "markdown" } == true }
     private var currentDraft: MarkdownDraft<MarkdownEditor>? { workspace.currentDraft }
     private var activeEditor: MarkdownEditor? { workspace.activeEditor }
@@ -323,6 +342,8 @@ package final class LibraryWindow: NSWindowController {
         sidebar.onFooterAction = { [weak self] action in
             guard let self else { return }
             switch action {
+            case .newBoard: chooseWhiteboard(create: true)
+            case .openBoard: chooseWhiteboard(create: false)
             case .newDocument: createFromSidebar(markdown: true)
             case .newFolder: createFromSidebar(markdown: false)
             case .addFolder: chooseFolder()
@@ -355,7 +376,6 @@ package final class LibraryWindow: NSWindowController {
         }
         browser.onChooseFile = { [weak self] in self?.chooseFile() }
         browser.onHeadingPlacementChange = { [weak self] in self?.updateWindowHeading() }
-        browser.loadPreview = { [library] document in await library.preview(for: document, gallery: true) }
         browser.onOpen = { [weak self] document in self?.openFromBrowser(document.item) }
         browser.onMenu = { [weak self] document in self?.documentMenu(document.item) ?? NSMenu() }
         reader.onFollowLink = { [weak self] source, target in try await self?.followLink(source: source, reference: target) }
@@ -459,9 +479,9 @@ package final class LibraryWindow: NSWindowController {
                 let change = LibraryRelocation(source: request.source.path, destination: request.destination?.path)
                 guard window.isVisible, window.attachedSheet == nil, fileMenu.confirm(request) else { return }
                 let destinationBusy = request.destination.map {
-                    workspace.protects(LibraryRelocation(source: $0.path, destination: nil))
+                    workspace.protects(LibraryRelocation(source: $0.path, destination: nil)) || boardDrafts[$0.path] != nil
                 } ?? false
-                if destinationBusy || ((request.relocates || request.action == .copy) && workspace.protects(change)) {
+                if destinationBusy || ((request.relocates || request.action == .copy) && (workspace.protects(change) || boardDrafts.keys.contains(where: change.includes))) {
                     throw ReaderError(localized: "Save the affected drafts and wait for pending saves before continuing.")
                 }
                 let progress = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 300, height: 58), styleMask: [.titled], backing: .buffered, defer: false)
@@ -530,10 +550,31 @@ package final class LibraryWindow: NSWindowController {
         if case .file(let path) = selection, parent == nil { sidebar.reveal(path) }
     }
 
+    package func refreshLanguage() {
+        sidebar.refreshTree()
+        browser.refreshLanguage()
+        artifactSession?.refreshLanguage()
+        surfaces.refreshLanguage()
+        reading.refreshLanguage()
+        reader.refreshLanguage()
+        inspector.refreshLanguage()
+        refreshInspectorFileInfo()
+        if let toolbar = window?.toolbar, !toolbar.customizationPaletteIsRunning {
+            applyingToolbar = true
+            for index in toolbar.items.indices.reversed() { toolbar.removeItem(at: index) }
+            applyingToolbar = false
+        }
+        reflectState()
+    }
+
     private func reflectState() {
         reflectSidebar()
         updateBrowser()
         updateToolbar()
+    }
+
+    package func configureGallery(factory: @escaping @MainActor (String) -> any DocumentRenderer<NSView>) {
+        browser.thumbnails = GalleryThumbnails(files: files, factory: factory)
     }
 
     private func updateBrowser(incremental: Bool = false, changedPaths: Set<String> = []) {
@@ -545,7 +586,7 @@ package final class LibraryWindow: NSWindowController {
         sidebar.setScanning(library.scanning)
         sidebar.setHasListItems(usesColumns && result.sections.contains { !$0.documents.isEmpty })
         if !usesColumns || result.sections.isEmpty {
-            browser.present(title: result.title, sections: result.sections, gallery: store.state.gallery, query: result.query,
+            browser.present(title: result.title, sections: result.sections, gallery: modeIndex == 0, query: result.query,
                             busy: result.busy, notice: result.notice, location: library.query.location,
                             hasFolders: !store.roots.isEmpty, incremental: incremental, changedPaths: changedPaths)
         }
@@ -601,6 +642,7 @@ package final class LibraryWindow: NSWindowController {
             return
         }
         interacted = true
+        if destination == .whiteboards { whiteboardMode = 0 }
         library.query.location = destination
         workspace.backToLibrary(focus: false)
     }
@@ -643,10 +685,33 @@ package final class LibraryWindow: NSWindowController {
         default: window?.appearance = nil
         }
         sidebar.setOpaque(preferences.reduceTransparency)
+        browser.applyPreviewPreferences(preferences)
         reader.changePreferences(preferences)
     }
 
     // MARK: - Open and Navigate
+
+    private func chooseWhiteboard(create: Bool) {
+        guard let window, window.attachedSheet == nil else { return }
+        let panel: NSSavePanel = create ? NSSavePanel() : NSOpenPanel()
+        panel.allowedContentTypes = [WhiteboardEditor.type]
+        if create { panel.nameFieldStringValue = "Untitled.excalidraw" }
+        if case .folder(let path) = library.query.location { panel.directoryURL = URL(fileURLWithPath: path) }
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard let self, response == .OK, let url = panel.url else { return }
+            if create {
+                let blank = #"{"type":"excalidraw","version":2,"source":"Nacre","elements":[],"appState":{},"files":{}}"#
+                do { try Data(blank.utf8).write(to: url, options: .withoutOverwriting) }
+                catch { self.showAlert(error.localizedDescription); return }
+            }
+            self.receive([url])
+        }
+    }
+
+    package func confirmWhiteboards(afterSave: (() -> Void)? = nil) -> Bool {
+        for editor in boardDrafts.values where !editor.confirmClose(afterSave: afterSave) { return false }
+        return true
+    }
 
     @objc package func chooseFile() { choose(directory: false) }
     @objc package func chooseFolder() { choose(directory: true) }
@@ -721,10 +786,6 @@ package final class LibraryWindow: NSWindowController {
             else { workspace.saveSession() }
             if let error = errors.first { showAlert(error) }
         }
-                    if !item.isDirectory, DocumentData.kind(of: item.url) == "excalidraw" {
-                        WhiteboardWindow.open(item.url)
-                        continue
-                    }
     }
 
     private func openFromBrowser(_ item: LibraryItem, newTab: Bool = false) {
@@ -739,16 +800,6 @@ package final class LibraryWindow: NSWindowController {
                     refreshFolders()
                 } catch { showAlert(error.localizedDescription) }
             }
-        if !item.isDirectory, DocumentData.kind(of: item.url) == "excalidraw" {
-            Task {
-                do {
-                    guard try await allowPath(item.path, valid: { true }) else { return }
-                    let authorized = try await files.authorize(item.path)
-                    WhiteboardWindow.open(authorized.url)
-                } catch { showAlert(error.localizedDescription) }
-            }
-            return
-        }
             return
         }
         let root: String? = if case .folder(let path) = library.query.location { path } else { nil }
@@ -774,6 +825,10 @@ package final class LibraryWindow: NSWindowController {
 
     @objc package func closeTabOrWindow() {
         guard let tab = workspace.tabs.current else { window?.performClose(nil); return }
+        if let path = tab.item?.path, let editor = boardDrafts[path], workspace.tabs.isLastReference(to: path, excluding: tab.id) {
+            guard editor.confirmClose(afterSave: { [weak self] in self?.workspace.close(tab) }) else { return }
+            boardDrafts[path] = nil
+        }
         workspace.close(tab)
     }
 
@@ -783,7 +838,6 @@ package final class LibraryWindow: NSWindowController {
             if let item = window?.toolbar?.items.first(where: { $0.itemIdentifier == .documentActions }) {
                 configureChangesIndicator(item)
             }
-        if let board = WhiteboardWindow.active { board.window?.performClose(nil); return }
         }
     }
 
@@ -866,6 +920,11 @@ package final class LibraryWindow: NSWindowController {
                 showAlert(String(localized: "Could not update the reading snapshot. Reload and try again."))
             }
         }
+    }
+
+    package func reloadDocument(ticket serial: Int) {
+        guard serial == ticket, showingReader, currentItem != nil else { return }
+        reload()
     }
 
     @objc package func reload() {
@@ -968,7 +1027,6 @@ package final class LibraryWindow: NSWindowController {
 
     @objc package func artifactWorkspace() {
         guard let window, window.attachedSheet == nil else { return }
-        appearancePanel.close()
         let panel = ArtifactPanel()
         let session = ArtifactWorkspace(panel: panel, store: artifactStore, index: artifactIndex)
         let sheet = NSPanel(contentViewController: panel)
@@ -990,6 +1048,7 @@ package final class LibraryWindow: NSWindowController {
     }
 
     private func openArtifact(_ item: LibraryItem, section: ArtifactSection?, query: String) {
+        if DocumentData.kind(of: item.url) == "excalidraw" { openFromBrowser(item); return }
         guard let root = store.roots.filter({ LibraryQuery.isInside(item.path, $0) }).max(by: { $0.count < $1.count }) else { return }
         interacted = true
         workspace.open(item, root: root, newTab: false, revisit: section != nil)
@@ -998,13 +1057,11 @@ package final class LibraryWindow: NSWindowController {
 
     @objc package func quickOpen() {
         guard let window, window.attachedSheet == nil else { return }
-        appearancePanel.close()
         let token = ticket
         let headings = showingReader && activeEditor == nil ? reader.outline : []
         let picker = QuickOpenPanel(library.quickOpen(headings: headings))
         let sheet = NSPanel(contentRect: picker.view.bounds, styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
         sheet.titleVisibility = .hidden
-        if DocumentData.kind(of: item.url) == "excalidraw" { openFromBrowser(item); return }
         sheet.titlebarAppearsTransparent = true
         sheet.contentViewController = picker
         sheet.initialFirstResponder = picker.search
@@ -1019,6 +1076,7 @@ package final class LibraryWindow: NSWindowController {
             guard let self, let window else { return }
             switch result {
             case .document(let item):
+                if DocumentData.kind(of: item.url) == "excalidraw" { openFromBrowser(item); return }
                 let root = store.roots.filter { LibraryQuery.isInside(item.path, $0) }.max { $0.count < $1.count }
                 interacted = true
                 workspace.open(item, root: root, newTab: false)
@@ -1032,7 +1090,6 @@ package final class LibraryWindow: NSWindowController {
         }
         sheet.makeFirstResponder(picker.search)
     }
-                if DocumentData.kind(of: item.url) == "excalidraw" { openFromBrowser(item); return }
 
     @objc package func focusLibrarySearch() {
         interacted = true
@@ -1049,9 +1106,9 @@ package final class LibraryWindow: NSWindowController {
     }
 
     @objc package func findInDocument() {
-        if let activeEditor { activeEditor.find(.showFindInterface) }
+        if let activeEditor, !activeEditor.usesReader { activeEditor.find(.showFindInterface) }
         else if !showingReader { focusLibrarySearch() }
-        else if reader.supportsSearch { reading.openFind() }
+        else if canSearchDocument { reading.openFind() }
     }
 
     @objc package func findNext() { findInDocument(backwards: false) }
@@ -1059,7 +1116,7 @@ package final class LibraryWindow: NSWindowController {
 
     private func findInDocument(backwards: Bool) {
         guard showingReader, canSearchDocument else { return }
-        if let activeEditor {
+        if let activeEditor, !activeEditor.usesReader {
             activeEditor.find(backwards ? .previousMatch : .nextMatch)
         } else {
             reading.openFind()
@@ -1139,9 +1196,13 @@ package final class LibraryWindow: NSWindowController {
         if focusMode.active { toggleFocusMode() }
         closeArtifactList()
         let originalFrame = window?.frame
-        store.update { state in
-            state.columns = index == 2
-            if index != 2 { state.gallery = index == 0 }
+        if library.query.location == .whiteboards {
+            whiteboardMode = index
+        } else {
+            store.update { state in
+                state.columns = index == 2
+                if index != 2 { state.gallery = index == 0 }
+            }
         }
         if !usesColumns && showingReader {
             workspace.backToLibrary()
@@ -1347,10 +1408,21 @@ extension LibraryWindow {
               draft: currentDraft != nil, dirty: currentDraft?.isDirty ?? false)
     }
 
-    @objc package func editMarkdown() { workspace.editMarkdown() }
+    @objc package func editMarkdown() {
+        if activeEditor?.usesReader == true { previewMarkdown() }
+        else if activeEditor != nil { workspace.changeEditor { $0.usesReader = true } }
+        else { workspace.editMarkdown { $0.usesReader = true } }
+    }
+
+    @objc package func editMarkdownSource() {
+        if activeEditor != nil { workspace.changeEditor { $0.showSource() } }
+        else { workspace.editMarkdown { $0.showSource() } }
+    }
+
     @objc package func previewMarkdown() { workspace.previewMarkdown() }
 
     @objc package func saveMarkdown() {
+        if let board { board.saveBoard(); return }
         guard canSaveMarkdown, let path = currentItem?.path else { return }
         Task { await workspace.drafts.save(path) }
     }
@@ -1364,10 +1436,8 @@ extension LibraryWindow {
 
 extension LibraryWindow: WorkspacePresentation {
     package func presentDocument(_ position: ReadingPosition, ticket: Int, focusEditor: Bool, context: DiagnosticContext?) {
-        if let board = WhiteboardWindow.active { board.saveBoard(); return }
         finishReading()
         tagsPanel.close()
-        appearancePanel.close()
         if currentDraft?.isEditing == true { focusMode.leave() }
         if focusMode.active { focusMode.list.select(currentItem) }
         let keepListFocus = usesColumns && (artifactList?.hasFocus ?? readingList.hasFocus) && !focusEditor
@@ -1375,15 +1445,20 @@ extension LibraryWindow: WorkspacePresentation {
         if usesColumns { readingList.select(currentItem) }
         arrangeColumns(reading: true)
         reading.closeFind()
+        board = nil
         reading.showEditor(nil)
         reading.view.layoutSubtreeIfNeeded()
-        reader.begin(ticket, position: position)
+        if activeEditor?.usesReader == false {
+            reader.clear(ticket)
+        } else {
+            reader.begin(ticket, position: position)
+        }
         refreshInspectorFileInfo()
         let preserveFocus = (keepSidebarFocus && !sidebarItem.isCollapsed) || (keepListFocus && !listItem.isCollapsed)
         if !preserveFocus { window?.makeFirstResponder(nil) }
         reflectSidebar()
         updateToolbar()
-        if let draft = currentDraft, draft.isEditing {
+        if let draft = currentDraft, draft.isEditing, !draft.editor.usesReader {
             reading.showEditor(draft.editor)
             let focused = !preserveFocus && draft.editor.focus()
             diagnostics.record(.init(.mode, .init(stage: .mounted, result: .succeeded, mode: .editing,
@@ -1394,10 +1469,43 @@ extension LibraryWindow: WorkspacePresentation {
     }
 
     package func render(_ document: DocumentData, ticket: Int, bookmark: ReadingBookmark?, preferences: ReaderPreferences) async throws {
+        guard ticket == self.ticket else { return }
+        if document.kind == "excalidraw", let path = currentItem?.path {
+            let editor = try boardDrafts[path] ?? WhiteboardEditor(document)
+            editor.onChange = { [weak self] editor in
+                guard let self else { return }
+                self.boardDrafts[path] = editor.dirty || editor.saving ? editor : nil
+                self.updateMarkdownStatus()
+            }
+            editor.onOpen = { [weak self] in self?.chooseWhiteboard(create: false) }
+            editor.onSave = { [weak self] url in
+                guard let self else { return }
+                if url.path != path { self.receive([url]) }
+                else { self.refreshFolders() }
+            }
+            board = editor
+            reader.clear(ticket)
+            reading.showEditor(editor)
+            updateMarkdownStatus()
+            return
+        }
         let target = artifactTarget.flatMap { $0.ticket == ticket && $0.path == currentItem?.path ? $0 : nil }
         let pageMark = target?.section.page.map { ReadingBookmark(heading: nil, page: $0 + 1, label: "") }
-        try await reader.show(document, ticket: ticket, bookmark: pageMark ?? bookmark, preferences: readingPreferences)
+        let live = activeEditor.flatMap { $0.usesReader ? $0 : nil }
+        try await reader.show(document, ticket: ticket, bookmark: pageMark ?? bookmark, preferences: readingPreferences,
+                              editor: live, exitEditing: { [weak self] in
+            guard let self, ticket == self.ticket, activeEditor?.usesReader == true else { return }
+            previewMarkdown()
+        })
         guard ticket == self.ticket, let tab = workspace.tabs.current, let item = tab.item else { return }
+        reader.observeText(document, path: item.path, files: files, canRead: { [weak self] in
+            guard let self else { return false }
+            return window?.isVisible == true && !workspace.protects(LibraryRelocation(source: item.path, destination: nil))
+        }, automatic: { [weak self] in
+            self?.readingPreferences.autoRefreshText != false
+        }, apply: { [weak self] updated in
+            self?.workspace.refreshText(updated, ticket: ticket)
+        })
         if let target {
             artifactTarget = nil
             let title = target.section.title
@@ -1443,11 +1551,11 @@ extension LibraryWindow: WorkspacePresentation {
     package func presentLibrary(ticket: Int, focus: Bool) {
         finishReading()
         tagsPanel.close()
-        appearancePanel.close()
         focusMode.leave()
         reader.clear(ticket)
         refreshInspectorFileInfo()
         reading.closeFind()
+        board = nil
         reading.showEditor(nil)
         if !inspectorItem.isCollapsed { inspectorItem.isCollapsed = true }
         if !usesColumns, let item = currentItem { browser.prefer(item) }
@@ -1486,7 +1594,7 @@ extension LibraryWindow: WorkspacePresentation {
     }
 
     package func updateMarkdownStatus() {
-        window?.isDocumentEdited = hasUnsavedMarkdown
+        window?.isDocumentEdited = hasUnsavedMarkdown || !boardDrafts.isEmpty
         window?.toolbar?.items.first(where: { $0.itemIdentifier == .saveMarkdown })?.isEnabled = canSaveMarkdown
     }
 }
@@ -1554,6 +1662,8 @@ extension LibraryWindow: NSWindowDelegate {
             (!sidebarVisible && sidebar.hasKeyboardFocus)
         let panes = [(sidebarItem, sidebarVisible), (listItem, paired), (inspectorItem, inspectorVisible)]
         func applyVisibility() {
+            guard panes.contains(where: { $0.0.isCollapsed == $0.1 }) else { return }
+            defer { split.splitView.needsDisplay = true }
             for (item, visible) in panes where !visible && !item.isCollapsed {
                 (animateToggle ? item.animator() : item).isCollapsed = true
             }
@@ -1609,6 +1719,12 @@ extension LibraryWindow: NSWindowDelegate {
     }
 
     package func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard confirmWhiteboards(afterSave: { [weak sender] in sender?.performClose(nil) }) else { return false }
+        if !boardDrafts.isEmpty {
+            boardDrafts.removeAll()
+            workspace.backToLibrary(focus: false)
+            updateMarkdownStatus()
+        }
         guard hasUnsavedMarkdown else { return true }
         Task {
             guard await confirmClosingMarkdownDrafts(stage: .close) else { return }
@@ -1990,7 +2106,7 @@ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemVal
                 ("Zoom Out", .zoomOut), ("Fit to View", .fit), ("Continuous Scroll", .continuous), ("Single Page", .singlePage)
             ]
             for (title, command) in actions {
-                _ = add(NSLocalizedString(title, comment: "PDF action"), #selector(selectPDFOption(_:)), command)
+                _ = add(NSLocalizedString(title, bundle: AppLanguage.bundle, comment: "PDF action"), #selector(selectPDFOption(_:)), command)
             }
         case .documentActions:
             if let item = currentItem {
@@ -2058,9 +2174,9 @@ extension LibraryWindow: NSToolbarDelegate, NSSearchFieldDelegate, NSMenuItemVal
         case #selector(goForward): return workspace.tabs.history.canGoForward
         case #selector(toggleFavorite): return showingReader && currentItem != nil
         case #selector(addBookmark): return showingReader && currentItem != nil && activeEditor == nil && reader.supportsBookmarks
-        case #selector(editMarkdown): return canEditMarkdown && activeEditor == nil
+        case #selector(editMarkdown), #selector(editMarkdownSource): return canEditMarkdown || activeEditor != nil
         case #selector(previewMarkdown): return activeEditor != nil
-        case #selector(saveMarkdown): return WhiteboardWindow.active != nil || canSaveMarkdown
+        case #selector(saveMarkdown): return board != nil || canSaveMarkdown
         case #selector(findInDocument as () -> Void): return !showingReader || canSearchDocument
         case #selector(findNext), #selector(findPrevious): return showingReader && canSearchDocument
         case #selector(galleryView): menuItem.state = modeIndex == 0 ? .on : .off
@@ -2123,15 +2239,22 @@ private final class LibrarySurface: LibraryDropView {
 
     private var inlineList = false
 
+    private let heading = NSTextField(labelWithString: "")
+    private let hint = NSTextField(labelWithString: "")
+
+    func refreshLanguage() {
+        heading.stringValue = String(localized: "Select a document")
+        hint.stringValue = String(localized: "Click a title or use the arrow keys to read.")
+    }
+
     func install(_ browser: NSView, _ reader: NSView) {
         self.browser = browser
         self.reader = reader
         let icon = NSImageView(image: LibraryInk.image("text.book.closed") ?? NSImage())
         icon.symbolConfiguration = .init(pointSize: 38, weight: .regular)
         icon.contentTintColor = .tertiaryLabelColor
-        let heading = NSTextField(labelWithString: String(localized: "Select a document"))
+        refreshLanguage()
         heading.font = .systemFont(ofSize: 18, weight: .semibold)
-        let hint = NSTextField(labelWithString: String(localized: "Click a title or use the arrow keys to read."))
         hint.textColor = .secondaryLabelColor
         placeholder.orientation = .vertical
         placeholder.alignment = .centerX

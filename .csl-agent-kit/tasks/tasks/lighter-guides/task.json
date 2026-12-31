@@ -1,0 +1,55 @@
+{
+  "schema": "task/v3",
+  "id": "lighter-guides",
+  "title": "调亮文件树层级线",
+  "version": 6,
+  "updatedAt": "2026-12-30T02:35:14.342Z",
+  "status": "completed",
+  "createdAt": "2026-12-30T02:33:43.924Z",
+  "alignmentTarget": {
+    "outcome": "调亮截图红框里的文件树层级竖线。",
+    "doneWhen": [
+      "深色模式下竖线呈柔和的浅灰色，构建并启动最新版。"
+    ],
+    "boundaries": [
+      "保留现有缩进、线宽和选中效果。"
+    ]
+  },
+  "scope": "侧栏竖线颜色",
+  "intent": "execute",
+  "targets": [
+    {
+      "id": "color",
+      "description": "调亮竖线"
+    }
+  ],
+  "planRevision": 1,
+  "executions": [],
+  "atomicReason": "单一颜色修改",
+  "steps": [],
+  "startedAt": "2026-12-30T02:33:44.009Z",
+  "results": {
+    "color": "npm run dev 启动 PID 62356，实拍深色侧栏确认层级竖线呈低对比浅灰色。diff --check 通过，线宽与缩进未改。"
+  },
+  "childVersions": {},
+  "summary": "深色层级线改用 16% 白色，浅色不变。已备份并保存旧应用示例白板，未跑测试套件。",
+  "required": false,
+  "review": {
+    "reason": "仅改绘制颜色，原布局与交互未变，实拍确认，影响低且可逆，无复核要求。",
+    "status": "not_required",
+    "files": [
+      {
+        "file": "macOS/Presentation/Library/LibrarySidebar.swift"
+      }
+    ],
+    "planRevision": 1,
+    "fingerprint": "bd229d708b8fe65306d5f5ae6d7bd6ae7d1e3e801f4d0193b63eb6872b9e17c4",
+    "snapshot": "snapshot:lighter-guides:bd229d708b8fe65306d5f5ae6d7bd6ae7d1e3e801f4d0193b63eb6872b9e17c4"
+  },
+  "verification": {
+    "status": "passed",
+    "at": "2026-12-30T02:35:14.342Z",
+    "evidence": "Completion checks passed for snapshot:lighter-guides:bd229d708b8fe65306d5f5ae6d7bd6ae7d1e3e801f4d0193b63eb6872b9e17c4 (not_required)."
+  },
+  "completedAt": "2026-12-30T02:35:14.342Z"
+}
